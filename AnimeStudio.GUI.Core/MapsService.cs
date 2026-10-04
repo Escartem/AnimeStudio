@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using AnimeStudio.App;
 
 namespace AnimeStudio.GUI.Core
 {
-    // CAB maps live in the Maps folder by default but can sit anywhere; known ones are listed by name or path.
     public sealed class MapsService
     {
         private const int MaxRecent = 10;
@@ -22,7 +22,8 @@ namespace AnimeStudio.GUI.Core
         {
             var settings = session.Settings;
             settings.RecentCABMaps.RemoveAll(path => !File.Exists(path));
-            return AssetsHelper.GetMaps().Concat(settings.RecentCABMaps).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var legacy = AppPaths.HasLegacyMaps ? Directory.GetFiles(AppPaths.LegacyMapsDirectory, "*.bin") : Array.Empty<string>();
+            return AssetsHelper.GetMaps().Concat(legacy).Concat(settings.RecentCABMaps).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         public static string DisplayName(string nameOrPath) => Path.IsPathRooted(nameOrPath) ? $"{Path.GetFileNameWithoutExtension(nameOrPath)} ({Path.GetDirectoryName(nameOrPath)})" : nameOrPath;
@@ -34,6 +35,12 @@ namespace AnimeStudio.GUI.Core
             if (name.IndexOfAny(Path.GetInvalidFileNameChars()) != -1)
                 return "Name has invalid characters !!";
             return null;
+        }
+
+        public static void OpenMapsDirectory()
+        {
+            Directory.CreateDirectory(MapsDirectory);
+            Shell.OpenFolder(MapsDirectory);
         }
 
         public void RestoreSelectedCABMap()
@@ -89,8 +96,6 @@ namespace AnimeStudio.GUI.Core
             return true;
         }
 
-        // Builds the CABMap and/or the AssetMap of a game folder. outputFile is "<folder>/<name>" without extension,
-        // every requested map is written there: <name>.bin for the CABMap, <name>.map/.xml/.json for the AssetMap.
         public async Task BuildAsync(string gameFolder, string outputFile, bool cabMap, ExportListType assetMapTypes, bool assetMap)
         {
             var folder = Path.GetDirectoryName(Path.GetFullPath(outputFile));

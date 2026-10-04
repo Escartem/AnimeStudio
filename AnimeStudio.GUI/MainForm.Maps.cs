@@ -22,6 +22,10 @@ namespace AnimeStudio.GUI
             assetMapTypeMenuItem.DropDown.Closing += (_, e) => e.Cancel = e.CloseReason == ToolStripDropDownCloseReason.ItemClicked;
             UpdateMapOutputs();
 
+            var openFolder = new ToolStripMenuItem("Open maps folder");
+            openFolder.Click += (_, _) => MapsService.OpenMapsDirectory();
+            miscToolStripMenuItem.DropDownItems.Insert(miscToolStripMenuItem.DropDownItems.IndexOf(clearMapToolStripMenuItem) + 1, openFolder);
+
             MapNameComboBox.SelectedIndexChanged += MapNameComboBox_SelectedIndexChanged;
             RefreshMapList();
         }

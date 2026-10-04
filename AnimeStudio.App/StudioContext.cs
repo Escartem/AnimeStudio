@@ -14,7 +14,7 @@ namespace AnimeStudio.App
         public Game Game { get; set; }
         public Dictionary<ulong, string> Z3Paths { get; private set; } = new Dictionary<ulong, string>();
 
-        // Asked once per load when a MonoBehaviour needs its assemblies. Null means never ask.
+        // Asked once per load when a MonoBehaviour needs its assemblies, null never asks.
         public Func<string> RequestAssemblyFolder { get; set; }
 
         public StudioContext(AssetsManager assetsManager = null)
@@ -22,10 +22,10 @@ namespace AnimeStudio.App
             AssetsManager = assetsManager ?? new AssetsManager();
         }
 
-        // See https://github.com/Eleiyas/Z3-Asset-Map
+        // https://github.com/Eleiyas/Z3-Asset-Map
         public void LoadZ3Paths()
         {
-            var path = Path.Combine(AssetsHelper.MapsDirectory, Z3AssetIndexFile);
+            var path = AppPaths.FindMapFile(Z3AssetIndexFile);
             Z3Paths = File.Exists(path)
                 ? JsonConvert.DeserializeObject<Dictionary<ulong, string>>(File.ReadAllText(path))
                 : new Dictionary<ulong, string>();

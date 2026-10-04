@@ -27,6 +27,7 @@ namespace AnimeStudio.CLI
         {
             try
             {
+                AppPaths.Apply();
                 var game = GameManager.GetGame(o.GameName);
                 var context = new StudioContext(new AssetsManager() { ResolveDependencies = false });
                 context.LoadZ3Paths();
@@ -101,7 +102,7 @@ namespace AnimeStudio.CLI
                     ContainerFilters = o.ContainerFilter,
                 };
 
-                // Load + CABMap builds the CABMap, plain CABMap loads it. Kept as-is for existing scripts.
+                // Load + CABMap builds the CABMap, CABMap alone loads it, existing scripts rely on it
                 if (o.MapOp.HasFlag(MapOpType.CABMap))
                 {
                     if (o.MapOp.HasFlag(MapOpType.Load))

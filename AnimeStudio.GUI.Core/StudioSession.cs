@@ -12,7 +12,6 @@ namespace AnimeStudio.GUI.Core
 {
     public sealed record LoadResult(string Title, int FileCount, int AssetCount, string Summary);
 
-    // Everything the GUI does with the core, without any UI type.
     public sealed class StudioSession
     {
         public StudioContext Context { get; } = new StudioContext();
@@ -31,6 +30,7 @@ namespace AnimeStudio.GUI.Core
 
         public StudioSession()
         {
+            AppPaths.Apply();
             Settings = SettingsStore.Load();
             Progress.Default = Status;
             Previews = new PreviewService(Context, () => Settings);
@@ -122,7 +122,6 @@ namespace AnimeStudio.GUI.Core
             return total;
         });
 
-        // Returns a warning when the load is likely to exhaust free RAM, null otherwise.
         public static string CheckMemory(long totalSize)
         {
             // Measured average of RAM used per byte of input over several games.
@@ -240,7 +239,6 @@ namespace AnimeStudio.GUI.Core
 
         public Task LoadAssetIndexAsync(string path) => Task.Run(() => ResourceIndex.FromFile(path)).ContinueWith(_ => UpdateContainersAsync()).Unwrap();
 
-        // Fills the hash of every row, the hash column is otherwise computed lazily for visible rows.
         public Task ComputeHashesAsync(IReadOnlyList<AssetRow> rows, CancellationToken token) => Task.Run(() =>
         {
             Progress.Reset();
