@@ -1192,7 +1192,7 @@ namespace AnimeStudio.GUI
             FMODcopyright.Name = "FMODcopyright";
             FMODcopyright.Size = new System.Drawing.Size(643, 32);
             FMODcopyright.TabIndex = 9;
-            FMODcopyright.Text = "Audio Engine supplied by FMOD by Firelight Technologies.";
+            FMODcopyright.Text = "Audio decoding by vgmstream, playback by miniaudio.";
             // 
             // FMODinfoLabel
             // 

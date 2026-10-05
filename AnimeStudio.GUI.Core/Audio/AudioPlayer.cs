@@ -1,5 +1,5 @@
 using System;
-using System.Runtime.InteropServices;
+using AnimeStudio.Audio;
 
 namespace AnimeStudio.GUI.Core.Audio
 {
@@ -10,14 +10,10 @@ namespace AnimeStudio.GUI.Core.Audio
         Paused
     }
 
-    // FMOD playback for the audio preview. Must be pumped with Update() from a UI timer.
+    // vgmstream decodes, miniaudio plays
     public sealed class AudioPlayer : IDisposable
     {
-        private FMOD.System system;
-        private FMOD.SoundGroup masterGroup;
-        private FMOD.Sound sound;
-        private FMOD.Sound subSound;
-        private FMOD.Channel channel;
+        private IntPtr handle;
         private bool loop;
         private float volume = 0.8f;
 
@@ -25,109 +21,88 @@ namespace AnimeStudio.GUI.Core.Audio
 
         public uint LengthMs { get; private set; }
         public int Frequency { get; private set; }
-        public bool IsLoaded => Playable != null;
-        private FMOD.Sound Playable => subSound ?? sound;
+        public string Codec { get; private set; }
+        public bool IsLoaded { get; private set; }
 
         public bool Initialize()
         {
-            if (Check(FMOD.Factory.System_Create(out system)))
-                return false;
-            if (Check(system.getVersion(out var version)))
-                return false;
-            if (version < FMOD.VERSION.number)
+            try
             {
-                Logger.Error($"Error!  You are using an old version of FMOD {version:X}.  This program requires {FMOD.VERSION.number:X}.");
+                handle = AsAudio.as_player_create();
+            }
+            catch (DllNotFoundException e)
+            {
+                Error?.Invoke($"Audio preview unavailable, AnimeStudio.Audio could not be loaded: {e.Message}");
                 return false;
             }
-            if (Check(system.init(2, FMOD.INITFLAGS.NORMAL, IntPtr.Zero)))
+            if (handle == IntPtr.Zero)
                 return false;
-            if (Check(system.getMasterSoundGroup(out masterGroup)))
-                return false;
-            return !Check(masterGroup.setVolume(volume));
+            AsAudio.as_player_set_volume(handle, volume);
+            return true;
         }
 
-        public bool Load(byte[] data, uint length)
+        // only the extension of the name matters (".fsb", ".ogg"...)
+        public bool Load(byte[] data, string name)
         {
             Unload();
-            var exinfo = new FMOD.CREATESOUNDEXINFO();
-            exinfo.cbsize = Marshal.SizeOf(exinfo);
-            exinfo.length = length;
-
-            if (Check(system.createSound(data, FMOD.MODE.OPENMEMORY | LoopMode, ref exinfo, out sound)))
+            if (handle == IntPtr.Zero)
                 return false;
-            if (sound.getNumSubSounds(out var count) == FMOD.RESULT.OK && count > 0 && sound.getSubSound(0, out var sub) == FMOD.RESULT.OK)
-                subSound = sub;
-            if (Check(Playable.getLength(out var lengthMs, FMOD.TIMEUNIT.MS)))
+            if (AsAudio.as_player_load(handle, data, data.Length, name) == 0)
+            {
+                Error?.Invoke($"Unable to play audio: {AsAudio.LastError}");
                 return false;
-            LengthMs = lengthMs;
-
-            // Start paused to read the frequency without playing.
-            if (Check(system.playSound(Playable, null, true, out channel)))
-                return false;
-            if (Check(channel.getFrequency(out var frequency)))
-                return false;
-            Frequency = (int)frequency;
+            }
+            AsAudio.as_player_get_info(handle, out var info);
+            Frequency = info.SampleRate;
+            Codec = info.Codec;
+            LengthMs = (uint)Math.Max(0, AsAudio.as_player_get_length(handle));
+            AsAudio.as_player_set_loop(handle, loop ? 1 : 0);
+            IsLoaded = true;
             return true;
         }
 
         public void Unload()
         {
-            channel?.stop();
-            channel = null;
-            // Releasing the parent releases its subsounds too.
-            if (sound != null && sound.isValid())
-                sound.release();
-            sound = null;
-            subSound = null;
+            if (handle != IntPtr.Zero && IsLoaded)
+                AsAudio.as_player_unload(handle);
+            IsLoaded = false;
             LengthMs = 0;
             Frequency = 0;
+            Codec = null;
         }
 
-        public PlaybackState State
-        {
-            get
-            {
-                if (channel == null || channel.isPlaying(out var playing) != FMOD.RESULT.OK || !playing)
-                    return PlaybackState.Stopped;
-                channel.getPaused(out var paused);
-                return paused ? PlaybackState.Paused : PlaybackState.Playing;
-            }
-        }
+        public PlaybackState State => IsLoaded ? (PlaybackState)AsAudio.as_player_get_state(handle) : PlaybackState.Stopped;
 
         public uint PositionMs
         {
-            get => channel != null && channel.getPosition(out var ms, FMOD.TIMEUNIT.MS) == FMOD.RESULT.OK ? ms : 0;
+            get => IsLoaded ? (uint)Math.Max(0, AsAudio.as_player_get_position(handle)) : 0;
             set
             {
-                if (channel != null)
-                    IgnoreInvalid(channel.setPosition(Math.Min(value, LengthMs), FMOD.TIMEUNIT.MS));
+                if (IsLoaded)
+                    AsAudio.as_player_seek(handle, Math.Min(value, LengthMs));
             }
         }
 
-        // Play restarts from the given position (the old Play button behaviour).
         public void Play(uint fromMs = 0)
         {
             if (!IsLoaded)
                 return;
-            channel?.stop();
-            if (Check(system.playSound(Playable, null, false, out channel)))
-                return;
+            AsAudio.as_player_stop(handle);
             if (fromMs > 0)
                 PositionMs = fromMs;
+            AsAudio.as_player_play(handle);
         }
 
         public void TogglePause()
         {
-            var state = State;
-            if (state == PlaybackState.Stopped)
-                return;
-            Check(channel.setPaused(state == PlaybackState.Playing));
+            if (IsLoaded)
+                AsAudio.as_player_pause(handle);
         }
 
         public void Stop()
         {
-            if (channel != null)
-                IgnoreInvalid(channel.stop());
+            if (IsLoaded)
+                AsAudio.as_player_stop(handle);
         }
 
         public bool Loop
@@ -136,53 +111,31 @@ namespace AnimeStudio.GUI.Core.Audio
             set
             {
                 loop = value;
-                if (IsLoaded)
-                    Check(Playable.setMode(LoopMode));
-                if (State != PlaybackState.Stopped)
-                    Check(channel.setMode(LoopMode));
+                if (handle != IntPtr.Zero)
+                    AsAudio.as_player_set_loop(handle, value ? 1 : 0);
             }
         }
 
-        // 0 to 1
         public float Volume
         {
             get => volume;
             set
             {
                 volume = Math.Clamp(value, 0f, 1f);
-                if (masterGroup != null)
-                    Check(masterGroup.setVolume(volume));
+                if (handle != IntPtr.Zero)
+                    AsAudio.as_player_set_volume(handle, volume);
             }
-        }
-
-        public void Update()
-        {
-            system?.update();
         }
 
         public static string FormatTime(uint ms) => $"{ms / 60000}:{ms / 1000 % 60:00}.{ms / 100 % 10}";
 
-        private FMOD.MODE LoopMode => loop ? FMOD.MODE.LOOP_NORMAL : FMOD.MODE.LOOP_OFF;
-
-        private void IgnoreInvalid(FMOD.RESULT result)
-        {
-            if (result != FMOD.RESULT.ERR_INVALID_HANDLE)
-                Check(result);
-        }
-
-        private bool Check(FMOD.RESULT result)
-        {
-            if (result == FMOD.RESULT.OK)
-                return false;
-            Error?.Invoke($"FMOD error! {result} - {FMOD.Error.String(result)}");
-            return true;
-        }
-
         public void Dispose()
         {
-            Unload();
-            system?.release();
-            system = null;
+            if (handle == IntPtr.Zero)
+                return;
+            AsAudio.as_player_destroy(handle);
+            handle = IntPtr.Zero;
+            IsLoaded = false;
         }
     }
 }

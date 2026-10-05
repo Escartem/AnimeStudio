@@ -301,7 +301,7 @@ namespace AnimeStudio.GUI
         #region Audio
         private void ShowAudio(AudioPreview clip)
         {
-            if (!audioReady || !audio.Load(clip.Data, clip.Length))
+            if (!audioReady || !audio.Load(clip.Data, clip.Name))
                 return;
             FMODpanel.Visible = true;
             FMODinfoLabel.Text = audio.Frequency + " Hz";
@@ -322,7 +322,6 @@ namespace AnimeStudio.GUI
         {
             if (!audio.IsLoaded)
                 return;
-            audio.Update();
             var state = audio.State;
             FMODstatusLabel.Text = state.ToString();
             FMODpauseButton.Text = state == PlaybackState.Paused ? "Resume" : "Pause";

@@ -211,19 +211,19 @@ namespace AnimeStudio.App
             var converter = new AudioClipConverter(m_AudioClip);
             if (config.ConvertAudio && converter.IsSupport)
             {
-                if (!TryExportFile(exportPath, item, ".wav", out var exportFullPath))
+                if (!TryExportFile(exportPath, item, ".wav", out var wavPath))
                     return false;
                 var buffer = converter.ConvertToWav();
-                if (buffer == null)
-                    return false;
-                File.WriteAllBytes(exportFullPath, buffer);
+                if (buffer != null)
+                {
+                    File.WriteAllBytes(wavPath, buffer);
+                    return true;
+                }
+                Logger.Warning($"{item.Name}: {AnimeStudio.Audio.AsAudio.LastError}, exporting the original data");
             }
-            else
-            {
-                if (!TryExportFile(exportPath, item, converter.GetExtensionName(), out var exportFullPath))
-                    return false;
-                File.WriteAllBytes(exportFullPath, m_AudioData);
-            }
+            if (!TryExportFile(exportPath, item, converter.GetExtensionName(), out var exportFullPath))
+                return false;
+            File.WriteAllBytes(exportFullPath, m_AudioData);
             return true;
         }
 

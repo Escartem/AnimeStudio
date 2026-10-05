@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Runs the CMake build (build.ps1), the sources are only listed for browsing. -->
+<Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{4B91088D-9986-544A-BC45-EC5AB2EF6636}</ProjectGuid>
+    <Keyword>MakeFileProj</Keyword>
+    <ProjectName>AnimeStudio.Audio</ProjectName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)build\Release\</OutDir>
+    <NMakeBuildCommandLine>powershell -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)build.ps1"</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item -Recurse -Force '$(ProjectDir)build' -ErrorAction SilentlyContinue; &amp; '$(ProjectDir)build.ps1'"</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item -Recurse -Force '$(ProjectDir)build' -ErrorAction SilentlyContinue"</NMakeCleanCommandLine>
+    <NMakeOutput>$(ProjectDir)build\Release\AnimeStudio.Audio.dll</NMakeOutput>
+    <NMakePreprocessorDefinitions>VGM_USE_VORBIS;AS_AUDIO_EXPORT;_WIN32</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(ProjectDir)vgmstream;$(ProjectDir)vgmstream\src;$(ProjectDir)vgmstream\ext_includes;$(ProjectDir)miniaudio;$(ProjectDir)build\_deps\ogg-src\include;$(ProjectDir)build\_deps\vorbis-src\include</NMakeIncludeSearchPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="src\*.c" />
+    <ClInclude Include="src\*.h" />
+    <ClCompile Include="vgmstream\src\*.c" />
+    <ClInclude Include="vgmstream\src\*.h" />
+    <ClCompile Include="vgmstream\src\base\*.c" />
+    <ClInclude Include="vgmstream\src\base\*.h" />
+    <ClCompile Include="vgmstream\src\coding\*.c" />
+    <ClInclude Include="vgmstream\src\coding\*.h" />
+    <ClCompile Include="vgmstream\src\coding\libs\*.c" />
+    <ClInclude Include="vgmstream\src\coding\libs\*.h" />
+    <ClCompile Include="vgmstream\src\layout\*.c" />
+    <ClInclude Include="vgmstream\src\layout\*.h" />
+    <ClCompile Include="vgmstream\src\meta\*.c" />
+    <ClInclude Include="vgmstream\src\meta\*.h" />
+    <ClCompile Include="vgmstream\src\util\*.c" />
+    <ClInclude Include="vgmstream\src\util\*.h" />
+    <None Include="CMakeLists.txt" />
+    <None Include="build.ps1" />
+    <None Include="build.sh" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

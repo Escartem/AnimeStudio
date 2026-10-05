@@ -27,7 +27,7 @@ namespace AnimeStudio.GUI.Core.Preview
         public override long Cost => 64 + Data.Length;
     }
 
-    public sealed record AudioPreview(byte[] Data, uint Length) : PreviewResult
+    public sealed record AudioPreview(byte[] Data, string Name) : PreviewResult
     {
         public override long Cost => 64 + Data.Length;
     }

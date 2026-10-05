@@ -24,6 +24,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ContentWithTargetPath Include="..\AnimeStudio.Libraries\AnimeStudio.Audio.dll" Condition="$([MSBuild]::IsOSPlatform('Windows')) And Exists('..\AnimeStudio.Libraries\AnimeStudio.Audio.dll')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>AnimeStudio.Audio.dll</TargetPath>
+    </ContentWithTargetPath>
+    <ContentWithTargetPath Include="..\AnimeStudio.Libraries\linux-x64\libAnimeStudio.Audio.so" Condition="$([MSBuild]::IsOSPlatform('Linux')) And Exists('..\AnimeStudio.Libraries\linux-x64\libAnimeStudio.Audio.so')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>libAnimeStudio.Audio.so</TargetPath>
+    </ContentWithTargetPath>
+    <ContentWithTargetPath Include="..\AnimeStudio.Libraries\osx-arm64\libAnimeStudio.Audio.dylib" Condition="$([MSBuild]::IsOSPlatform('OSX')) And Exists('..\AnimeStudio.Libraries\osx-arm64\libAnimeStudio.Audio.dylib')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>libAnimeStudio.Audio.dylib</TargetPath>
+    </ContentWithTargetPath>
     <ContentWithTargetPath Include="..\AnimeStudio.Libraries\AnimeStudio.HLSLDecompiler.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>AnimeStudio.HLSLDecompiler.dll</TargetPath>

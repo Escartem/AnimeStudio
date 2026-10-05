@@ -1,0 +1,94 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{451E5BE4-DEBC-5A0E-B2E3-C0D88D6F542A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{B03317F8-0152-5B3A-92BE-48944B8A1355}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Build">
+      <UniqueIdentifier>{2D422C69-5C49-5F53-904F-64E445A56DD2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="vgmstream">
+      <UniqueIdentifier>{0CB9C473-C516-5BC5-9634-155E8047F7B8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="vgmstream\base">
+      <UniqueIdentifier>{423C5E40-2B90-5A94-9552-652591BA39FB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="vgmstream\coding">
+      <UniqueIdentifier>{A93091BC-E7AC-5C49-B5CC-C0FE43787D9E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="vgmstream\coding\libs">
+      <UniqueIdentifier>{E66ED549-422C-577D-8D2E-EC450CB89F40}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="vgmstream\layout">
+      <UniqueIdentifier>{A93E213B-B540-572A-9512-C0B4A0050C87}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="vgmstream\meta">
+      <UniqueIdentifier>{8AE6B320-ABDA-5EB4-BD2F-3A48A12BCCCB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="vgmstream\util">
+      <UniqueIdentifier>{00620511-78F6-5F11-B906-23927E9F0EBA}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\*.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="src\*.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="vgmstream\src\*.c">
+      <Filter>vgmstream</Filter>
+    </ClCompile>
+    <ClInclude Include="vgmstream\src\*.h">
+      <Filter>vgmstream</Filter>
+    </ClInclude>
+    <ClCompile Include="vgmstream\src\base\*.c">
+      <Filter>vgmstream\base</Filter>
+    </ClCompile>
+    <ClInclude Include="vgmstream\src\base\*.h">
+      <Filter>vgmstream\base</Filter>
+    </ClInclude>
+    <ClCompile Include="vgmstream\src\coding\*.c">
+      <Filter>vgmstream\coding</Filter>
+    </ClCompile>
+    <ClInclude Include="vgmstream\src\coding\*.h">
+      <Filter>vgmstream\coding</Filter>
+    </ClInclude>
+    <ClCompile Include="vgmstream\src\coding\libs\*.c">
+      <Filter>vgmstream\coding\libs</Filter>
+    </ClCompile>
+    <ClInclude Include="vgmstream\src\coding\libs\*.h">
+      <Filter>vgmstream\coding\libs</Filter>
+    </ClInclude>
+    <ClCompile Include="vgmstream\src\layout\*.c">
+      <Filter>vgmstream\layout</Filter>
+    </ClCompile>
+    <ClInclude Include="vgmstream\src\layout\*.h">
+      <Filter>vgmstream\layout</Filter>
+    </ClInclude>
+    <ClCompile Include="vgmstream\src\meta\*.c">
+      <Filter>vgmstream\meta</Filter>
+    </ClCompile>
+    <ClInclude Include="vgmstream\src\meta\*.h">
+      <Filter>vgmstream\meta</Filter>
+    </ClInclude>
+    <ClCompile Include="vgmstream\src\util\*.c">
+      <Filter>vgmstream\util</Filter>
+    </ClCompile>
+    <ClInclude Include="vgmstream\src\util\*.h">
+      <Filter>vgmstream\util</Filter>
+    </ClInclude>
+    <None Include="CMakeLists.txt">
+      <Filter>Build</Filter>
+    </None>
+    <None Include="build.ps1">
+      <Filter>Build</Filter>
+    </None>
+    <None Include="build.sh">
+      <Filter>Build</Filter>
+    </None>
+  </ItemGroup>
+</Project>

@@ -202,7 +202,7 @@ namespace AnimeStudio.GUI.Core.Preview
             var data = m_AudioClip.m_AudioData.GetData();
             if (data == null || data.Length == 0)
                 return new NoPreview { InfoText = info };
-            return new AudioPreview(data, (uint)m_AudioClip.m_Size) { InfoText = info };
+            return new AudioPreview(data, "audio" + new AudioClipConverter(m_AudioClip).GetExtensionName()) { InfoText = info };
         }
 
         private static PreviewResult CreateVirtual(AssetRow row)

@@ -1,7 +1,4 @@
-﻿using FMOD;
-using System;
-using System.Runtime.InteropServices;
-using System.Text;
+﻿using AnimeStudio.Audio;
 
 namespace AnimeStudio
 {
@@ -19,73 +16,7 @@ namespace AnimeStudio
             var m_AudioData = m_AudioClip.m_AudioData.GetData();
             if (m_AudioData == null || m_AudioData.Length == 0)
                 return null;
-            var exinfo = new CREATESOUNDEXINFO();
-            var result = Factory.System_Create(out var system);
-            if (result != RESULT.OK)
-                return null;
-            result = system.init(1, INITFLAGS.NORMAL, IntPtr.Zero);
-            if (result != RESULT.OK)
-                return null;
-            exinfo.cbsize = Marshal.SizeOf(exinfo);
-            exinfo.length = (uint)m_AudioClip.m_Size;
-            result = system.createSound(m_AudioData, MODE.OPENMEMORY, ref exinfo, out var sound);
-            if (result != RESULT.OK)
-                return null;
-            result = sound.getNumSubSounds(out var numsubsounds);
-            if (result != RESULT.OK)
-                return null;
-            byte[] buff;
-            if (numsubsounds > 0)
-            {
-                result = sound.getSubSound(0, out var subsound);
-                if (result != RESULT.OK)
-                    return null;
-                buff = SoundToWav(subsound);
-                subsound.release();
-            }
-            else
-            {
-                buff = SoundToWav(sound);
-            }
-            sound.release();
-            system.release();
-            return buff;
-        }
-
-        public byte[] SoundToWav(Sound sound)
-        {
-            var result = sound.getFormat(out _, out _, out int channels, out int bits);
-            if (result != RESULT.OK)
-                return null;
-            result = sound.getDefaults(out var frequency, out _);
-            if (result != RESULT.OK)
-                return null;
-            var sampleRate = (int)frequency;
-            result = sound.getLength(out var length, TIMEUNIT.PCMBYTES);
-            if (result != RESULT.OK)
-                return null;
-            result = sound.@lock(0, length, out var ptr1, out var ptr2, out var len1, out var len2);
-            if (result != RESULT.OK)
-                return null;
-            byte[] buffer = new byte[len1 + 44];
-            //添加wav头
-            Encoding.UTF8.GetBytes("RIFF").CopyTo(buffer, 0);
-            BitConverter.GetBytes(len1 + 36).CopyTo(buffer, 4);
-            Encoding.UTF8.GetBytes("WAVEfmt ").CopyTo(buffer, 8);
-            BitConverter.GetBytes(16).CopyTo(buffer, 16);
-            BitConverter.GetBytes((short)1).CopyTo(buffer, 20);
-            BitConverter.GetBytes((short)channels).CopyTo(buffer, 22);
-            BitConverter.GetBytes(sampleRate).CopyTo(buffer, 24);
-            BitConverter.GetBytes(sampleRate * channels * bits / 8).CopyTo(buffer, 28);
-            BitConverter.GetBytes((short)(channels * bits / 8)).CopyTo(buffer, 32);
-            BitConverter.GetBytes((short)bits).CopyTo(buffer, 34);
-            Encoding.UTF8.GetBytes("data").CopyTo(buffer, 36);
-            BitConverter.GetBytes(len1).CopyTo(buffer, 40);
-            Marshal.Copy(ptr1, buffer, 44, (int)len1);
-            result = sound.unlock(ptr1, ptr2, len1, len2);
-            if (result != RESULT.OK)
-                return null;
-            return buffer;
+            return AsAudio.DecodeToWav(m_AudioData, "audio" + GetExtensionName());
         }
 
         public string GetExtensionName()
@@ -160,30 +91,26 @@ namespace AnimeStudio
                     switch (m_AudioClip.m_Type)
                     {
                         case FMODSoundType.AIFF:
-                        case FMODSoundType.IT:
-                        case FMODSoundType.MOD:
-                        case FMODSoundType.S3M:
-                        case FMODSoundType.XM:
-                        case FMODSoundType.XMA:
+                        case FMODSoundType.OGGVORBIS:
+                        case FMODSoundType.WAV:
+                        case FMODSoundType.VAG:
                         case FMODSoundType.AUDIOQUEUE:
                             return true;
                         default:
                             return false;
                     }
                 }
-                else
+                switch (m_AudioClip.m_CompressionFormat)
                 {
-                    switch (m_AudioClip.m_CompressionFormat)
-                    {
-                        case AudioCompressionFormat.PCM:
-                        case AudioCompressionFormat.Vorbis:
-                        case AudioCompressionFormat.ADPCM:
-                        case AudioCompressionFormat.MP3:
-                        case AudioCompressionFormat.XMA:
-                            return true;
-                        default:
-                            return false;
-                    }
+                    case AudioCompressionFormat.PCM:
+                    case AudioCompressionFormat.Vorbis:
+                    case AudioCompressionFormat.ADPCM:
+                    case AudioCompressionFormat.PSMVAG:
+                    case AudioCompressionFormat.HEVAG:
+                    case AudioCompressionFormat.GCADPCM:
+                        return true;
+                    default:
+                        return false;
                 }
             }
         }

@@ -120,6 +120,7 @@ The native side is built on other people's work :
 - [FBX SDK](https://aps.autodesk.com/developer/overview/fbx-sdk) by Autodesk, wrapper based on Perfare's and hozuki's - FBX export
 - [3Dmigoto](https://github.com/bo3b/3Dmigoto) and [HLSLcc](https://github.com/Unity-Technologies/HLSLcc) by Unity - shader decompilation
 - [ACL](https://github.com/nfrechette/acl) and [RTM](https://github.com/nfrechette/rtm) by Nicholas Frechette, wrappers by Razmoth - animation decompression
-- [FMOD Engine](https://www.fmod.com/) by Firelight Technologies - audio preview and export
+- [vgmstream](https://github.com/vgmstream/vgmstream) with [Ogg/Vorbis](https://xiph.org/) by Xiph.Org - audio decoding for preview and export
+- [miniaudio](https://github.com/mackron/miniaudio) by David Reid - audio playback
 
-FMOD is used under Firelight's free license for non commercial use, and the FBX SDK under Autodesk's terms. Everything else is MIT or similar, see each project for details.
+The FBX SDK is used under Autodesk's terms. Everything else is MIT or similar, see each project for details.
