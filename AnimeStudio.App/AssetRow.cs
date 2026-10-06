@@ -1,28 +1,32 @@
 using System;
 using System.Collections.Concurrent;
+using System.ComponentModel;
 
 namespace AnimeStudio.App
 {
-    public sealed class AssetRow
+    public sealed class AssetRow : INotifyPropertyChanged
     {
         private static readonly ConcurrentDictionary<ClassIDType, string> typeNames = new();
 
         public readonly Object Asset;
         public readonly SerializedFile SourceFile;
-        public readonly ClassIDType Type;
-        public readonly long PathID;
-        public string Name;
-        public string Container = string.Empty;
-        public long FullSize;
-        public int Index;
-        public int SceneNode = -1;
-        public string InfoText;
+        public ClassIDType Type { get; }
+        public long PathID { get; }
+        public string Name { get; set; }
+        public string Container { get; set; } = string.Empty;
+        public long FullSize { get; set; }
+        public int Index { get; set; }
+        public int SceneNode { get; set; } = -1;
+        public string InfoText { get; set; }
+        public int ViewPosition { get; set; } = -1;
 
         public readonly bool IsVirtual;
         public readonly string ExternalPath;
         public string VirtualContent;
 
         private string hash;
+
+        public event PropertyChangedEventHandler PropertyChanged;
 
         public AssetRow(Object asset)
         {
@@ -47,10 +51,11 @@ namespace AnimeStudio.App
 
         public string TypeString => GetTypeName(Type);
 
-        // Hashing reads the object bytes, so callers must hold AssetIo when it is not computed yet.
         public string Hash => hash ??= Asset.GetHash();
         public bool HasHash => hash != null;
         public string CachedHash => hash;
+
+        public void NotifyDisplayChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
 
         public string SourcePath => SourceFile?.originalPath ?? SourceFile?.fullName ?? ExternalPath;
 

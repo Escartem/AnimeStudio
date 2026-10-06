@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.Avalonia.ViewModels"
+             xmlns:c="using:AnimeStudio.GUI.Avalonia.Controls"
+             xmlns:ae="using:AvaloniaEdit"
+             x:Class="AnimeStudio.GUI.Avalonia.Views.PreviewView"
+             x:DataType="vm:PreviewViewModel">
+    <Panel>
+        <Image Source="/Assets/preview.png" Stretch="None" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.None}}" />
+
+        <DockPanel IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Texture}}">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="2">
+                <Button Content="Fit" Click="OnFit" />
+                <Button Content="1:1" Click="OnActualSize" />
+                <Button Content="+" Width="28" Click="OnZoomIn" />
+                <Button Content="-" Width="28" Click="OnZoomOut" />
+                <ComboBox ItemsSource="{Binding Backdrops}" SelectedItem="{Binding Backdrop}" MinWidth="90" />
+                <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding ShowChannelToggles}">
+                    <ToggleButton Content="R" Width="28" IsChecked="{Binding ChannelR}" ToolTip.Tip="Ctrl+R" />
+                    <ToggleButton Content="G" Width="28" IsChecked="{Binding ChannelG}" ToolTip.Tip="Ctrl+G" />
+                    <ToggleButton Content="B" Width="28" IsChecked="{Binding ChannelB}" ToolTip.Tip="Ctrl+B" />
+                    <ToggleButton Content="A" Width="28" IsChecked="{Binding ChannelA}" ToolTip.Tip="Ctrl+A" />
+                </StackPanel>
+            </StackPanel>
+            <c:ZoomImage x:Name="TextureView" Source="{Binding Image}" Backdrop="{Binding Backdrop}">
+                <c:ZoomImage.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Copy Image" Click="OnCopyImage" />
+                    </ContextMenu>
+                </c:ZoomImage.ContextMenu>
+            </c:ZoomImage>
+        </DockPanel>
+
+        <ae:TextEditor x:Name="TextView" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12"
+                       IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Text}}" />
+
+        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                      IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Font}}">
+            <Image Source="{Binding Image}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" />
+        </ScrollViewer>
+
+        <c:MeshView x:Name="MeshView" Mesh="{Binding Mesh}"
+                    IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Mesh}}" />
+
+        <Border VerticalAlignment="Center" HorizontalAlignment="Center" Padding="16" CornerRadius="4"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Audio}}">
+            <StackPanel Spacing="8" Width="420" DataContext="{Binding Audio}" x:DataType="vm:AudioViewModel">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding State}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding Frequency}" />
+                </Grid>
+                <Slider x:Name="SeekBar" Minimum="0" Maximum="1000" Value="{Binding Position}" />
+                <TextBlock Text="{Binding Time}" HorizontalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                    <Button Content="Play" Command="{Binding PlayCommand}" />
+                    <Button Content="Pause" Command="{Binding PauseCommand}" />
+                    <Button Content="Stop" Command="{Binding StopCommand}" />
+                    <ToggleButton Content="Loop" IsChecked="{Binding Loop}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*">
+                    <TextBlock Text="Volume" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Slider Grid.Column="1" Minimum="0" Maximum="10" Value="{Binding Volume}" />
+                </Grid>
+                <TextBlock Text="Audio decoding by vgmstream" Opacity="0.6" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Classes="info" Text="{Binding InfoText}" IsVisible="{Binding ShowInfo}" />
+    </Panel>
+</UserControl>

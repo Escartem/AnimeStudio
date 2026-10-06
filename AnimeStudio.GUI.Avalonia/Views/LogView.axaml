@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.Avalonia.ViewModels"
+             x:Class="AnimeStudio.GUI.Avalonia.Views.LogView"
+             x:DataType="vm:LogViewModel">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="4">
+            <Button Content="Clear" Command="{Binding ClearCommand}" />
+            <CheckBox Content="Auto scroll" IsChecked="{Binding AutoScroll}" />
+        </StackPanel>
+        <ListBox x:Name="LogList" ItemsSource="{Binding Lines}" FontFamily="Consolas,Menlo,monospace" FontSize="12">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LogLine">
+                    <TextBlock>
+                        <Run Text="{Binding Time}" Foreground="Gray" />
+                        <Run Text=" " />
+                        <Run Text="{Binding Level}" FontWeight="SemiBold" />
+                        <Run Text=" " />
+                        <Run Text="{Binding Message}" />
+                    </TextBlock>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</UserControl>

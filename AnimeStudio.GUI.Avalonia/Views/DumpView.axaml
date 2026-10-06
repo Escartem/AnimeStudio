@@ -1,0 +1,8 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.Avalonia.ViewModels"
+             xmlns:ae="using:AvaloniaEdit"
+             x:Class="AnimeStudio.GUI.Avalonia.Views.DumpView"
+             x:DataType="vm:DumpViewModel">
+    <ae:TextEditor x:Name="Editor" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12" WordWrap="False" />
+</UserControl>

@@ -8,8 +8,7 @@ namespace AnimeStudio.GUI.Core.Preview
     using Vector3 = OpenTK.Mathematics.Vector3;
     using Vector4 = OpenTK.Mathematics.Vector4;
 
-    // Draws a MeshData with the current GL context. The host control owns the context and must make it
-    // current before calling Initialize, SetMesh, Render and Dispose.
+    // limited to GL 3.1 and GLES 3.0
     public sealed class MeshRenderer : IDisposable
     {
         private const int PositionLocation = 0;
@@ -17,8 +16,8 @@ namespace AnimeStudio.GUI.Core.Preview
         private const int ColorLocation = 2;
 
         private ShaderProgram shaded, colored, black;
-        private int vao, positionBuffer, normalBuffer, colorBuffer, indexBuffer;
-        private int indexCount;
+        private int vao, positionBuffer, normalBuffer, colorBuffer, indexBuffer, edgeBuffer;
+        private int indexCount, edgeCount;
         private MeshData mesh;
         private Matrix4 projection = Matrix4.Identity;
 
@@ -31,7 +30,10 @@ namespace AnimeStudio.GUI.Core.Preview
         public Matrix4 View { get; set; }
         public bool HasMesh => mesh != null;
 
-        public void Initialize(string versionHeader = "#version 140")
+        public const string DesktopHeader = "#version 140";
+        public const string EsHeader = "#version 300 es\nprecision highp float;";
+
+        public void Initialize(string versionHeader = DesktopHeader)
         {
             var vertex = LoadShader("vertex", versionHeader);
             shaded = new ShaderProgram(vertex, LoadShader("fragment", versionHeader));
@@ -109,20 +111,48 @@ namespace AnimeStudio.GUI.Core.Preview
             var model = mesh.ModelMatrix;
             if (WireframeMode != 1)
             {
+                // avoids z-fighting with the wireframe
+                if (WireframeMode == 2)
+                {
+                    GL.Enable(EnableCap.PolygonOffsetFill);
+                    GL.PolygonOffset(1, 1);
+                }
                 (ShadeMode == 0 ? shaded : colored).Use(model, View, projection);
-                GL.PolygonMode(MaterialFace.FrontAndBack, PolygonMode.Fill);
+                GL.BindBuffer(BufferTarget.ElementArrayBuffer, indexBuffer);
                 GL.DrawElements(PrimitiveType.Triangles, indexCount, DrawElementsType.UnsignedInt, 0);
+                GL.Disable(EnableCap.PolygonOffsetFill);
             }
             if (WireframeMode != 0)
             {
-                GL.Enable(EnableCap.PolygonOffsetLine);
-                GL.PolygonOffset(-1, -1);
+                EnsureEdges();
                 black.Use(model, View, projection);
-                GL.PolygonMode(MaterialFace.FrontAndBack, PolygonMode.Line);
-                GL.DrawElements(PrimitiveType.Triangles, indexCount, DrawElementsType.UnsignedInt, 0);
-                GL.Disable(EnableCap.PolygonOffsetLine);
+                GL.BindBuffer(BufferTarget.ElementArrayBuffer, edgeBuffer);
+                GL.DrawElements(PrimitiveType.Lines, edgeCount, DrawElementsType.UnsignedInt, 0);
+                GL.BindBuffer(BufferTarget.ElementArrayBuffer, indexBuffer);
             }
             GL.BindVertexArray(0);
+        }
+
+        // GLES has no polygon mode
+        private void EnsureEdges()
+        {
+            if (edgeBuffer != 0)
+                return;
+            var indices = mesh.Indices;
+            var edges = new int[indices.Length / 3 * 6];
+            for (int t = 0, e = 0; t + 2 < indices.Length; t += 3, e += 6)
+            {
+                edges[e] = indices[t];
+                edges[e + 1] = indices[t + 1];
+                edges[e + 2] = indices[t + 1];
+                edges[e + 3] = indices[t + 2];
+                edges[e + 4] = indices[t + 2];
+                edges[e + 5] = indices[t];
+            }
+            edgeBuffer = GL.GenBuffer();
+            GL.BindBuffer(BufferTarget.ElementArrayBuffer, edgeBuffer);
+            GL.BufferData(BufferTarget.ElementArrayBuffer, edges.Length * sizeof(int), edges, BufferUsageHint.StaticDraw);
+            edgeCount = edges.Length;
         }
 
         private static int Upload<T>(T[] data, int location, int components) where T : struct
@@ -143,9 +173,11 @@ namespace AnimeStudio.GUI.Core.Preview
             GL.DeleteBuffer(normalBuffer);
             GL.DeleteBuffer(colorBuffer);
             GL.DeleteBuffer(indexBuffer);
+            if (edgeBuffer != 0)
+                GL.DeleteBuffer(edgeBuffer);
             GL.DeleteVertexArray(vao);
-            vao = positionBuffer = normalBuffer = colorBuffer = indexBuffer = 0;
-            indexCount = 0;
+            vao = positionBuffer = normalBuffer = colorBuffer = indexBuffer = edgeBuffer = 0;
+            indexCount = edgeCount = 0;
         }
 
         public void Dispose()

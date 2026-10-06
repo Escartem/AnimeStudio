@@ -5,7 +5,7 @@ namespace AnimeStudio.GUI.Core.Preview
         public string InfoText { get; init; }
         public string Status { get; init; }
 
-        // Approximate managed memory held, used by the preview cache.
+        // approximate size, for the cache
         public virtual long Cost => 256;
     }
 
@@ -16,7 +16,7 @@ namespace AnimeStudio.GUI.Core.Preview
         public override long Cost => 64 + (Text?.Length ?? 0) * 2L;
     }
 
-    // Pixels are top-down BGRA32, unmasked. Channel toggles are applied on a copy.
+    // top-down BGRA32, before the channel toggles
     public sealed record TexturePreview(byte[] Pixels, int Width, int Height, bool ShowChannels) : PreviewResult
     {
         public override long Cost => 64 + Pixels.Length;

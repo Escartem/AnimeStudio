@@ -170,7 +170,7 @@ namespace AnimeStudio.App
                 var header = $"#?RADIANCE\nPRIMARIES=0 0 0 0 0 0 0 0\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n";
                 file.Write(Encoding.ASCII.GetBytes(header));
 
-                // Rows are written bottom-up to flip the image. Encoding from https://github.com/Opioid/rgbe/blob/master/encode.go
+                // rows are bottom-up, encoding from https://github.com/Opioid/rgbe/blob/master/encode.go
                 for (var y = height - 1; y >= 0; y--)
                 {
                     for (var x = 0; x < width; x++)

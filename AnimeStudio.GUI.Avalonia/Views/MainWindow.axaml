@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AnimeStudio.GUI.Avalonia.ViewModels"
+        xmlns:dock="using:Dock.Avalonia.Controls"
+        x:Class="AnimeStudio.GUI.Avalonia.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/as.ico"
+        Width="1280" Height="800"
+        DragDrop.AllowDrop="True">
+
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_View">
+                <MenuItem Header="Scene Hierarchy" Command="{Binding ShowToolCommand}" CommandParameter="SceneHierarchy" />
+                <MenuItem Header="Asset List" Command="{Binding ShowToolCommand}" CommandParameter="AssetList" />
+                <MenuItem Header="Asset Classes" Command="{Binding ShowToolCommand}" CommandParameter="AssetClasses" />
+                <MenuItem Header="Preview" Command="{Binding ShowToolCommand}" CommandParameter="Preview" />
+                <MenuItem Header="Dump" Command="{Binding ShowToolCommand}" CommandParameter="Dump" />
+                <MenuItem Header="Log" Command="{Binding ShowToolCommand}" CommandParameter="Log" />
+                <Separator />
+                <MenuItem Header="Reset layout" Command="{Binding ResetLayoutCommand}" />
+            </MenuItem>
+        </Menu>
+
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="2*,3*" Margin="4,2">
+            <ProgressBar Grid.Column="0" Minimum="0" Maximum="100" Value="{Binding Progress}" Height="14" Margin="0,0,8,0" />
+            <TextBlock Grid.Column="1" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        </Grid>
+
+        <dock:DockControl x:Name="DockControl" Layout="{Binding Layout}" Margin="2" />
+    </DockPanel>
+</Window>

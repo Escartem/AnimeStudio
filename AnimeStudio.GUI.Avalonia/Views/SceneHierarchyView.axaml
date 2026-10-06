@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.Avalonia.ViewModels"
+             x:Class="AnimeStudio.GUI.Avalonia.Views.SceneHierarchyView"
+             x:DataType="vm:SceneHierarchyViewModel">
+    <DockPanel>
+        <TextBox x:Name="Search" DockPanel.Dock="Top" Margin="2"
+                 Watermark="Search (Enter: next, Shift: all, Alt: root, Ctrl: check)"
+                 Text="{Binding SearchText}" />
+        <ListBox x:Name="Tree" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="2,0" />
+                    <Setter Property="MinHeight" Value="22" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SceneNodeItem">
+                    <StackPanel Orientation="Horizontal" Margin="{Binding Indent}" Spacing="2">
+                        <ToggleButton Width="18" Height="18" Padding="0" Background="Transparent" BorderThickness="0"
+                                      IsVisible="{Binding HasChildren}" IsChecked="{Binding IsExpanded}">
+                            <Panel>
+                                <TextBlock Text="&#x25B8;" IsVisible="{Binding !IsExpanded}" HorizontalAlignment="Center" />
+                                <TextBlock Text="&#x25BE;" IsVisible="{Binding IsExpanded}" HorizontalAlignment="Center" />
+                            </Panel>
+                        </ToggleButton>
+                        <Border Width="18" IsVisible="{Binding !HasChildren}" />
+                        <CheckBox IsChecked="{Binding IsChecked}" MinWidth="0" Padding="0" />
+                        <Border Padding="2,0" Classes.model="{Binding HasModel}">
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+    <UserControl.Styles>
+        <Style Selector="Border.model">
+            <Setter Property="Background" Value="#4080B0FF" />
+        </Style>
+    </UserControl.Styles>
+</UserControl>

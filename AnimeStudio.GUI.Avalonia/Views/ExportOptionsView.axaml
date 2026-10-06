@@ -1,0 +1,7 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.Avalonia.ViewModels"
+             x:Class="AnimeStudio.GUI.Avalonia.Views.ExportOptionsView"
+             x:DataType="vm:ExportOptionsViewModel">
+    <TextBlock Classes="hint" Text="Export Options" />
+</UserControl>

@@ -23,6 +23,8 @@ namespace AnimeStudio.GUI.Core
         public bool EnableModelPreview { get; set; }
         public bool ModelsOnly { get; set; }
         public GuiColorTheme Theme { get; set; } = GuiColorTheme.System;
+        public DockLayoutState DockLayout { get; set; }
+        public WindowState Window { get; set; } = new();
 
         // Debug
         public bool EnableConsole { get; set; } = true;
@@ -71,7 +73,7 @@ namespace AnimeStudio.GUI.Core
         public bool BuildCabMap { get; set; } = true;
         public ExportListType AssetMapType { get; set; } = ExportListType.MessagePack;
         public bool MinimalAssetMap { get; set; } = true;
-        // Map name inside the Maps folder, or a full path for maps living elsewhere.
+        // name in the Maps folder, or a full path
         public string SelectedCABMap { get; set; } = string.Empty;
         public List<string> RecentCABMaps { get; set; } = new();
 
@@ -112,7 +114,6 @@ namespace AnimeStudio.GUI.Core
             UseBundleContainerName = UseBundleContainerName,
         };
 
-        // Pushes the settings that the core reads from static state.
         public void ApplyToCore()
         {
             TypeFlags.SetTypes(Types);

@@ -1,0 +1,273 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Threading;
+using AnimeStudio.App;
+using AnimeStudio.GUI.Avalonia.Collections;
+using AnimeStudio.GUI.Core;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AnimeStudio.GUI.Avalonia.ViewModels
+{
+    public partial class TypeFilterItem : ObservableObject
+    {
+        public ClassIDType? Type { get; init; }
+        public string Name => Type is { } t ? AssetRow.GetTypeName(t) : "All";
+        [ObservableProperty] private bool isChecked;
+    }
+
+    public partial class AssetListViewModel : ToolViewModel
+    {
+        private const int HashQueueLimit = 512;
+
+        private readonly StudioSession session;
+        private readonly DispatcherTimer searchDebounce;
+        private CancellationTokenSource queryCts;
+        private AssetSort? sort;
+        private bool updatingTypes;
+
+        private readonly LinkedList<AssetRow> hashQueue = new();
+        private readonly HashSet<AssetRow> hashQueued = new();
+        private readonly List<AssetRow> hashed = new();
+        private bool hashWorkerRunning;
+
+        [ObservableProperty] private IndexedRowList rows = IndexedRowList.Empty;
+        [ObservableProperty] private string searchText = string.Empty;
+        [ObservableProperty] private AssetRow selectedRow;
+
+        public ObservableCollection<TypeFilterItem> TypeFilters { get; } = new();
+        public IList<AssetRow> SelectedRows { get; set; } = new List<AssetRow>();
+        public AssetSort? Sort => sort;
+
+        public event Action<AssetRow> RowSelected;
+
+        public AssetListViewModel(StudioSession session) : base(ToolIds.AssetList, "Asset List")
+        {
+            this.session = session;
+            searchDebounce = new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, (_, _) =>
+            {
+                searchDebounce.Stop();
+                _ = ApplyQueryAsync();
+            });
+            searchDebounce.Stop();
+        }
+
+        private AssetCatalog Catalog => session.Catalog;
+
+        partial void OnSearchTextChanged(string value)
+        {
+            searchDebounce.Stop();
+            searchDebounce.Start();
+        }
+
+        partial void OnSelectedRowChanged(AssetRow value)
+        {
+            if (value != null)
+                RowSelected?.Invoke(value);
+        }
+
+        [RelayCommand]
+        private Task SearchNow()
+        {
+            searchDebounce.Stop();
+            return ApplyQueryAsync();
+        }
+
+        public void OnCatalogChanged()
+        {
+            queryCts?.Cancel();
+            sort = null;
+            lock (hashQueue)
+            {
+                hashQueue.Clear();
+                hashQueued.Clear();
+            }
+            updatingTypes = true;
+            TypeFilters.Clear();
+            TypeFilters.Add(CreateTypeFilter(null, true));
+            foreach (var type in Catalog.GetTypes())
+                TypeFilters.Add(CreateTypeFilter(type, false));
+            updatingTypes = false;
+            searchText = string.Empty;
+            OnPropertyChanged(nameof(SearchText));
+
+            if (session.Settings.ModelsOnly)
+            {
+                Rows = IndexedRowList.Empty;
+                _ = ApplyQueryAsync();
+            }
+            else
+            {
+                Show(new IndexedRowList(Catalog.Rows, Enumerable.Range(0, Catalog.Rows.Count).ToArray()));
+            }
+        }
+
+        private TypeFilterItem CreateTypeFilter(ClassIDType? type, bool isChecked)
+        {
+            var item = new TypeFilterItem { Type = type, IsChecked = isChecked };
+            item.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(TypeFilterItem.IsChecked) && !updatingTypes)
+                    OnTypeFilterChanged(item);
+            };
+            return item;
+        }
+
+        private void OnTypeFilterChanged(TypeFilterItem item)
+        {
+            updatingTypes = true;
+            var all = TypeFilters[0];
+            if (item != all && item.IsChecked)
+                all.IsChecked = false;
+            else if (item == all && all.IsChecked)
+            {
+                foreach (var other in TypeFilters.Skip(1))
+                    other.IsChecked = false;
+            }
+            updatingTypes = false;
+            _ = ApplyQueryAsync();
+        }
+
+        private void Show(IndexedRowList list)
+        {
+            list.AttachPositions();
+            Rows = list;
+        }
+
+        public async Task SortAsync(AssetColumn column)
+        {
+            sort = new AssetSort(column, sort?.Column == column && !sort.Value.Descending);
+            if (column == AssetColumn.Hash && Catalog.Rows.Any(x => !x.HasHash))
+            {
+                session.Status.SetStatus("Computing hashes...");
+                try
+                {
+                    await session.ComputeHashesAsync(Catalog.Rows, session.BeginOperation());
+                }
+                catch (OperationCanceledException)
+                {
+                    session.Status.SetStatus("Cancelled");
+                    return;
+                }
+                session.Status.SetStatus(string.Empty);
+            }
+            await ApplyQueryAsync();
+        }
+
+        public async Task ApplyQueryAsync()
+        {
+            var types = TypeFilters.Count > 0 && !TypeFilters[0].IsChecked
+                ? TypeFilters.Where(x => x.IsChecked && x.Type != null).Select(x => x.Type.Value).ToHashSet()
+                : null;
+            var filter = new AssetFilter(types, session.Settings.ModelsOnly, SearchText);
+            try
+            {
+                AssetQuery.CreateRegex(filter.Search);
+            }
+            catch (ArgumentException ex)
+            {
+                Logger.Error("Invalid Regex.\n" + ex.Message);
+                return;
+            }
+
+            queryCts?.Cancel();
+            var cts = queryCts = new CancellationTokenSource();
+            var source = Catalog.Rows;
+            var currentSort = sort;
+            int[] result;
+            try
+            {
+                result = await Task.Run(() => AssetQuery.Run(source, filter, currentSort, cts.Token), cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            if (!cts.IsCancellationRequested && source == Catalog.Rows)
+                Show(new IndexedRowList(source, result));
+        }
+
+        public IReadOnlyList<AssetRow> VisibleRows => Rows;
+
+        public void RequestHash(AssetRow row)
+        {
+            if (row.HasHash)
+                return;
+            lock (hashQueue)
+            {
+                if (!hashQueued.Add(row))
+                    return;
+                hashQueue.AddFirst(row);
+                if (hashQueue.Count > HashQueueLimit)
+                {
+                    hashQueued.Remove(hashQueue.Last.Value);
+                    hashQueue.RemoveLast();
+                }
+                if (hashWorkerRunning)
+                    return;
+                hashWorkerRunning = true;
+            }
+            Task.Run(HashWorker);
+        }
+
+        private void HashWorker()
+        {
+            while (true)
+            {
+                AssetRow row;
+                lock (hashQueue)
+                {
+                    if (hashQueue.Count == 0)
+                    {
+                        hashWorkerRunning = false;
+                        break;
+                    }
+                    row = hashQueue.First.Value;
+                    hashQueue.RemoveFirst();
+                    hashQueued.Remove(row);
+                }
+                try
+                {
+                    AssetIo.Run(() => _ = row.Hash);
+                    lock (hashed)
+                        hashed.Add(row);
+                }
+                catch (Exception e)
+                {
+                    Logger.Verbose($"Unable to hash {row.Name}: {e.Message}");
+                }
+            }
+            Dispatcher.UIThread.Post(() =>
+            {
+                List<AssetRow> done;
+                lock (hashed)
+                {
+                    done = new List<AssetRow>(hashed);
+                    hashed.Clear();
+                }
+                foreach (var row in done)
+                    row.NotifyDisplayChanged();
+            }, DispatcherPriority.Background);
+        }
+
+        public void RefreshVisible()
+        {
+            foreach (var row in Rows)
+                row.NotifyDisplayChanged();
+        }
+
+        [RelayCommand]
+        private void GoToSceneHierarchy() => Shell.GoToSceneHierarchy(SelectedRow);
+
+        [RelayCommand]
+        private void ShowOriginalFile()
+        {
+            if (SelectedRow?.SourceFile is { } file)
+                Shell.RevealFile(file.originalPath ?? file.fullName);
+        }
+    }
+}

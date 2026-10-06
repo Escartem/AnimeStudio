@@ -5,7 +5,7 @@ out vec4 outputColor;
 void main()
 {
 	vec3 unitNormal = normalize(normal);
-	float nDotProduct = clamp(dot(unitNormal, vec3(0.707, 0, 0.707)), 0, 1);
+	float nDotProduct = clamp(dot(unitNormal, vec3(0.707, 0.0, 0.707)), 0.0, 1.0);
 	vec2 ContributionWeightsSqrt = vec2(0.5, 0.5f) + vec2(0.5f, -0.5f) * unitNormal.y;
 	vec2 ContributionWeights = ContributionWeightsSqrt * ContributionWeightsSqrt;
 
