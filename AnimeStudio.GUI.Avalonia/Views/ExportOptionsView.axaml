@@ -11,7 +11,7 @@
         </StackPanel>
         <ScrollViewer>
             <WrapPanel Margin="8" Orientation="Horizontal">
-                <HeaderedContentControl Header="Export" Margin="0,0,16,16" Width="380">
+                <HeaderedContentControl Classes="group" Header="Export" Margin="0,0,16,16" Width="380">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Group exported assets by" />
                         <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.GroupOptions}" SelectedIndex="{Binding GroupOption}" HorizontalAlignment="Stretch" />
@@ -56,7 +56,7 @@
                     </StackPanel>
                 </HeaderedContentControl>
 
-                <HeaderedContentControl Header="Fbx" Margin="0,0,16,16" Width="300">
+                <HeaderedContentControl Classes="group" Header="Fbx" Margin="0,0,16,16" Width="300">
                     <StackPanel Spacing="6">
                         <CheckBox Content="EulerFilter" IsChecked="{Binding Draft.EulerFilter}" />
                         <Grid ColumnDefinitions="110,*">

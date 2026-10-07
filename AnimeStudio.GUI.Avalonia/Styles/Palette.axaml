@@ -1,0 +1,139 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Visual Studio / dnSpyEx palette: flat surfaces, #007ACC accent, square corners, compact sizes. -->
+
+    <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+    <x:Double x:Key="ControlContentThemeFontSize">12</x:Double>
+    <x:Double x:Key="ScrollBarSize">12</x:Double>
+    <Thickness x:Key="ButtonPadding">10,2,10,3</Thickness>
+    <Thickness x:Key="ComboBoxPadding">6,2,6,2</Thickness>
+    <Thickness x:Key="TextControlThemePadding">5,2,5,2</Thickness>
+    <Thickness x:Key="ListBoxItemPadding">4,1,4,1</Thickness>
+    <Thickness x:Key="MenuBarItemPadding">8,3,8,3</Thickness>
+    <Thickness x:Key="MenuFlyoutItemThemePadding">10,3,10,3</Thickness>
+    <Thickness x:Key="MenuFlyoutPresenterThemePadding">0,2,0,2</Thickness>
+
+    <CornerRadius x:Key="DockDocumentTabItemCornerRadius">0</CornerRadius>
+    <CornerRadius x:Key="DockDocumentTabCreateButtonCornerRadius">0</CornerRadius>
+    <CornerRadius x:Key="DockDialogCornerRadius">0</CornerRadius>
+    <CornerRadius x:Key="DockDragPreviewCornerRadius">0</CornerRadius>
+    <CornerRadius x:Key="DockOverlayCardCornerRadius">0</CornerRadius>
+    <CornerRadius x:Key="DockSelectorOverlayCornerRadius">0</CornerRadius>
+    <CornerRadius x:Key="DockSelectorOverlayItemCornerRadius">0</CornerRadius>
+    <CornerRadius x:Key="DockSelectorOverlayBadgeCornerRadius">0</CornerRadius>
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+            <Color x:Key="AppAccentColor">#007ACC</Color>
+            <SolidColorBrush x:Key="AppAccentBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="AppAccentHoverBrush" Color="#1C97EA" />
+            <SolidColorBrush x:Key="AppWorkbenchBrush" Color="#2D2D30" />
+            <SolidColorBrush x:Key="AppPanelBrush" Color="#252526" />
+            <SolidColorBrush x:Key="AppEditorBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="AppHeaderBrush" Color="#333337" />
+            <SolidColorBrush x:Key="AppBorderBrush" Color="#3F3F46" />
+            <SolidColorBrush x:Key="AppHoverBrush" Color="#3E3E40" />
+            <SolidColorBrush x:Key="AppForegroundBrush" Color="#F1F1F1" />
+            <SolidColorBrush x:Key="AppSubtleForegroundBrush" Color="#999999" />
+            <SolidColorBrush x:Key="AppModelHighlightBrush" Color="#33569CD6" />
+
+            <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#2D2D30" />
+            <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#252526" />
+            <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="DockSurfaceSidebarBrush" Color="#2D2D30" />
+            <SolidColorBrush x:Key="DockSurfaceHeaderBrush" Color="#2D2D30" />
+            <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockThemeBackgroundBrush" Color="#2D2D30" />
+            <SolidColorBrush x:Key="DockThemeControlBackgroundBrush" Color="#252526" />
+            <SolidColorBrush x:Key="DockThemeForegroundBrush" Color="#F1F1F1" />
+            <SolidColorBrush x:Key="DockThemeAccentBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#3F3F46" />
+            <SolidColorBrush x:Key="DockBorderSubtleBrush" Color="#3F3F46" />
+            <SolidColorBrush x:Key="DockBorderStrongBrush" Color="#434346" />
+            <SolidColorBrush x:Key="DockSeparatorBrush" Color="#3F3F46" />
+            <SolidColorBrush x:Key="DockSplitterIdleBrush" Color="#2D2D30" />
+            <SolidColorBrush x:Key="DockSplitterHoverBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockSplitterDragBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockTabBackgroundBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="DockTabForegroundBrush" Color="#D0D0D0" />
+            <SolidColorBrush x:Key="DockTabHoverBackgroundBrush" Color="#3E3E40" />
+            <SolidColorBrush x:Key="DockTabActiveBackgroundBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockTabActiveForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DockTabSelectedForegroundBrush" Color="#0097FB" />
+            <SolidColorBrush x:Key="DockTabActiveIndicatorBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockTabCloseHoverBackgroundBrush" Color="#1C97EA" />
+            <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush" Color="#2D2D30" />
+            <SolidColorBrush x:Key="DockDocumentTabSelectedForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DockDocumentTabPointerOverForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DockDocumentContentBorderBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockChromeButtonForegroundBrush" Color="#D0D0D0" />
+            <SolidColorBrush x:Key="DockChromeButtonHoverBackgroundBrush" Color="#3E3E40" />
+            <SolidColorBrush x:Key="DockChromeButtonPressedBackgroundBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockChromeGripBrush" Color="#46464A" />
+            <SolidColorBrush x:Key="DockToolChromeIconBrush" Color="#D0D0D0" />
+            <SolidColorBrush x:Key="DockTargetIndicatorBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockWindowChromeBackgroundBrush" Color="#2D2D30" />
+            <SolidColorBrush x:Key="DockWindowChromeBorderBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockWindowChromeForegroundBrush" Color="#F1F1F1" />
+            <SolidColorBrush x:Key="DockWindowChromeTitleBarBackgroundBrush" Color="#2D2D30" />
+            <SolidColorBrush x:Key="DockApplicationAccentForegroundBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Light">
+            <Color x:Key="AppAccentColor">#007ACC</Color>
+            <SolidColorBrush x:Key="AppAccentBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="AppAccentHoverBrush" Color="#1C97EA" />
+            <SolidColorBrush x:Key="AppWorkbenchBrush" Color="#EEEEF2" />
+            <SolidColorBrush x:Key="AppPanelBrush" Color="#F5F5F5" />
+            <SolidColorBrush x:Key="AppEditorBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AppHeaderBrush" Color="#E7E8EC" />
+            <SolidColorBrush x:Key="AppBorderBrush" Color="#CCCEDB" />
+            <SolidColorBrush x:Key="AppHoverBrush" Color="#C9DEF5" />
+            <SolidColorBrush x:Key="AppForegroundBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="AppSubtleForegroundBrush" Color="#717171" />
+            <SolidColorBrush x:Key="AppModelHighlightBrush" Color="#33007ACC" />
+
+            <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#EEEEF2" />
+            <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#F5F5F5" />
+            <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DockSurfaceSidebarBrush" Color="#EEEEF2" />
+            <SolidColorBrush x:Key="DockSurfaceHeaderBrush" Color="#EEEEF2" />
+            <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockThemeBackgroundBrush" Color="#EEEEF2" />
+            <SolidColorBrush x:Key="DockThemeControlBackgroundBrush" Color="#F5F5F5" />
+            <SolidColorBrush x:Key="DockThemeForegroundBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="DockThemeAccentBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#CCCEDB" />
+            <SolidColorBrush x:Key="DockBorderSubtleBrush" Color="#CCCEDB" />
+            <SolidColorBrush x:Key="DockBorderStrongBrush" Color="#A2A4A5" />
+            <SolidColorBrush x:Key="DockSeparatorBrush" Color="#CCCEDB" />
+            <SolidColorBrush x:Key="DockSplitterIdleBrush" Color="#EEEEF2" />
+            <SolidColorBrush x:Key="DockSplitterHoverBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockSplitterDragBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockTabBackgroundBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="DockTabForegroundBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="DockTabHoverBackgroundBrush" Color="#C9DEF5" />
+            <SolidColorBrush x:Key="DockTabActiveBackgroundBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockTabActiveForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DockTabSelectedForegroundBrush" Color="#0E70C0" />
+            <SolidColorBrush x:Key="DockTabActiveIndicatorBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockTabCloseHoverBackgroundBrush" Color="#1C97EA" />
+            <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush" Color="#EEEEF2" />
+            <SolidColorBrush x:Key="DockDocumentTabSelectedForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DockDocumentTabPointerOverForegroundBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="DockDocumentContentBorderBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockChromeButtonForegroundBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="DockChromeButtonHoverBackgroundBrush" Color="#C9DEF5" />
+            <SolidColorBrush x:Key="DockChromeButtonPressedBackgroundBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockChromeGripBrush" Color="#999999" />
+            <SolidColorBrush x:Key="DockToolChromeIconBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="DockTargetIndicatorBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockWindowChromeBackgroundBrush" Color="#EEEEF2" />
+            <SolidColorBrush x:Key="DockWindowChromeBorderBrush" Color="#007ACC" />
+            <SolidColorBrush x:Key="DockWindowChromeForegroundBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="DockWindowChromeTitleBarBackgroundBrush" Color="#EEEEF2" />
+            <SolidColorBrush x:Key="DockApplicationAccentForegroundBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

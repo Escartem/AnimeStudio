@@ -33,7 +33,7 @@
             </c:ZoomImage>
         </DockPanel>
 
-        <ae:TextEditor x:Name="TextView" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12"
+        <ae:TextEditor Background="{DynamicResource AppEditorBrush}" x:Name="TextView" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12"
                        IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Text}}" />
 
         <ScrollViewer HorizontalScrollBarVisibility="Auto"
@@ -44,8 +44,8 @@
         <c:MeshView x:Name="MeshView" Mesh="{Binding Mesh}"
                     IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Mesh}}" />
 
-        <Border VerticalAlignment="Center" HorizontalAlignment="Center" Padding="16" CornerRadius="4"
-                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+        <Border VerticalAlignment="Center" HorizontalAlignment="Center" Padding="16" 
+                Background="{DynamicResource AppHeaderBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1"
                 IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Audio}}">
             <StackPanel Spacing="8" Width="420" DataContext="{Binding Audio}" x:DataType="vm:AudioViewModel">
                 <Grid ColumnDefinitions="*,Auto">

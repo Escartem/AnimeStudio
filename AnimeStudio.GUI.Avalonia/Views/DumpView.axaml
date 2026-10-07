@@ -6,5 +6,5 @@
              xmlns:ae="using:AvaloniaEdit"
              x:Class="AnimeStudio.GUI.Avalonia.Views.DumpView"
              x:DataType="vm:DumpViewModel">
-    <ae:TextEditor x:Name="Editor" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12" WordWrap="False" />
+    <ae:TextEditor Background="{DynamicResource AppEditorBrush}" x:Name="Editor" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12" WordWrap="False" />
 </v:BoundView>

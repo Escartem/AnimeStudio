@@ -1,10 +1,109 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <!-- Compact, flat controls in the spirit of dnSpyEx / Visual Studio. -->
+
+    <Style Selector="Window">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource AppWorkbenchBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Menu">
+        <Setter Property="Background" Value="{DynamicResource AppWorkbenchBrush}" />
+        <Setter Property="Padding" Value="2,0" />
+    </Style>
+    <Style Selector="Menu > MenuItem">
+        <Setter Property="MinHeight" Value="22" />
+    </Style>
+    <Style Selector="MenuItem">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <Style Selector="Button, ToggleButton, RepeatButton, DropDownButton">
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+    </Style>
+    <Style Selector="TextBox, AutoCompleteBox, NumericUpDown, ComboBox">
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBox">
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="CheckBox, RadioButton">
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="ListBoxItem">
+        <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="TreeViewItem">
+        <Setter Property="MinHeight" Value="20" />
+    </Style>
+    <Style Selector="TabItem">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Padding" Value="10,2" />
+    </Style>
+    <Style Selector="ProgressBar">
+        <Setter Property="MinHeight" Value="4" />
+    </Style>
+    <Style Selector="ToolTip">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="6,3" />
+    </Style>
+
+    <Style Selector="DataGrid">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource AppPanelBrush}" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource AppBorderBrush}" />
+        <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource AppBorderBrush}" />
+    </Style>
+    <Style Selector="DataGridColumnHeader">
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource AppHeaderBrush}" />
+    </Style>
+    <Style Selector="DataGridCell">
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <!-- Group box look for option sections. -->
+    <Style Selector="HeaderedContentControl.group">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" Padding="8,4,8,8">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Header}" FontWeight="SemiBold" Margin="0,0,0,6"
+                                   Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                    </DockPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.statusbar">
+        <Setter Property="Background" Value="{DynamicResource AppAccentBrush}" />
+        <Setter Property="Height" Value="22" />
+    </Style>
+    <Style Selector="Border.statusbar TextBlock">
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Border.statusbar ProgressBar">
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Background" Value="#33FFFFFF" />
+    </Style>
+
     <Style Selector="TextBlock.info">
         <Setter Property="Margin" Value="6" />
         <Setter Property="Padding" Value="6,4" />
-        <Setter Property="Background" Value="#A0000000" />
+        <Setter Property="Background" Value="#B0000000" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Top" />

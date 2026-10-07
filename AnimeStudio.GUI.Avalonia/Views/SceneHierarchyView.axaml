@@ -38,7 +38,7 @@
     </DockPanel>
     <v:BoundView.Styles>
         <Style Selector="Border.model">
-            <Setter Property="Background" Value="#4080B0FF" />
+            <Setter Property="Background" Value="{DynamicResource AppModelHighlightBrush}" />
         </Style>
     </v:BoundView.Styles>
 </v:BoundView>
