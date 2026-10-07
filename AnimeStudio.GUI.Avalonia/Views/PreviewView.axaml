@@ -1,5 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<v:BoundView xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:AnimeStudio.GUI.Avalonia.Views"
+             x:TypeArguments="vm:PreviewViewModel"
              xmlns:vm="using:AnimeStudio.GUI.Avalonia.ViewModels"
              xmlns:c="using:AnimeStudio.GUI.Avalonia.Controls"
              xmlns:ae="using:AvaloniaEdit"
@@ -68,4 +70,4 @@
 
         <TextBlock Classes="info" Text="{Binding InfoText}" IsVisible="{Binding ShowInfo}" />
     </Panel>
-</UserControl>
+</v:BoundView>

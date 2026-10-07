@@ -8,38 +8,34 @@ using AnimeStudio.GUI.Avalonia.ViewModels;
 
 namespace AnimeStudio.GUI.Avalonia.Views
 {
-    public partial class PreviewView : UserControl
+    public partial class PreviewView : BoundView<PreviewViewModel>
     {
-        private PreviewViewModel viewModel;
 
         public PreviewView()
         {
             InitializeComponent();
-            DataContextChanged += (_, _) => Attach(DataContext as PreviewViewModel);
             SeekBar.AddHandler(PointerPressedEvent, (_, _) => SetSeeking(true), RoutingStrategies.Tunnel);
             SeekBar.AddHandler(PointerReleasedEvent, (_, _) => SetSeeking(false), RoutingStrategies.Tunnel);
-            MeshView.GlVersionReported += version => viewModel?.OnGlVersion(version);
+            MeshView.GlVersionReported += version => ViewModel?.OnGlVersion(version);
         }
 
-        private void Attach(PreviewViewModel vm)
+        protected override void Attach(PreviewViewModel vm)
         {
-            if (viewModel != null)
-            {
-                viewModel.PropertyChanged -= OnViewModelChanged;
-                viewModel.MeshCommand -= MeshView.Run;
-            }
-            viewModel = vm;
-            if (vm == null)
-                return;
             vm.PropertyChanged += OnViewModelChanged;
             vm.MeshCommand += MeshView.Run;
             TextView.Text = vm.Text;
         }
 
+        protected override void Detach(PreviewViewModel vm)
+        {
+            vm.PropertyChanged -= OnViewModelChanged;
+            vm.MeshCommand -= MeshView.Run;
+        }
+
         private void SetSeeking(bool value)
         {
-            if (viewModel != null)
-                viewModel.Audio.IsSeeking = value;
+            if (ViewModel != null)
+                ViewModel.Audio.IsSeeking = value;
         }
 
         // the editor's document can't be bound
@@ -47,7 +43,7 @@ namespace AnimeStudio.GUI.Avalonia.Views
         {
             if (e.PropertyName == nameof(PreviewViewModel.Text))
             {
-                TextView.Text = viewModel.Text;
+                TextView.Text = ViewModel.Text;
                 TextView.ScrollToHome();
             }
         }
@@ -59,7 +55,7 @@ namespace AnimeStudio.GUI.Avalonia.Views
 
         private async void OnCopyImage(object sender, RoutedEventArgs e)
         {
-            if (viewModel?.Image is { } image && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+            if (ViewModel?.Image is { } image && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
                 await clipboard.SetBitmapAsync(image);
         }
     }

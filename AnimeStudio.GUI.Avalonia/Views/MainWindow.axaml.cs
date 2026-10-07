@@ -1,5 +1,8 @@
-using System.ComponentModel;
+using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using AnimeStudio.GUI.Avalonia.ViewModels;
 
 namespace AnimeStudio.GUI.Avalonia.Views
@@ -9,9 +12,37 @@ namespace AnimeStudio.GUI.Avalonia.Views
         public MainWindow()
         {
             InitializeComponent();
+            CabMapMenu.SubmenuOpened += (_, _) => ViewModel?.RefreshCabMaps();
+            AiMenu.SubmenuOpened += (_, _) => ViewModel?.RefreshAiVersions();
+            AddHandler(DragDrop.DragOverEvent, OnDragOver);
+            AddHandler(DragDrop.DropEvent, OnDrop);
+            AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         }
 
         private MainWindowViewModel ViewModel => DataContext as MainWindowViewModel;
+
+        private void OnExit(object sender, RoutedEventArgs e) => Close();
+
+        private void OnDragOver(object sender, DragEventArgs e)
+        {
+            e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
+        }
+
+        private async void OnDrop(object sender, DragEventArgs e)
+        {
+            var paths = e.DataTransfer.TryGetFiles()?.Select(x => x.TryGetLocalPath()).Where(x => x != null).ToArray();
+            if (paths?.Length > 0 && ViewModel is { } vm)
+                await vm.LoadPathsAsync(null, paths);
+        }
+
+        // Ctrl+R/G/B/A and Ctrl+W/S/N act on the preview from anywhere, like the old window. Text inputs keep their keys.
+        private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Source is TextBox || ViewModel is not { } vm)
+                return;
+            if (vm.Preview.HandleKey(e.Key, e.KeyModifiers) && e.Key != Key.A)
+                e.Handled = true;
+        }
 
         protected override void OnOpened(System.EventArgs e)
         {

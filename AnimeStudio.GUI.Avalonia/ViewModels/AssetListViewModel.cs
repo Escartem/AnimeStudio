@@ -29,6 +29,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         private CancellationTokenSource queryCts;
         private AssetSort? sort;
         private bool updatingTypes;
+        private bool resettingSearch;
 
         private readonly LinkedList<AssetRow> hashQueue = new();
         private readonly HashSet<AssetRow> hashQueued = new();
@@ -60,6 +61,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
 
         partial void OnSearchTextChanged(string value)
         {
+            if (resettingSearch)
+                return;
             searchDebounce.Stop();
             searchDebounce.Start();
         }
@@ -92,8 +95,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             foreach (var type in Catalog.GetTypes())
                 TypeFilters.Add(CreateTypeFilter(type, false));
             updatingTypes = false;
-            searchText = string.Empty;
-            OnPropertyChanged(nameof(SearchText));
+            resettingSearch = true;
+            SearchText = string.Empty;
+            resettingSearch = false;
 
             if (session.Settings.ModelsOnly)
             {

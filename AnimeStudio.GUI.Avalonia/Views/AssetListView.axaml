@@ -5,7 +5,7 @@
              x:Class="AnimeStudio.GUI.Avalonia.Views.AssetListView"
              x:DataType="vm:AssetListViewModel">
     <DockPanel>
-        <TextBox DockPanel.Dock="Top" Margin="2" Watermark="Search (regex on name, container, PathID)"
+        <TextBox DockPanel.Dock="Top" Margin="2" PlaceholderText="Search (regex on name, container, PathID)"
                  Text="{Binding SearchText}">
             <TextBox.KeyBindings>
                 <KeyBinding Gesture="Enter" Command="{Binding SearchNowCommand}" />

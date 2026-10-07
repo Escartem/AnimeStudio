@@ -74,6 +74,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             };
             session.Context.RequestAssemblyFolder = RequestAssemblyFolder;
 
+            InitializeOptions();
+            Game.Refresh();
+
             Factory = new DockFactory(Tools);
             ApplyLayout(Settings.DockLayout);
 
@@ -105,6 +108,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             Session.Abort();
             Settings.DockLayout = Factory.Capture();
             Session.SaveSettings();
+            Preview.Dispose();
         }
 
         private void PollStatus()

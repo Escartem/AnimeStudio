@@ -123,6 +123,11 @@ namespace AnimeStudio.GUI.Avalonia.Docking
             if (!tools.TryGetValue(id, out var tool) || root == null)
                 return;
 
+            if (root.HiddenDockables?.Contains(tool) == true)
+                RestoreDockable(tool);
+            else if (IsDockablePinned(tool))
+                UnpinDockable(tool);
+
             if (tool.Owner is IDock owner && owner.VisibleDockables?.Contains(tool) == true)
             {
                 SetActiveDockable(tool);

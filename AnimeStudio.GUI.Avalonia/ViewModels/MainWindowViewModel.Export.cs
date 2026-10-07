@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,7 +17,6 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         Filtered
     }
 
-    public sealed record ExportRequest(ExportScope Scope, ExportType? Type);
 
     public partial class MainWindowViewModel
     {
@@ -38,10 +38,13 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             return clips.Count > 0 ? clips : null;
         }
 
-        // Type null exports the asset list as XML.
+        // "Selected|Raw", "All|List"...
         [RelayCommand]
-        private async Task Export(ExportRequest request)
+        private async Task Export(string spec)
         {
+            var parts = spec.Split('|');
+            var scope = Enum.Parse<ExportScope>(parts[0]);
+            ExportType? type = parts[1] == "List" ? null : Enum.Parse<ExportType>(parts[1]);
             if (Session.Catalog.Rows.Count == 0)
             {
                 Session.Status.SetStatus("No exportable assets loaded");
@@ -50,15 +53,15 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             var folder = await PickSaveFolderAsync();
             if (folder == null)
                 return;
-            var assets = GetAssets(request.Scope);
-            if (request.Type is { } type)
-                await Session.Exports.ExportAssetsAsync(folder, assets, type, Session.BeginOperation());
+            var assets = GetAssets(scope);
+            if (type is { } exportType)
+                await Session.Exports.ExportAssetsAsync(folder, assets, exportType, Session.BeginOperation());
             else
                 await Session.Exports.ExportAssetListAsync(folder, assets, Session.BeginOperation());
         }
 
         [RelayCommand]
-        private Task ExportSelectedConvert() => Export(new ExportRequest(ExportScope.Selected, ExportType.Convert));
+        private Task ExportSelectedConvert() => Export("Selected|Convert");
 
         [RelayCommand]
         private async Task ExportAnimator()

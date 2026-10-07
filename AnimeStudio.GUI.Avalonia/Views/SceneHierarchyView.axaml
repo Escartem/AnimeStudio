@@ -1,11 +1,13 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<v:BoundView xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:AnimeStudio.GUI.Avalonia.Views"
+             x:TypeArguments="vm:SceneHierarchyViewModel"
              xmlns:vm="using:AnimeStudio.GUI.Avalonia.ViewModels"
              x:Class="AnimeStudio.GUI.Avalonia.Views.SceneHierarchyView"
              x:DataType="vm:SceneHierarchyViewModel">
     <DockPanel>
         <TextBox x:Name="Search" DockPanel.Dock="Top" Margin="2"
-                 Watermark="Search (Enter: next, Shift: all, Alt: root, Ctrl: check)"
+                 PlaceholderText="Search (Enter: next, Shift: all, Alt: root, Ctrl: check)"
                  Text="{Binding SearchText}" />
         <ListBox x:Name="Tree" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
             <ListBox.Styles>
@@ -34,9 +36,9 @@
             </ListBox.ItemTemplate>
         </ListBox>
     </DockPanel>
-    <UserControl.Styles>
+    <v:BoundView.Styles>
         <Style Selector="Border.model">
             <Setter Property="Background" Value="#4080B0FF" />
         </Style>
-    </UserControl.Styles>
-</UserControl>
+    </v:BoundView.Styles>
+</v:BoundView>
