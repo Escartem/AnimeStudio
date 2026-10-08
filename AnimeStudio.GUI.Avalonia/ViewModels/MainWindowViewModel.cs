@@ -16,7 +16,6 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
     {
         private readonly DispatcherTimer statusTimer;
         private int lastStatusVersion = -1;
-        private bool showingError;
 
         public StudioSession Session { get; }
         public DialogService Dialogs { get; }
@@ -38,6 +37,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [ObservableProperty] private string title = BaseTitle;
         [ObservableProperty] private string statusText = "Ready to go";
         [ObservableProperty] private int progress;
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(HasErrors))] private int errorCount;
+
+        public bool HasErrors => ErrorCount > 0;
 
         public static string BaseTitle => $"AnimeStudio v{typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3)}";
 
@@ -50,6 +52,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
 
             Logger.Default = new AppLogger(session.Status, () => Settings.EnableConsole);
             session.Initialize();
+            session.Status.ShowErrorMessages = false;
             AppLogger.ShowConsole(Settings.EnableConsole);
             App.ApplyTheme(Settings.Theme);
 
@@ -120,27 +123,20 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 StatusText = status.Status;
                 Progress = status.ProgressValue;
             }
-            Log.Drain(status);
-            ShowPendingErrors();
+            var errors = Log.Drain(status);
+            if (errors > 0)
+            {
+                if (ErrorCount == 0 && Settings.ShowErrorMessages)
+                    Factory.Show(ToolIds.Log);
+                ErrorCount += errors;
+            }
         }
 
-        private async void ShowPendingErrors()
+        [RelayCommand]
+        private void ShowErrors()
         {
-            if (showingError || Session.Status.PendingErrors.IsEmpty)
-                return;
-            var errors = new List<string>();
-            while (Session.Status.PendingErrors.TryDequeue(out var error))
-                errors.Add(error);
-            showingError = true;
-            try
-            {
-                var text = errors.Count == 1 ? errors[0] : $"{errors[0]}\n\n... and {errors.Count - 1} more errors, see the Log panel.";
-                await Dialogs.ShowMessageAsync("Error", text);
-            }
-            finally
-            {
-                showingError = false;
-            }
+            ErrorCount = 0;
+            Factory.Show(ToolIds.Log);
         }
     }
 }

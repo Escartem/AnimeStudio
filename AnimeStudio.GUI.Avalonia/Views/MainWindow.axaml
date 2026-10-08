@@ -86,7 +86,7 @@
                     <MenuItem Header="Display asset information" ToggleType="CheckBox" IsChecked="{Binding DisplayInfo}" />
                 </MenuItem>
                 <MenuItem Header="Debug">
-                    <MenuItem Header="Show error messages" ToggleType="CheckBox" IsChecked="{Binding ShowErrorMessages}" />
+                    <MenuItem Header="Show the Log on errors" ToggleType="CheckBox" IsChecked="{Binding ShowErrorMessages}" />
                     <MenuItem Header="Export class structures" Command="{Binding ExportClassStructuresCommand}" />
                     <MenuItem Header="Enable Console" ToggleType="CheckBox" IsChecked="{Binding EnableConsole}" />
                     <MenuItem Header="Clear Console" Command="{Binding ClearConsoleCommand}" />
@@ -184,9 +184,14 @@
         </Menu>
 
         <Border DockPanel.Dock="Bottom" Classes="statusbar">
-            <Grid ColumnDefinitions="*,220" Margin="8,0">
+            <Grid ColumnDefinitions="*,Auto,220" Margin="8,0">
                 <TextBlock Grid.Column="0" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Progress}" Height="8" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Command="{Binding ShowErrorsCommand}" IsVisible="{Binding HasErrors}" Margin="8,0" ToolTip.Tip="Show the Log">
+                    <TextBlock>
+                        <Run Text="&#x26A0; " /><Run Text="{Binding ErrorCount}" /><Run Text=" errors" />
+                    </TextBlock>
+                </Button>
+                <ProgressBar Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding Progress}" Height="8" VerticalAlignment="Center" />
             </Grid>
         </Border>
 

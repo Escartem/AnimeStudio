@@ -55,6 +55,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public void OnSettingsReplaced()
         {
             Session.Initialize();
+            Session.Status.ShowErrorMessages = false;
             InitializeOptions();
             App.ApplyTheme(Settings.Theme);
             AppLogger.ShowConsole(Settings.EnableConsole);
@@ -86,7 +87,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public bool SkipContainer { get => Settings.SkipContainer; set => Set(() => Settings.SkipContainer = value); }
         public bool EnableConsole { get => Settings.EnableConsole; set => Set(() => Settings.EnableConsole = value, () => AppLogger.ShowConsole(value)); }
         public bool EnableFileLogging { get => Settings.EnableFileLogging; set => Set(() => Settings.EnableFileLogging = value, () => Logger.FileLogging = value); }
-        public bool ShowErrorMessages { get => Settings.ShowErrorMessages; set => Set(() => Settings.ShowErrorMessages = value, () => Session.Status.ShowErrorMessages = value); }
+        public bool ShowErrorMessages { get => Settings.ShowErrorMessages; set => Set(() => Settings.ShowErrorMessages = value); }
 
         public bool ThemeSystem { get => Settings.Theme == GuiColorTheme.System; set { if (value) SetTheme(GuiColorTheme.System); } }
         public bool ThemeDark { get => Settings.Theme == GuiColorTheme.Dark; set { if (value) SetTheme(GuiColorTheme.Dark); } }

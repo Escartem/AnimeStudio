@@ -5,7 +5,14 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AnimeStudio.GUI.Avalonia.ViewModels
 {
-    public sealed record LogLine(string Time, string Level, string Message);
+    public sealed record LogLine(string Time, LoggerEvent Event, string Message)
+    {
+        public string Level => Event.ToString();
+        public bool IsError => Event == LoggerEvent.Error;
+        public bool IsWarning => Event == LoggerEvent.Warning;
+        public bool IsDebug => Event == LoggerEvent.Debug;
+        public bool IsVerbose => Event == LoggerEvent.Verbose;
+    }
 
     public partial class LogViewModel : ToolViewModel
     {
@@ -20,14 +27,18 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         {
         }
 
-        public void Drain(StatusHub hub)
+        public int Drain(StatusHub hub)
         {
+            var errors = 0;
             for (var i = 0; i < MaxPerTick && hub.TryDequeueLog(out var entry); i++)
             {
-                Lines.Add(new LogLine(entry.Time.ToString("HH:mm:ss"), entry.Level.ToString(), entry.Message));
+                Lines.Add(new LogLine(entry.Time.ToString("HH:mm:ss"), entry.Level, entry.Message));
+                if (entry.Level == LoggerEvent.Error)
+                    errors++;
                 if (Lines.Count > MaxLines)
                     Lines.RemoveAt(0);
             }
+            return errors;
         }
 
         [RelayCommand]

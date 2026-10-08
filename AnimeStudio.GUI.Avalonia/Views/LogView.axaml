@@ -6,18 +6,41 @@
              x:Class="AnimeStudio.GUI.Avalonia.Views.LogView"
              x:DataType="vm:LogViewModel">
     <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="4">
-            <Button Content="Clear" Command="{Binding ClearCommand}" />
-            <CheckBox Content="Auto scroll" IsChecked="{Binding AutoScroll}" />
-        </StackPanel>
-        <ListBox x:Name="LogList" ItemsSource="{Binding Lines}" FontFamily="Consolas,Menlo,monospace" FontSize="12">
+        <Border DockPanel.Dock="Top" Classes="toolbar">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Content="Clear" Command="{Binding ClearCommand}" Theme="{StaticResource ToolButton}" />
+                <CheckBox Content="Auto scroll" IsChecked="{Binding AutoScroll}" />
+            </StackPanel>
+        </Border>
+        <ListBox x:Name="LogList" ItemsSource="{Binding Lines}" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="12"
+                 Background="{DynamicResource AppEditorBrush}">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="4,0" />
+                    <Setter Property="MinHeight" Value="0" />
+                </Style>
+                <Style Selector="TextBlock.line">
+                    <Setter Property="Foreground" Value="{DynamicResource AppLogInfoBrush}" />
+                </Style>
+                <Style Selector="TextBlock.line.error">
+                    <Setter Property="Foreground" Value="{DynamicResource AppLogErrorBrush}" />
+                </Style>
+                <Style Selector="TextBlock.line.warning">
+                    <Setter Property="Foreground" Value="{DynamicResource AppLogWarningBrush}" />
+                </Style>
+                <Style Selector="TextBlock.line.debug">
+                    <Setter Property="Foreground" Value="{DynamicResource AppLogDebugBrush}" />
+                </Style>
+                <Style Selector="TextBlock.line.verbose">
+                    <Setter Property="Foreground" Value="{DynamicResource AppLogVerboseBrush}" />
+                </Style>
+            </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:LogLine">
-                    <TextBlock>
-                        <Run Text="{Binding Time}" Foreground="Gray" />
-                        <Run Text=" " />
-                        <Run Text="{Binding Level}" FontWeight="SemiBold" />
-                        <Run Text=" " />
+                    <TextBlock Classes="line" Classes.error="{Binding IsError}" Classes.warning="{Binding IsWarning}"
+                               Classes.debug="{Binding IsDebug}" Classes.verbose="{Binding IsVerbose}" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding Time}" Foreground="{DynamicResource AppLogTimeBrush}" />
+                        <Run Text="  " />
                         <Run Text="{Binding Message}" />
                     </TextBlock>
                 </DataTemplate>
