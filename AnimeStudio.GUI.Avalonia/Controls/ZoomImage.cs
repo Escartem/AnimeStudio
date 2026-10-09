@@ -25,7 +25,6 @@ namespace AnimeStudio.GUI.Avalonia.Controls
         public static readonly StyledProperty<PreviewBackground> BackdropProperty = AvaloniaProperty.Register<ZoomImage, PreviewBackground>(nameof(Backdrop));
         public static readonly StyledProperty<double> ZoomProperty = AvaloniaProperty.Register<ZoomImage, double>(nameof(Zoom), 1);
 
-        private static readonly IBrush checkerBrush = CreateCheckerBrush();
         private Vector offset;
         private bool fit = true;
         private Point? dragStart;
@@ -35,6 +34,11 @@ namespace AnimeStudio.GUI.Avalonia.Controls
         {
             AffectsRender<ZoomImage>(SourceProperty, BackdropProperty, ZoomProperty);
             FocusableProperty.OverrideDefaultValue<ZoomImage>(true);
+        }
+
+        public ZoomImage()
+        {
+            ActualThemeVariantChanged += (_, _) => InvalidateVisual();
         }
 
         public Bitmap Source
@@ -160,49 +164,69 @@ namespace AnimeStudio.GUI.Avalonia.Controls
         public override void Render(DrawingContext context)
         {
             var bounds = new Rect(Bounds.Size);
-            context.FillRectangle(Backdrop switch
-            {
-                PreviewBackground.Black => Brushes.Black,
-                PreviewBackground.White => Brushes.White,
-                PreviewBackground.Gray => new SolidColorBrush(Color.FromRgb(128, 128, 128)),
-                _ => checkerBrush,
-            }, bounds);
-
+            context.FillRectangle(Resource("AppEditorBrush") as IBrush ?? Brushes.Transparent, bounds);
             if (Source is not { } source)
                 return;
 
             var size = source.Size * Zoom;
-            var origin = new Point((bounds.Width - size.Width) / 2, (bounds.Height - size.Height) / 2) + offset;
+            var origin = new Point(Math.Round((bounds.Width - size.Width) / 2 + offset.X), Math.Round((bounds.Height - size.Height) / 2 + offset.Y));
             var dest = new Rect(origin, size);
-            var mode = Zoom >= 2 ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality;
-            using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = mode }))
             using (context.PushClip(bounds))
             {
-                context.DrawImage(source, new Rect(source.Size), dest);
+                using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))
+                {
+                    context.FillRectangle(Backdrop switch
+                    {
+                        PreviewBackground.Black => Brushes.Black,
+                        PreviewBackground.White => Brushes.White,
+                        PreviewBackground.Gray => new SolidColorBrush(Color.FromRgb(128, 128, 128)),
+                        _ => CheckerBrush(origin),
+                    }, dest);
+                }
+                var mode = Zoom >= 2 ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality;
+                using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = mode }))
+                    context.DrawImage(source, new Rect(source.Size), dest);
             }
         }
 
-        private static IBrush CreateCheckerBrush()
+        private object Resource(string key) => this.TryFindResource(key, ActualThemeVariant, out var value) ? value : null;
+
+        private WriteableBitmap checkerTile;
+        private (Color, Color) checkerColors;
+
+        // 8px squares anchored on the image origin so they don't swim when panning.
+        private IBrush CheckerBrush(Point origin)
         {
-            var bitmap = new WriteableBitmap(new PixelSize(16, 16), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
-            using (var buffer = bitmap.Lock())
+            var light = Resource("AppCheckerLightColor") is Color l ? l : Color.FromRgb(255, 255, 255);
+            var dark = Resource("AppCheckerDarkColor") is Color d ? d : Color.FromRgb(204, 204, 204);
+            if (checkerTile == null || checkerColors != (light, dark))
             {
-                unsafe
-                {
-                    var pixels = (uint*)buffer.Address;
-                    for (var y = 0; y < 16; y++)
-                    {
-                        for (var x = 0; x < 16; x++)
-                            pixels[y * buffer.RowBytes / 4 + x] = ((x < 8) ^ (y < 8)) ? 0xFFCCCCCC : 0xFFFFFFFF;
-                    }
-                }
+                checkerTile?.Dispose();
+                checkerTile = CreateCheckerTile(light, dark);
+                checkerColors = (light, dark);
             }
-            return new ImageBrush(bitmap)
+            return new ImageBrush(checkerTile)
             {
                 TileMode = TileMode.Tile,
-                DestinationRect = new RelativeRect(0, 0, 16, 16, RelativeUnit.Absolute),
                 Stretch = Stretch.None,
+                SourceRect = new RelativeRect(0, 0, 16, 16, RelativeUnit.Absolute),
+                DestinationRect = new RelativeRect(origin.X, origin.Y, 16, 16, RelativeUnit.Absolute),
             };
+        }
+
+        private static WriteableBitmap CreateCheckerTile(Color light, Color dark)
+        {
+            var bitmap = new WriteableBitmap(new PixelSize(16, 16), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
+            uint Pack(Color c) => 0xFF000000u | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
+            using var buffer = bitmap.Lock();
+            unsafe
+            {
+                var pixels = (uint*)buffer.Address;
+                for (var y = 0; y < 16; y++)
+                    for (var x = 0; x < 16; x++)
+                        pixels[y * buffer.RowBytes / 4 + x] = ((x < 8) ^ (y < 8)) ? Pack(dark) : Pack(light);
+            }
+            return bitmap;
         }
     }
 }

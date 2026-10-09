@@ -8,22 +8,28 @@
              x:Class="AnimeStudio.GUI.Avalonia.Views.PreviewView"
              x:DataType="vm:PreviewViewModel">
     <Panel>
-        <Image Source="/Assets/preview.png" Stretch="None" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.None}}" />
+        <Rectangle Fill="{DynamicResource AppEditorBrush}" IsHitTestVisible="False" />
+        <Image Source="/Assets/preview.png" Stretch="None" Opacity="0.5" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.None}}" />
 
         <DockPanel IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Texture}}">
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="2">
-                <Button Content="Fit" Click="OnFit" />
-                <Button Content="1:1" Click="OnActualSize" />
-                <Button Content="+" Width="28" Click="OnZoomIn" />
-                <Button Content="-" Width="28" Click="OnZoomOut" />
-                <ComboBox ItemsSource="{Binding Backdrops}" SelectedItem="{Binding Backdrop}" MinWidth="90" />
-                <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding ShowChannelToggles}">
-                    <ToggleButton Content="R" Width="28" IsChecked="{Binding ChannelR}" ToolTip.Tip="Ctrl+R" />
-                    <ToggleButton Content="G" Width="28" IsChecked="{Binding ChannelG}" ToolTip.Tip="Ctrl+G" />
-                    <ToggleButton Content="B" Width="28" IsChecked="{Binding ChannelB}" ToolTip.Tip="Ctrl+B" />
-                    <ToggleButton Content="A" Width="28" IsChecked="{Binding ChannelA}" ToolTip.Tip="Ctrl+A" />
+            <Border DockPanel.Dock="Top" Classes="toolbar">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button Content="Fit" Click="OnFit" Theme="{StaticResource ToolButton}" ToolTip.Tip="Fit to view (double click)" />
+                    <Button Content="1:1" Click="OnActualSize" Theme="{StaticResource ToolButton}" ToolTip.Tip="Actual size" />
+                    <Button Content="+" Width="22" Click="OnZoomIn" Theme="{StaticResource ToolButton}" ToolTip.Tip="Zoom in (wheel)" />
+                    <Button Content="-" Width="22" Click="OnZoomOut" Theme="{StaticResource ToolButton}" ToolTip.Tip="Zoom out (wheel)" />
+                    <Rectangle Width="1" Margin="4,2" Fill="{DynamicResource AppBorderBrush}" />
+                    <TextBlock Text="Background" VerticalAlignment="Center" Margin="2,0" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                    <ComboBox ItemsSource="{Binding Backdrops}" SelectedItem="{Binding Backdrop}" MinWidth="80" />
+                    <StackPanel Orientation="Horizontal" Spacing="1" IsVisible="{Binding ShowChannelToggles}">
+                        <Rectangle Width="1" Margin="4,2" Fill="{DynamicResource AppBorderBrush}" />
+                        <ToggleButton Content="R" Width="22" IsChecked="{Binding ChannelR}" ToolTip.Tip="Red (Ctrl+R)" />
+                        <ToggleButton Content="G" Width="22" IsChecked="{Binding ChannelG}" ToolTip.Tip="Green (Ctrl+G)" />
+                        <ToggleButton Content="B" Width="22" IsChecked="{Binding ChannelB}" ToolTip.Tip="Blue (Ctrl+B)" />
+                        <ToggleButton Content="A" Width="22" IsChecked="{Binding ChannelA}" ToolTip.Tip="Alpha (Ctrl+A)" />
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
+            </Border>
             <c:ZoomImage x:Name="TextureView" Source="{Binding Image}" Backdrop="{Binding Backdrop}">
                 <c:ZoomImage.ContextMenu>
                     <ContextMenu>

@@ -13,6 +13,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://AnimeStudio.GUI.Avalonia/Styles/Palette.axaml" />
+                <ResourceInclude Source="avares://AnimeStudio.GUI.Avalonia/Styles/DockOverrides.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

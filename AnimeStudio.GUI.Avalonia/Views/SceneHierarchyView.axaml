@@ -6,29 +6,26 @@
              x:Class="AnimeStudio.GUI.Avalonia.Views.SceneHierarchyView"
              x:DataType="vm:SceneHierarchyViewModel">
     <DockPanel>
-        <TextBox x:Name="Search" DockPanel.Dock="Top" Margin="2"
-                 PlaceholderText="Search (Enter: next, Shift: all, Alt: root, Ctrl: check)"
-                 Text="{Binding SearchText}" />
-        <ListBox x:Name="Tree" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
+        <Border DockPanel.Dock="Top" Classes="toolbar">
+            <TextBox x:Name="Search" PlaceholderText="Search (Enter: next, Shift: all, Alt: root, Ctrl: check)" Text="{Binding SearchText}" />
+        </Border>
+        <ListBox x:Name="Tree" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" Background="{DynamicResource AppPanelBrush}">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="2,0" />
-                    <Setter Property="MinHeight" Value="22" />
+                    <Setter Property="MinHeight" Value="18" />
+                    <Setter Property="Height" Value="18" />
                 </Style>
             </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:SceneNodeItem">
-                    <StackPanel Orientation="Horizontal" Margin="{Binding Indent}" Spacing="2">
-                        <ToggleButton Width="18" Height="18" Padding="0" Background="Transparent" BorderThickness="0"
-                                      IsVisible="{Binding HasChildren}" IsChecked="{Binding IsExpanded}">
-                            <Panel>
-                                <TextBlock Text="&#x25B8;" IsVisible="{Binding !IsExpanded}" HorizontalAlignment="Center" />
-                                <TextBlock Text="&#x25BE;" IsVisible="{Binding IsExpanded}" HorizontalAlignment="Center" />
-                            </Panel>
+                    <StackPanel Orientation="Horizontal" Margin="{Binding Indent}" Spacing="3" Height="18">
+                        <ToggleButton Classes="expander" IsVisible="{Binding HasChildren}" IsChecked="{Binding IsExpanded}">
+                            <Path Classes="glyph" />
                         </ToggleButton>
-                        <Border Width="18" IsVisible="{Binding !HasChildren}" />
-                        <CheckBox IsChecked="{Binding IsChecked}" MinWidth="0" Padding="0" />
-                        <Border Padding="2,0" Classes.model="{Binding HasModel}">
+                        <Border Width="12" IsVisible="{Binding !HasChildren}" />
+                        <CheckBox Theme="{StaticResource SmallCheckBox}" IsChecked="{Binding IsChecked}" />
+                        <Border Padding="2,0" Classes.model="{Binding HasModel}" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
                         </Border>
                     </StackPanel>
@@ -37,6 +34,27 @@
         </ListBox>
     </DockPanel>
     <v:BoundView.Styles>
+        <Style Selector="ToggleButton.expander">
+            <Setter Property="Width" Value="12" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ToggleButton.expander Path.glyph">
+            <Setter Property="Data" Value="M 2,1 L 7,5 L 2,9 Z" />
+            <Setter Property="Fill" Value="{DynamicResource AppSubtleForegroundBrush}" />
+            <Setter Property="Width" Value="9" />
+            <Setter Property="Height" Value="10" />
+        </Style>
+        <Style Selector="ToggleButton.expander:checked Path.glyph">
+            <Setter Property="Data" Value="M 1,3 L 9,3 L 5,8 Z" />
+        </Style>
+        <Style Selector="ToggleButton.expander:pointerover Path.glyph">
+            <Setter Property="Fill" Value="{DynamicResource AppAccentBrush}" />
+        </Style>
         <Style Selector="Border.model">
             <Setter Property="Background" Value="{DynamicResource AppModelHighlightBrush}" />
         </Style>

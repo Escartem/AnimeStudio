@@ -5,17 +5,19 @@
              x:Class="AnimeStudio.GUI.Avalonia.Views.AssetBrowserView"
              x:DataType="vm:AssetBrowserViewModel">
     <DockPanel>
-        <WrapPanel DockPanel.Dock="Top" Margin="4" ItemSpacing="6" LineSpacing="4">
-            <Button Content="Load AssetMap" Command="{Binding LoadFirstCommand}" />
-            <Button Content="Clear" Command="{Binding ClearCommand}" />
-            <Button Content="Load Selected" Command="{Binding LoadSelectedCommand}" IsEnabled="{Binding HasFirst}" />
-            <Button Content="Export Selected" Command="{Binding ExportSelectedCommand}" IsEnabled="{Binding HasFirst}" />
-            <Button Content="Relocate source" Command="{Binding RelocateSourceCommand}" IsEnabled="{Binding HasFirst}" />
-            <Button Content="Load second map" Command="{Binding LoadSecondCommand}" IsEnabled="{Binding HasFirst}" />
-            <Button Content="Clear second map" Command="{Binding ClearSecondCommand}" IsEnabled="{Binding HasSecond}" />
+        <Border DockPanel.Dock="Top" Classes="toolbar">
+        <WrapPanel ItemSpacing="2" LineSpacing="2">
+            <Button Theme="{StaticResource ToolButton}" Content="Load AssetMap" Command="{Binding LoadFirstCommand}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Clear" Command="{Binding ClearCommand}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Load Selected" Command="{Binding LoadSelectedCommand}" IsEnabled="{Binding HasFirst}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Export Selected" Command="{Binding ExportSelectedCommand}" IsEnabled="{Binding HasFirst}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Relocate source" Command="{Binding RelocateSourceCommand}" IsEnabled="{Binding HasFirst}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Load second map" Command="{Binding LoadSecondCommand}" IsEnabled="{Binding HasFirst}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Clear second map" Command="{Binding ClearSecondCommand}" IsEnabled="{Binding HasSecond}" />
             <ComboBox ItemsSource="{x:Static vm:AssetBrowserViewModel.DiffModes}" SelectedIndex="{Binding DiffMode}" IsEnabled="{Binding HasSecond}" MinWidth="220" />
         </WrapPanel>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,*,*,*,*,Auto,Auto" Margin="4,0,4,4" IsEnabled="{Binding HasFirst}">
+        </Border>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,*,*,*,*,Auto,Auto" Margin="2" IsEnabled="{Binding HasFirst}">
             <Grid.KeyBindings>
                 <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
             </Grid.KeyBindings>

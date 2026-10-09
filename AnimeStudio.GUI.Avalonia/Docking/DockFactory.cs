@@ -11,6 +11,7 @@ namespace AnimeStudio.GUI.Avalonia.Docking
     public sealed class DockFactory : Factory
     {
         private readonly Dictionary<string, ToolViewModel> tools;
+        private readonly List<(IToolDock Dock, IDockable Tool)> activeTools = new();
         private IRootDock root;
 
         public DockFactory(IEnumerable<ToolViewModel> tools)
@@ -32,8 +33,17 @@ namespace AnimeStudio.GUI.Avalonia.Docking
 
         public override IRootDock CreateLayout() => Build(DefaultLayout());
 
+        public override void InitLayout(IDockable layout)
+        {
+            base.InitLayout(layout);
+            foreach (var (dock, tool) in activeTools)
+                dock.ActiveDockable = tool;
+            activeTools.Clear();
+        }
+
         public IRootDock Build(DockLayoutState state)
         {
+            activeTools.Clear();
             var main = BuildNode(state) ?? BuildNode(DefaultLayout());
             root = CreateRootDock();
             root.Id = "Root";
@@ -77,8 +87,10 @@ namespace AnimeStudio.GUI.Avalonia.Docking
             var dock = CreateToolDock();
             dock.Proportion = state.Proportion;
             dock.Alignment = Alignment.Unset;
+            dock.GripMode = GripMode.Hidden;
             dock.VisibleDockables = CreateList(dockTools.ToArray());
             dock.ActiveDockable = dockTools.FirstOrDefault(x => x.Id == state.ActiveTool) ?? dockTools[0];
+            activeTools.Add((dock, dock.ActiveDockable));
             return dock;
         }
 

@@ -1,0 +1,75 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:dmc="using:Dock.Model.Controls"
+                    xmlns:core="using:Dock.Model.Core"
+                    x:DataType="dmc:IToolDock"
+                    x:CompileBindings="True">
+
+    <!-- Dock's ToolControl theme with the tabs on top. -->
+    <ControlTheme x:Key="{x:Type ToolControl}" TargetType="ToolControl">
+        <Setter Property="(DockProperties.IsDragEnabled)" Value="{Binding CanDrag}" />
+        <Setter Property="(DockProperties.IsDropEnabled)" Value="{Binding CanDrop}" />
+        <Setter Property="(DockProperties.DockGroup)" Value="{Binding DockGroup}" />
+        <Setter Property="MinWidth" Value="{Binding MinWidth}" />
+        <Setter Property="MaxWidth" Value="{Binding MaxWidth}" />
+        <Setter Property="MinHeight" Value="{Binding MinHeight}" />
+        <Setter Property="MaxHeight" Value="{Binding MaxHeight}" />
+
+        <Setter Property="IconTemplate">
+            <DataTemplate DataType="core:IDockable">
+                <Panel />
+            </DataTemplate>
+        </Setter>
+        <Setter Property="HeaderTemplate">
+            <DataTemplate DataType="core:IDockable">
+                <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+        </Setter>
+        <Setter Property="ModifiedTemplate">
+            <DataTemplate DataType="core:IDockable">
+                <TextBlock VerticalAlignment="Center" Text="*" />
+            </DataTemplate>
+        </Setter>
+
+        <Setter Property="Template">
+            <ControlTemplate>
+                <DockPanel x:Name="PART_DockPanel"
+                           DockProperties.IsDropArea="True"
+                           DockProperties.IsDockTarget="True">
+                    <ToolTabStrip x:Name="PART_TabStrip"
+                                  ItemsSource="{Binding VisibleDockables}"
+                                  SelectedItem="{Binding ActiveDockable, Mode=TwoWay}"
+                                  IconTemplate="{TemplateBinding IconTemplate}"
+                                  HeaderTemplate="{TemplateBinding HeaderTemplate}"
+                                  ModifiedTemplate="{TemplateBinding ModifiedTemplate}"
+                                  DockPanel.Dock="Top"
+                                  DockProperties.IsDropArea="True"
+                                  DockProperties.DockAdornerHost="{Binding #PART_DockPanel}" />
+                    <Border x:Name="PART_Border">
+                        <DockableControl DataContext="{Binding ActiveDockable}" TrackingMode="Visible">
+                            <DeferredContentControl x:Name="PART_ContentPresenter"
+                                                    Content="{Binding}"
+                                                    HorizontalAlignment="Stretch"
+                                                    VerticalAlignment="Stretch">
+                                <DeferredContentControl.ContentTemplate>
+                                    <ControlRecyclingDataTemplate Parent="{Binding #PART_ContentPresenter}" />
+                                </DeferredContentControl.ContentTemplate>
+                            </DeferredContentControl>
+                        </DockableControl>
+                    </Border>
+                </DockPanel>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^/template/ DockPanel#PART_DockPanel">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="ZIndex" Value="1" />
+        </Style>
+        <Style Selector="^/template/ Border#PART_Border">
+            <Setter Property="ZIndex" Value="-1" />
+            <Setter Property="Background" Value="{DynamicResource DockSurfacePanelBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppTabLineBrush}" />
+            <Setter Property="BorderThickness" Value="0,2,0,0" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>
