@@ -11,9 +11,8 @@ namespace AnimeStudio.GUI.Avalonia.Controls
 {
     using MeshRenderer = AnimeStudio.GUI.Core.Preview.MeshRenderer;
 
-    // Model preview. GL calls only happen in the render callbacks where the context is current,
-    // so mesh changes and key commands are queued until the next frame.
-    public sealed class MeshView : OpenGlControlBase
+    // the GL context is only current in the render callbacks, changes wait for the next frame
+    public sealed class MeshView : OpenGlControlBase, global::Avalonia.Rendering.ICustomHitTest
     {
         public static readonly StyledProperty<MeshData> MeshProperty = AvaloniaProperty.Register<MeshView, MeshData>(nameof(Mesh));
 
@@ -25,6 +24,13 @@ namespace AnimeStudio.GUI.Avalonia.Controls
         private bool rotating, panning;
 
         public event Action<string> GlVersionReported;
+
+        public MeshView()
+        {
+            Focusable = true;
+        }
+
+        public bool HitTest(Point point) => true;
 
         public MeshData Mesh
         {

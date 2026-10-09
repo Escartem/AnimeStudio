@@ -28,7 +28,7 @@
                         <CheckBox Content="Open folder after export" IsChecked="{Binding Draft.OpenAfterExport}" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <CheckBox Content="Encrypted MiHoYoBinData" IsChecked="{Binding Draft.Encrypted}" />
-                            <NumericUpDown Value="{Binding Key}" Minimum="0" Maximum="255" FormatString="X2" Width="110" ToolTip.Tip="Key in Hex" />
+                            <NumericUpDown Value="{Binding Key}" Minimum="0" Maximum="255" FormatString="0" Width="110" ToolTip.Tip="Key (0-255)" />
                         </StackPanel>
                         <CheckBox Content="Minimal AssetMap" IsChecked="{Binding Draft.MinimalAssetMap}" />
 

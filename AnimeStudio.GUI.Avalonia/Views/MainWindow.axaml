@@ -13,13 +13,13 @@
         <ControlTheme x:Key="TypeFilterItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:TypeFilterItem">
             <Setter Property="Header" Value="{Binding Name}" />
             <Setter Property="ToggleType" Value="CheckBox" />
-            <Setter Property="IsChecked" Value="{Binding IsChecked}" />
+            <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=TwoWay}" />
             <Setter Property="StaysOpenOnClick" Value="True" />
         </ControlTheme>
         <ControlTheme x:Key="LoggerEventItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:LoggerEventOption">
             <Setter Property="Header" Value="{Binding Name}" />
             <Setter Property="ToggleType" Value="CheckBox" />
-            <Setter Property="IsChecked" Value="{Binding IsChecked}" />
+            <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=TwoWay}" />
             <Setter Property="StaysOpenOnClick" Value="True" />
         </ControlTheme>
         <ControlTheme x:Key="CabMapItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:MapEntry">
@@ -64,33 +64,33 @@
                     <MenuItem Header="Edit UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
                 </MenuItem>
                 <MenuItem Header="Asset loading">
-                    <MenuItem Header="Resolve dependencies" ToggleType="CheckBox" IsChecked="{Binding ResolveDependencies}" />
-                    <MenuItem Header="Allow duplicates" ToggleType="CheckBox" IsChecked="{Binding AllowDuplicates}" />
-                    <MenuItem Header="Use bundle container name" ToggleType="CheckBox" IsChecked="{Binding UseBundleContainerName}" />
-                    <MenuItem Header="Skip container recovery" ToggleType="CheckBox" IsChecked="{Binding SkipContainer}" />
+                    <MenuItem Header="Resolve dependencies" ToggleType="CheckBox" IsChecked="{Binding ResolveDependencies, Mode=TwoWay}" />
+                    <MenuItem Header="Allow duplicates" ToggleType="CheckBox" IsChecked="{Binding AllowDuplicates, Mode=TwoWay}" />
+                    <MenuItem Header="Use bundle container name" ToggleType="CheckBox" IsChecked="{Binding UseBundleContainerName, Mode=TwoWay}" />
+                    <MenuItem Header="Skip container recovery" ToggleType="CheckBox" IsChecked="{Binding SkipContainer, Mode=TwoWay}" />
                 </MenuItem>
                 <MenuItem Header="General">
                     <MenuItem Header="Export options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
                     <MenuItem Header="App Theme">
-                        <MenuItem Header="System" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeSystem}" />
-                        <MenuItem Header="Dark" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeDark}" />
-                        <MenuItem Header="Light" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeLight}" />
+                        <MenuItem Header="System" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeSystem, Mode=TwoWay}" />
+                        <MenuItem Header="Dark" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeDark, Mode=TwoWay}" />
+                        <MenuItem Header="Light" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeLight, Mode=TwoWay}" />
                     </MenuItem>
                 </MenuItem>
                 <MenuItem Header="Misc.">
                     <MenuItem Header="Advanced" IsEnabled="False" />
-                    <MenuItem Header="Show hidden assets" ToggleType="CheckBox" IsChecked="{Binding DisplayAll}" />
-                    <MenuItem Header="Preview enabled" ToggleType="CheckBox" IsChecked="{Binding EnablePreview}" />
-                    <MenuItem Header="Model preview enabled" ToggleType="CheckBox" IsChecked="{Binding EnableModelPreview}" />
-                    <MenuItem Header="Filter models only" ToggleType="CheckBox" IsChecked="{Binding ModelsOnly}" />
-                    <MenuItem Header="Display asset information" ToggleType="CheckBox" IsChecked="{Binding DisplayInfo}" />
+                    <MenuItem Header="Show hidden assets" ToggleType="CheckBox" IsChecked="{Binding DisplayAll, Mode=TwoWay}" />
+                    <MenuItem Header="Preview enabled" ToggleType="CheckBox" IsChecked="{Binding EnablePreview, Mode=TwoWay}" />
+                    <MenuItem Header="Model preview enabled" ToggleType="CheckBox" IsChecked="{Binding EnableModelPreview, Mode=TwoWay}" />
+                    <MenuItem Header="Filter models only" ToggleType="CheckBox" IsChecked="{Binding ModelsOnly, Mode=TwoWay}" />
+                    <MenuItem Header="Display asset information" ToggleType="CheckBox" IsChecked="{Binding DisplayInfo, Mode=TwoWay}" />
                 </MenuItem>
                 <MenuItem Header="Debug">
-                    <MenuItem Header="Show the Log on errors" ToggleType="CheckBox" IsChecked="{Binding ShowErrorMessages}" />
+                    <MenuItem Header="Show the Log on errors" ToggleType="CheckBox" IsChecked="{Binding ShowErrorMessages, Mode=TwoWay}" />
                     <MenuItem Header="Export class structures" Command="{Binding ExportClassStructuresCommand}" />
-                    <MenuItem Header="Enable Console" ToggleType="CheckBox" IsChecked="{Binding EnableConsole}" />
+                    <MenuItem Header="Enable Console" ToggleType="CheckBox" IsChecked="{Binding EnableConsole, Mode=TwoWay}" />
                     <MenuItem Header="Clear Console" Command="{Binding ClearConsoleCommand}" />
-                    <MenuItem Header="Enable file logging" ToggleType="CheckBox" IsChecked="{Binding EnableFileLogging}" />
+                    <MenuItem Header="Enable file logging" ToggleType="CheckBox" IsChecked="{Binding EnableFileLogging, Mode=TwoWay}" />
                     <MenuItem Header="Logged events" ItemsSource="{Binding LoggerEvents}" ItemContainerTheme="{StaticResource LoggerEventItem}" />
                 </MenuItem>
             </MenuItem>
@@ -127,10 +127,10 @@
                     <MenuItem Header="Scene hierarchy" Command="{Binding ExportSceneHierarchyCommand}" />
                 </MenuItem>
                 <MenuItem Header="Models">
-                    <MenuItem Header="Include AnimationClips" ToggleType="CheckBox" IsChecked="{Binding ModelsIncludeAnimationClips}" StaysOpenOnClick="True" />
+                    <MenuItem Header="Include AnimationClips" ToggleType="CheckBox" IsChecked="{Binding ModelsIncludeAnimationClips, Mode=TwoWay}" StaysOpenOnClick="True" />
                     <Separator />
                     <MenuItem Header="Models - Objects" IsEnabled="False" />
-                    <MenuItem Header="Merge (only selected)" ToggleType="CheckBox" IsChecked="{Binding ModelsMerge}" StaysOpenOnClick="True" />
+                    <MenuItem Header="Merge (only selected)" ToggleType="CheckBox" IsChecked="{Binding ModelsMerge, Mode=TwoWay}" StaysOpenOnClick="True" />
                     <MenuItem Header="Export all" Command="{Binding ExportAllObjectsCommand}" />
                     <MenuItem Header="Export selected" Command="{Binding ExportSelectedObjectsCommand}" />
                     <Separator />
@@ -145,11 +145,11 @@
                 <MenuItem Header="Build maps" IsEnabled="False" />
                 <MenuItem Header="Build..." Command="{Binding BuildMapsCommand}" />
                 <MenuItem Header="Outputs">
-                    <MenuItem Header="CAB Map" ToggleType="CheckBox" IsChecked="{Binding BuildCabMap}" StaysOpenOnClick="True" />
+                    <MenuItem Header="CAB Map" ToggleType="CheckBox" IsChecked="{Binding BuildCabMap, Mode=TwoWay}" StaysOpenOnClick="True" />
                     <Separator />
-                    <MenuItem Header="Asset Map (MessagePack)" ToggleType="CheckBox" IsChecked="{Binding AssetMapMessagePack}" StaysOpenOnClick="True" />
-                    <MenuItem Header="Asset Map (XML)" ToggleType="CheckBox" IsChecked="{Binding AssetMapXml}" StaysOpenOnClick="True" />
-                    <MenuItem Header="Asset Map (JSON)" ToggleType="CheckBox" IsChecked="{Binding AssetMapJson}" StaysOpenOnClick="True" />
+                    <MenuItem Header="Asset Map (MessagePack)" ToggleType="CheckBox" IsChecked="{Binding AssetMapMessagePack, Mode=TwoWay}" StaysOpenOnClick="True" />
+                    <MenuItem Header="Asset Map (XML)" ToggleType="CheckBox" IsChecked="{Binding AssetMapXml, Mode=TwoWay}" StaysOpenOnClick="True" />
+                    <MenuItem Header="Asset Map (JSON)" ToggleType="CheckBox" IsChecked="{Binding AssetMapJson, Mode=TwoWay}" StaysOpenOnClick="True" />
                 </MenuItem>
                 <Separator />
                 <MenuItem Header="CAB Map" IsEnabled="False" />
@@ -195,6 +195,6 @@
             </Grid>
         </Border>
 
-        <dock:DockControl x:Name="DockControl" Layout="{Binding Layout}" />
+        <dock:DockControl x:Name="DockControl" Layout="{Binding Layout}" Factory="{Binding Factory}" InitializeLayout="False" />
     </DockPanel>
 </Window>

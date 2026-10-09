@@ -27,7 +27,7 @@
                     <Button Content="Reset" Command="{Binding ResetKeysCommand}" />
                     <Button Content="Save" Command="{Binding SaveKeysCommand}" Classes="accent" />
                 </StackPanel>
-                <DataGrid x:Name="KeyGrid" ItemsSource="{Binding Keys}" AutoGenerateColumns="False" CanUserSortColumns="False" GridLinesVisibility="Horizontal">
+                <DataGrid x:Name="KeyGrid" ItemsSource="{Binding Keys}" AutoGenerateColumns="False" CanUserSortColumns="False">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="120" x:DataType="vm:UnityCNKeyItem" />
                         <DataGridTextColumn Header="Display Name" Binding="{Binding Name}" Width="220" x:DataType="vm:UnityCNKeyItem" />

@@ -96,38 +96,90 @@ namespace AnimeStudio.GUI.Avalonia.Docking
 
         public DockLayoutState Capture()
         {
-            var main = root?.VisibleDockables?.FirstOrDefault();
-            return main != null ? CaptureNode(main) : null;
+            var main = root?.VisibleDockables?.FirstOrDefault(x => x is IDock);
+            var state = main != null ? CaptureNode(main) : null;
+
+            // floating and pinned panels come back docked in one group
+            var loose = (root?.Windows ?? Enumerable.Empty<IDockWindow>()).SelectMany(w => CollectTools(w.Layout))
+                .Concat(PinnedTools(root))
+                .Where(id => state == null || !ContainsTool(state, id))
+                .Distinct()
+                .ToList();
+            if (loose.Count > 0)
+            {
+                var group = new DockLayoutState { Tools = loose, ActiveTool = loose[0] };
+                state = state == null ? group : state.IsSplit ? AddChild(state, group) : new DockLayoutState { IsSplit = true, Children = { state, group } };
+            }
+            return state;
         }
 
-        private static DockLayoutState CaptureNode(IDockable dockable)
+        private static DockLayoutState AddChild(DockLayoutState split, DockLayoutState child)
+        {
+            split.Children.Add(child);
+            return split;
+        }
+
+        private static IEnumerable<string> PinnedTools(IRootDock dock)
+        {
+            if (dock == null)
+                return Enumerable.Empty<string>();
+            return new[] { dock.LeftPinnedDockables, dock.RightPinnedDockables, dock.TopPinnedDockables, dock.BottomPinnedDockables }
+                .Where(x => x != null)
+                .SelectMany(x => x)
+                .SelectMany(CollectTools);
+        }
+
+        private static IEnumerable<string> CollectTools(IDockable dockable)
         {
             switch (dockable)
             {
-                case IProportionalDock split:
-                    var state = new DockLayoutState
-                    {
-                        IsSplit = true,
-                        Vertical = split.Orientation == Orientation.Vertical,
-                        Proportion = split.Proportion,
-                    };
-                    foreach (var child in split.VisibleDockables ?? Enumerable.Empty<IDockable>())
-                    {
-                        if (child is not IProportionalDockSplitter && CaptureNode(child) is { } node)
-                            state.Children.Add(node);
-                    }
-                    return state.Children.Count > 0 ? state : null;
-                case IToolDock toolDock:
-                    var ids = (toolDock.VisibleDockables ?? Enumerable.Empty<IDockable>()).OfType<ToolViewModel>().Select(x => x.Id).ToList();
-                    return ids.Count == 0 ? null : new DockLayoutState
-                    {
-                        Proportion = toolDock.Proportion,
-                        Tools = ids,
-                        ActiveTool = toolDock.ActiveDockable?.Id,
-                    };
-                default:
-                    return null;
+                case ToolViewModel tool:
+                    yield return tool.Id;
+                    break;
+                case IDock dock when dock.VisibleDockables != null:
+                    foreach (var child in dock.VisibleDockables)
+                        foreach (var id in CollectTools(child))
+                            yield return id;
+                    break;
             }
+        }
+
+        private static bool ContainsTool(DockLayoutState state, string id)
+            => state.Tools.Contains(id) || state.Children.Any(x => ContainsTool(x, id));
+
+        private static DockLayoutState CaptureNode(IDockable dockable)
+        {
+            if (dockable is not IDock dock || dock.VisibleDockables == null)
+                return null;
+
+            var children = dock.VisibleDockables.Where(x => x is not ISplitter).ToList();
+            var tools = children.OfType<ToolViewModel>().Select(x => x.Id).ToList();
+            var nested = children.OfType<IDock>().Select(CaptureNode).Where(x => x != null).ToList();
+
+            if (nested.Count == 0)
+            {
+                return tools.Count == 0 ? null : new DockLayoutState
+                {
+                    Proportion = dock.Proportion,
+                    Tools = tools,
+                    ActiveTool = dock.ActiveDockable is ToolViewModel active ? active.Id : tools[0],
+                };
+            }
+
+            if (tools.Count > 0)
+                nested.Insert(0, new DockLayoutState { Tools = tools, ActiveTool = tools[0] });
+            if (nested.Count == 1)
+            {
+                nested[0].Proportion = dock.Proportion;
+                return nested[0];
+            }
+            return new DockLayoutState
+            {
+                IsSplit = true,
+                Vertical = dock is IProportionalDock { Orientation: Orientation.Vertical },
+                Proportion = dock.Proportion,
+                Children = nested,
+            };
         }
 
         public void Show(string id)
