@@ -22,7 +22,7 @@
                   CanUserSortColumns="True"
                   CanUserReorderColumns="True"
                   CanUserResizeColumns="True"
-                  GridLinesVisibility="Horizontal"
+                 
                   RowHeight="22">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Name" Tag="Name" Width="240" Binding="{Binding Name}" x:DataType="app:AssetRow" />

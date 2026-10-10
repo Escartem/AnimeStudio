@@ -9,7 +9,7 @@
              x:DataType="vm:PreviewViewModel">
     <Panel>
         <Rectangle Fill="{DynamicResource AppEditorBrush}" IsHitTestVisible="False" />
-        <Image Source="/Assets/preview.png" Stretch="None" Opacity="0.5" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.None}}" />
+        <TextBlock Classes="hint" Text="No preview" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.None}}" />
 
         <DockPanel IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Texture}}">
             <Border DockPanel.Dock="Top" Classes="toolbar">

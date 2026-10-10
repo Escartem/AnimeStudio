@@ -191,7 +191,7 @@
                         <Run Text="&#x26A0; " /><Run Text="{Binding ErrorCount}" /><Run Text=" errors" />
                     </TextBlock>
                 </Button>
-                <ProgressBar Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding Progress}" Height="8" VerticalAlignment="Center" />
+                <ProgressBar Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding Progress}" Height="6" VerticalAlignment="Center" IsVisible="{Binding IsBusy}" />
             </Grid>
         </Border>
 

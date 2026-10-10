@@ -68,7 +68,7 @@
         <Style Selector="^/template/ Border#PART_Border">
             <Setter Property="ZIndex" Value="-1" />
             <Setter Property="Background" Value="{DynamicResource DockSurfacePanelBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AppTabLineBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppTabSelectedInactiveBrush}" />
             <Setter Property="BorderThickness" Value="0,2,0,0" />
         </Style>
     </ControlTheme>

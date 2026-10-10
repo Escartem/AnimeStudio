@@ -43,30 +43,11 @@
         <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}" />
     </Style>
 
-    <!-- Menus -->
-    <Style Selector="Menu">
-        <Setter Property="Background" Value="{DynamicResource AppWorkbenchBrush}" />
-        <Setter Property="Padding" Value="2,0" />
-        <Setter Property="MinHeight" Value="0" />
-    </Style>
-    <Style Selector="Menu > MenuItem">
-        <Setter Property="MinHeight" Value="20" />
-        <Setter Property="Padding" Value="8,2" />
-    </Style>
-    <Style Selector="MenuItem">
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="MinHeight" Value="0" />
-    </Style>
-    <Style Selector="MenuFlyoutPresenter, ContextMenu">
-        <Setter Property="Background" Value="{DynamicResource AppPanelBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="2" />
-    </Style>
-    <Style Selector="MenuItem > Separator, ContextMenu > Separator, MenuFlyoutPresenter Separator">
-        <Setter Property="Margin" Value="26,2,4,2" />
+    <Style Selector="MenuItem Separator, ContextMenu Separator, Menu Separator">
+        <Setter Property="Margin" Value="28,1,2,1" />
         <Setter Property="Height" Value="1" />
-        <Setter Property="Background" Value="{DynamicResource AppBorderBrush}" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource AppMenuBorderBrush}" />
     </Style>
 
     <!-- Inputs -->
@@ -136,6 +117,9 @@
         <Setter Property="Background" Value="{DynamicResource AppTabSelectedInactiveBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}" />
         <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ToolChromeControl:active ToolControl /template/ Border#PART_Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource AppTabLineBrush}" />
     </Style>
     <Style Selector="ToolChromeControl:active ToolTabStripItem:selected">
         <Setter Property="Background" Value="{DynamicResource AppTabSelectedBrush}" />
@@ -212,7 +196,7 @@
     </Style>
 
     <Style Selector="TextBlock.hint">
-        <Setter Property="Opacity" Value="0.6" />
+        <Setter Property="Foreground" Value="{DynamicResource AppSubtleForegroundBrush}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>

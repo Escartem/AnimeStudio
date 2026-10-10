@@ -36,7 +36,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [ObservableProperty] private IRootDock layout;
         [ObservableProperty] private string title = BaseTitle;
         [ObservableProperty] private string statusText = "Ready to go";
-        [ObservableProperty] private int progress;
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(IsBusy))] private int progress;
+
+        public bool IsBusy => Progress > 0 && Progress < 100;
         [ObservableProperty, NotifyPropertyChangedFor(nameof(HasErrors))] private int errorCount;
 
         public bool HasErrors => ErrorCount > 0;
