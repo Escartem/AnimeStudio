@@ -1,11 +1,5 @@
 $ErrorActionPreference = 'Stop'
 
-# prepare patcher
-dotnet build AnimeStudio.Patcher -c Release -f net10.0
-if ($LASTEXITCODE -ne 0) { throw "Patcher build failed" }
-$patcher = "AnimeStudio.Patcher\bin\Release\net10.0\AnimeStudio.Patcher.exe"
-if (-not (Test-Path $patcher)) { throw "Patcher not found at $patcher" }
-
 function Reset-Dir([string]$path) {
     if (Test-Path $path) {
         try {
@@ -49,7 +43,6 @@ foreach ($rid in $targets.Keys) {
     $configuration = 'Release'
     $winTarget = $rid.StartsWith('win')
     $exeSuffix = if ($winTarget) { '.exe' } else { '' }
-    $separator = if ($winTarget) { '\' } else { '/' }
 
     if (-not $winTarget -and -not (Test-Path "AnimeStudio.Libraries\$rid")) {
         Write-Warning "No native libraries in AnimeStudio.Libraries\$rid, the $rid build will miss audio, Oodle, ACL and FBX support"
@@ -58,36 +51,18 @@ foreach ($rid in $targets.Keys) {
     Reset-Dir $outputDir
     New-Item -ItemType Directory -Force $binDir | Out-Null
 
-    # Publish for one runtime only, so each dist folder carries its own natives and nothing else.
+    # Native libraries and data files can't go in the single file, they are moved to bin/ (NativeProbing).
     foreach ($project in $targets[$rid]) {
-        dotnet publish $project -c $configuration -r $rid --self-contained false -o $binDir
+        dotnet publish $project -c $configuration -r $rid --self-contained false -o $outputDir `
+            -p:PublishSingleFile=true -p:DebugType=embedded
         if ($LASTEXITCODE -ne 0) { throw "$project publish failed ($rid)" }
-
-        $exe = "$project$exeSuffix"
-        & $patcher "$binDir/$exe" -d bin
-        if ($LASTEXITCODE -ne 0) { throw "$project patch failed ($rid)" }
-        Move-Item "$binDir/$exe" $outputDir -Force
     }
 
-    if (Test-Path "$binDir/LICENSE") {
-        Move-Item "$binDir/LICENSE" $outputDir -Force
-    } elseif (Test-Path ".\LICENSE") {
-        Copy-Item ".\LICENSE" $outputDir -Force
-    }
+    $keep = @($targets[$rid] | ForEach-Object { "$_$exeSuffix" }) + 'LICENSE', 'bin'
+    Get-ChildItem $outputDir -Force | Where-Object { $keep -notcontains $_.Name } | Move-Item -Destination $binDir -Force
+    if (-not (Test-Path "$outputDir/LICENSE")) { Copy-Item ".\LICENSE" $outputDir -Force }
 
     Remove-EmptyDirectories $outputDir
-
-    # sanity: apphost must point at bin\<dll>, not bin\bin\...
-    foreach ($project in $targets[$rid]) {
-        $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path "$outputDir/$project$exeSuffix"))
-        $text = [System.Text.Encoding]::UTF8.GetString($bytes)
-        if ($text.Contains("bin${separator}bin${separator}")) {
-            throw "$project$exeSuffix still embeds a stacked bin path, patcher failed"
-        }
-        if (-not $text.Contains("bin${separator}$project.dll")) {
-            Write-Warning "$project$exeSuffix may not embed expected path bin${separator}$project.dll"
-        }
-    }
 
     Write-Host "Built $outputDir" -ForegroundColor Green
 }

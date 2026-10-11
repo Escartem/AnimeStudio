@@ -14,6 +14,7 @@ namespace AnimeStudio.GUI
         [STAThread]
         static void Main()
         {
+            AnimeStudio.App.NativeProbing.Install();
             Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);

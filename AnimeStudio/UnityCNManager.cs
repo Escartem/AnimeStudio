@@ -36,7 +36,13 @@ namespace AnimeStudio
             new() { "CatFantasy", "Cat Fantasy", "43614461566637323538576877363433" }
         };
         private static List<List<string>> storedData;
-        private static readonly string UnityCNKeysPath = System.IO.Path.Combine(System.AppContext.BaseDirectory, "CNKeys.json");
+        private static readonly string UnityCNKeysPath = ResolveKeysPath();
+
+        private static string ResolveKeysPath()
+        {
+            var bin = Path.Combine(AppContext.BaseDirectory, "bin");
+            return Path.Combine(Directory.Exists(bin) ? bin : AppContext.BaseDirectory, "CNKeys.json");
+        }
 
         static UnityCNManager() {}
 

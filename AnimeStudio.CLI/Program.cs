@@ -21,7 +21,15 @@ namespace AnimeStudio.CLI
 
     public class Program
     {
-        public static void Main(string[] args) => CommandLine.Init(args);
+        public static void Main(string[] args)
+        {
+            NativeProbing.Install();
+            // release builds keep it in bin/
+            var config = Path.Combine(NativeProbing.Directory, "AnimeStudio.CLI.dll.config");
+            if (File.Exists(config))
+                AppDomain.CurrentDomain.SetData("APP_CONFIG_FILE", config);
+            CommandLine.Init(args);
+        }
 
         public static void Run(Options o)
         {
