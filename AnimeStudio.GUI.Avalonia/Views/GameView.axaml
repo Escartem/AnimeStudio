@@ -5,7 +5,7 @@
              x:DataType="vm:GameViewModel">
     <DockPanel Margin="8">
         <HeaderedContentControl Classes="group" DockPanel.Dock="Top" Header="Select Game" Margin="0,0,0,12">
-            <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Width="520" HorizontalAlignment="Left">
+            <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Width="520" HorizontalAlignment="Left">
                 <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="{Binding CurrentGame}" Opacity="0.7" Margin="0,0,0,8" />
                 <TextBlock Grid.Row="1" Text="Game type :" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:GameViewModel.GameTypes}" SelectedIndex="{Binding GameKind}" HorizontalAlignment="Stretch" Margin="0,2" />
@@ -15,7 +15,9 @@
                 <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding VersionNames}" SelectedIndex="{Binding VersionIndex}" IsEnabled="{Binding IsHoyo}" HorizontalAlignment="Stretch" Margin="0,2" />
                 <TextBlock Grid.Row="4" Text="Custom Key (UnityCN only) :" VerticalAlignment="Center" />
                 <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding CustomKey}" IsEnabled="{Binding IsCustomKey}" Margin="0,2" />
-                <Button Grid.Row="5" Grid.Column="1" Content="Confirm" Command="{Binding ConfirmCommand}" HorizontalAlignment="Right" Margin="0,8,0,0" Classes="accent" />
+                <TextBlock Grid.Row="5" Text="Specify Unity version :" VerticalAlignment="Center" />
+                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).UnityVersion}" PlaceholderText="Auto, e.g. 2019.4.34f1" Margin="0,2" />
+                <Button Grid.Row="6" Grid.Column="1" Content="Confirm" Command="{Binding ConfirmCommand}" HorizontalAlignment="Right" Margin="0,8,0,0" Classes="accent" />
             </Grid>
         </HeaderedContentControl>
 

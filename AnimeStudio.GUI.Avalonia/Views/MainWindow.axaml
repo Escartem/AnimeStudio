@@ -37,7 +37,7 @@
     </Window.Resources>
 
     <DockPanel>
-        <Menu DockPanel.Dock="Top">
+        <Menu x:Name="MainMenu" DockPanel.Dock="Top">
             <MenuItem Header="_File">
                 <MenuItem Header="Load file" Command="{Binding LoadFileCommand}" />
                 <MenuItem Header="Load folder" Command="{Binding LoadFolderCommand}" />
@@ -54,13 +54,7 @@
             <MenuItem Header="_Options">
                 <MenuItem Header="Game">
                     <MenuItem Header="Select Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
-                    <MenuItem Header="Specify Unity version">
-                        <MenuItem>
-                            <MenuItem.Header>
-                                <TextBox Text="{Binding UnityVersion}" Width="160" PlaceholderText="e.g. 2019.4.34f1" />
-                            </MenuItem.Header>
-                        </MenuItem>
-                    </MenuItem>
+                    <MenuItem Header="Specify Unity version" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
                     <MenuItem Header="Edit UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
                 </MenuItem>
                 <MenuItem Header="Asset loading">

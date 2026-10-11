@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using AnimeStudio.GUI.Avalonia.ViewModels;
 
 namespace AnimeStudio.GUI.Avalonia.Views
@@ -17,9 +18,27 @@ namespace AnimeStudio.GUI.Avalonia.Views
             AddHandler(DragDrop.DragOverEvent, OnDragOver);
             AddHandler(DragDrop.DropEvent, OnDrop);
             AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+            AddHandler(GotFocusEvent, OnGotFocus, RoutingStrategies.Bubble);
+            MainMenu.Closed += (_, _) => RestoreFocus();
         }
 
         private MainWindowViewModel ViewModel => DataContext as MainWindowViewModel;
+        private IInputElement lastFocused;
+
+        // closing a menu gives the focus back to the last control
+        private void OnGotFocus(object sender, FocusChangedEventArgs e)
+        {
+            if (e.Source is Control control && control.FindAncestorOfType<Menu>(includeSelf: true) == null && control is not MenuItem)
+                lastFocused = control;
+        }
+
+        private void RestoreFocus()
+        {
+            if (lastFocused is Control { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } control)
+                control.Focus();
+            else
+                DockControl.Focus();
+        }
 
         private void OnExit(object sender, RoutedEventArgs e) => Close();
 
