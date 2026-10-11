@@ -1,4 +1,6 @@
-#ifdef ACLZZZV2_EXPORTS
+#if !defined(_WIN32)
+#define ACLNATIVE_API __attribute__((visibility("default")))
+#elif defined(ACLZZZV2_EXPORTS)
 #define ACLNATIVE_API __declspec(dllexport)
 #else
 #define ACLNATIVE_API __declspec(dllimport)

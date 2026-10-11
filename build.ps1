@@ -45,7 +45,7 @@ foreach ($rid in $targets.Keys) {
     $exeSuffix = if ($winTarget) { '.exe' } else { '' }
 
     if (-not $winTarget -and -not (Test-Path "AnimeStudio.Libraries\$rid")) {
-        Write-Warning "No native libraries in AnimeStudio.Libraries\$rid, the $rid build will miss audio, Oodle, ACL and FBX support"
+        Write-Warning "No native libraries in AnimeStudio.Libraries\$rid, build them with: cmake --workflow --preset $rid (from AnimeStudio.Libraries)"
     }
 
     Reset-Dir $outputDir

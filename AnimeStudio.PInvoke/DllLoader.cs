@@ -1,6 +1,5 @@
 ﻿using System;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 
@@ -26,8 +25,8 @@ namespace AnimeStudio.PInvoke
 
         private static string GetDirectedDllDirectory(bool archSpecific)
         {
-            var localPath = Process.GetCurrentProcess().MainModule.FileName;
-            var localDir = Path.GetDirectoryName(localPath);
+            // the process path is dotnet's when run with `dotnet app.dll`
+            var localDir = AppContext.BaseDirectory;
 
             if (Path.Exists(Path.Combine(localDir, "bin")))
             {
@@ -39,9 +38,9 @@ namespace AnimeStudio.PInvoke
                 return localDir;
             }
 
-            var subDir = Environment.Is64BitProcess ? "x64" : "x86";
+            var subDir = Path.Combine(localDir, Environment.Is64BitProcess ? "x64" : "x86");
 
-            return Path.Combine(localDir, subDir);
+            return Directory.Exists(subDir) ? subDir : localDir;
         }
 
         private static partial class Win32
@@ -97,33 +96,8 @@ namespace AnimeStudio.PInvoke
                 var dllFileName = $"lib{dllName}{dllExtension}";
                 var directedDllPath = Path.Combine(dllDir, dllFileName);
 
-                const int ldFlags = RTLD_NOW | RTLD_GLOBAL;
-                var hLibrary = DlOpen(directedDllPath, ldFlags);
-
-                if (hLibrary == IntPtr.Zero)
-                {
-                    var pErrStr = DlError();
-                    // `PtrToStringAnsi` always uses the specific constructor of `String` (see dotnet/core#2325),
-                    // which in turn interprets the byte sequence with system default codepage. On OSX and Linux
-                    // the codepage is UTF-8 so the error message should be handled correctly.
-                    var errorMessage = Marshal.PtrToStringAnsi(pErrStr);
-
-                    throw new DllNotFoundException(errorMessage);
-                }
+                NativeLibrary.Load(directedDllPath);
             }
-
-            // OSX and most Linux OS use LP64 so `int` is still 32-bit even on 64-bit platforms.
-            // void *dlopen(const char *filename, int flag);
-            [DllImport("libdl", EntryPoint = "dlopen")]
-            private static extern IntPtr DlOpen([MarshalAs(UnmanagedType.LPStr)] string fileName, int flags);
-
-            // char *dlerror(void);
-            [DllImport("libdl", EntryPoint = "dlerror")]
-            private static extern IntPtr DlError();
-
-            private const int RTLD_LAZY = 0x1;
-            private const int RTLD_NOW = 0x2;
-            private const int RTLD_GLOBAL = 0x100;
 
         }
 

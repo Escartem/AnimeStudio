@@ -341,3 +341,5 @@ ASALocalRun/
 healthchecksdb
 
 AnimeStudio.Audio/build/
+
+AnimeStudio.Libraries/build/

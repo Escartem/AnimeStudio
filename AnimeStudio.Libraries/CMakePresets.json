@@ -1,0 +1,32 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "linux-x64",
+      "displayName": "Linux x64",
+      "description": "Native libraries for linux-x64, built with Zig on any host.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux-x64",
+      "toolchainFile": "${sourceDir}/cmake/linux-x64.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "AS_RID": "linux-x64"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux-x64",
+      "configurePreset": "linux-x64"
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "linux-x64",
+      "steps": [
+        { "type": "configure", "name": "linux-x64" },
+        { "type": "build", "name": "linux-x64" }
+      ]
+    }
+  ]
+}
