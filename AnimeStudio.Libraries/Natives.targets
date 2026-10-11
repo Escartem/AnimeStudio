@@ -1,0 +1,33 @@
+<Project>
+
+	<!-- Builds for the host runtime without -r, so only one set of natives is copied. -->
+	<PropertyGroup>
+		<RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+		<SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+		<NativeLibrariesDir>$(MSBuildThisFileDirectory)</NativeLibrariesDir>
+		<NativeLibrariesDir Condition="'$(RuntimeIdentifier.StartsWith(`win`))' != 'true'">$(MSBuildThisFileDirectory)$(RuntimeIdentifier)\</NativeLibrariesDir>
+	</PropertyGroup>
+
+	<!-- Windows binaries sit at the root of AnimeStudio.Libraries, other runtimes in a folder named after the RID. -->
+	<ItemGroup Condition="'$(RuntimeIdentifier.StartsWith(`win`))' == 'true'">
+		<ContentWithTargetPath Include="$(NativeLibrariesDir)*.dll">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<TargetPath>%(Filename)%(Extension)</TargetPath>
+		</ContentWithTargetPath>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier.StartsWith(`win`))' != 'true'">
+		<ContentWithTargetPath Include="$(NativeLibrariesDir)*.so;$(NativeLibrariesDir)*.dylib">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<TargetPath>%(Filename)%(Extension)</TargetPath>
+		</ContentWithTargetPath>
+	</ItemGroup>
+
+	<!-- About 100MB of SkiaSharp and HarfBuzz symbols. -->
+	<Target Name="DropNativePdbs" AfterTargets="ResolvePackageAssets">
+		<ItemGroup>
+			<NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+		</ItemGroup>
+	</Target>
+
+</Project>

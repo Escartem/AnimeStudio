@@ -35,13 +35,14 @@ jobs:
         shell: pwsh
         run: .\build.ps1
 
-      - name: Prepare Artifacts
-        run: |
-          mkdir output-net10\\AnimeStudio-net10-${{ github.sha }}
-          xcopy /E /I /Y .\dist\net10.0-windows\* output-net10\\AnimeStudio-net10-${{ github.sha }}\\
-
-      - name: Upload .NET 10 Artifact
+      - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AnimeStudio-net10
-          path: output-net10
+          name: AnimeStudio-win-x64-${{ github.sha }}
+          path: dist/win-x64
+
+      - name: Upload Linux Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeStudio-linux-x64-${{ github.sha }}
+          path: dist/linux-x64

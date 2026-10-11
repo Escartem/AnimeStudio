@@ -11,7 +11,7 @@ function Reset-Dir([string]$path) {
         try {
             Remove-Item $path -Recurse -Force -ErrorAction Stop
         } catch {
-            # Directory may be locked (Explorer preview, running app). Clear contents instead.
+            # The folder can be locked by Explorer or a running app, only clear it then.
             Write-Warning "Could not remove '$path' wholesale; clearing contents. $_"
             Get-ChildItem $path -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
         }
@@ -37,53 +37,40 @@ function Remove-EmptyDirectories([string]$path) {
     }
 }
 
-foreach ($tfm in @('net10.0-windows')) {
-    # config
-    $outputDir = ".\dist\$tfm"
+# The WinForms GUI only exists on Windows, the Avalonia one ships everywhere.
+$targets = [ordered]@{
+    'win-x64'   = @('AnimeStudio.CLI', 'AnimeStudio.GUI', 'AnimeStudio.GUI.Avalonia')
+    'linux-x64' = @('AnimeStudio.CLI', 'AnimeStudio.GUI.Avalonia')
+}
+
+foreach ($rid in $targets.Keys) {
+    $outputDir = ".\dist\$rid"
+    $binDir = "$outputDir/bin"
     $configuration = 'Release'
+    $winTarget = $rid.StartsWith('win')
+    $exeSuffix = if ($winTarget) { '.exe' } else { '' }
+    $separator = if ($winTarget) { '\' } else { '/' }
 
-    # prepare paths
-    $guiOut = "AnimeStudio.GUI/bin/$configuration/$tfm"
-    $cliOut = "AnimeStudio.CLI/bin/$configuration/$tfm"
-
-    $guiExe = "$guiOut/AnimeStudio.GUI.exe"
-    $cliExe = "$cliOut/AnimeStudio.CLI.exe"
-
-    # Force a fresh apphost so we never re-patch an already-patched exe in-place
-    # (old patcher stacked bin\ on each run; even fixed patcher needs a clean host once).
-    if (Test-Path $cliExe) { Remove-Item $cliExe -Force }
-    if (Test-Path $guiExe) { Remove-Item $guiExe -Force }
-
-    # build cli and gui & patch them
-    dotnet build AnimeStudio.CLI -c $configuration -f $tfm
-    if ($LASTEXITCODE -ne 0) { throw "CLI build failed ($tfm)" }
-    & $patcher $cliExe -d bin
-    if ($LASTEXITCODE -ne 0) { throw "CLI patch failed ($tfm)" }
-
-    dotnet build AnimeStudio.GUI -c $configuration -f $tfm
-    if ($LASTEXITCODE -ne 0) { throw "GUI build failed ($tfm)" }
-    & $patcher $guiExe -d bin
-    if ($LASTEXITCODE -ne 0) { throw "GUI patch failed ($tfm)" }
-
-    # prepare output dir
-    Reset-Dir $outputDir
-    New-Item -ItemType Directory -Force "$outputDir/bin" | Out-Null
-
-    # copy to output
-    Copy-Item "$cliOut/*" "$outputDir/bin" -Recurse -Force
-    Copy-Item "$guiOut/*" "$outputDir/bin" -Recurse -Force
-
-    # move launcher exes next to bin/
-    foreach ($exe in 'AnimeStudio.GUI.exe', 'AnimeStudio.CLI.exe') {
-        $from = "$outputDir/bin/$exe"
-        if (Test-Path $from) {
-            Move-Item $from $outputDir -Force
-        } else {
-            throw "Expected '$from' after copy"
-        }
+    if (-not $winTarget -and -not (Test-Path "AnimeStudio.Libraries\$rid")) {
+        Write-Warning "No native libraries in AnimeStudio.Libraries\$rid, the $rid build will miss audio, Oodle, ACL and FBX support"
     }
-    if (Test-Path "$outputDir/bin/LICENSE") {
-        Move-Item "$outputDir/bin/LICENSE" $outputDir -Force
+
+    Reset-Dir $outputDir
+    New-Item -ItemType Directory -Force $binDir | Out-Null
+
+    # Publish for one runtime only, so each dist folder carries its own natives and nothing else.
+    foreach ($project in $targets[$rid]) {
+        dotnet publish $project -c $configuration -r $rid --self-contained false -o $binDir
+        if ($LASTEXITCODE -ne 0) { throw "$project publish failed ($rid)" }
+
+        $exe = "$project$exeSuffix"
+        & $patcher "$binDir/$exe" -d bin
+        if ($LASTEXITCODE -ne 0) { throw "$project patch failed ($rid)" }
+        Move-Item "$binDir/$exe" $outputDir -Force
+    }
+
+    if (Test-Path "$binDir/LICENSE") {
+        Move-Item "$binDir/LICENSE" $outputDir -Force
     } elseif (Test-Path ".\LICENSE") {
         Copy-Item ".\LICENSE" $outputDir -Force
     }
@@ -91,15 +78,14 @@ foreach ($tfm in @('net10.0-windows')) {
     Remove-EmptyDirectories $outputDir
 
     # sanity: apphost must point at bin\<dll>, not bin\bin\...
-    foreach ($exe in 'AnimeStudio.GUI.exe', 'AnimeStudio.CLI.exe') {
-        $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path "$outputDir/$exe"))
+    foreach ($project in $targets[$rid]) {
+        $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path "$outputDir/$project$exeSuffix"))
         $text = [System.Text.Encoding]::UTF8.GetString($bytes)
-        if ($text -match 'bin\\bin\\') {
-            throw "$exe still embeds a stacked bin\\ path — patcher failed"
+        if ($text.Contains("bin${separator}bin${separator}")) {
+            throw "$project$exeSuffix still embeds a stacked bin path, patcher failed"
         }
-        $dllName = [System.IO.Path]::ChangeExtension($exe, '.dll')
-        if ($text -notmatch [regex]::Escape("bin\$dllName")) {
-            Write-Warning "$exe may not embed expected path bin\$dllName"
+        if (-not $text.Contains("bin${separator}$project.dll")) {
+            Write-Warning "$project$exeSuffix may not embed expected path bin${separator}$project.dll"
         }
     }
 

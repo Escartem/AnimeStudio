@@ -1,11 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-	<TargetFramework>net10.0-windows</TargetFramework>
+	<TargetFramework>net10.0</TargetFramework>
 	<ApplicationIcon>Resources\as.ico</ApplicationIcon>
 	<Copyright>Copyright © Escartem 2024-2026; Copyright © Razmoth 2022-2024; Copyright © Perfare 2018-2022</Copyright>
-	<RuntimeIdentifier>win-x64</RuntimeIdentifier>
-	<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -34,12 +32,6 @@
     </Compile>
   </ItemGroup>
 
-	<Target Name="RemoveSkiaSharpPdb" AfterTargets="ResolveAssemblyReferences;Build">
-		<ItemGroup>
-			<NativePdbFiles Include="$(OutDir)*.pdb" />
-			<NativePdbFiles Include="$(PublishDir)*.pdb" Condition="'$(PublishDir)' != ''" />
-		</ItemGroup>
-		<Delete Files="@(NativePdbFiles)" />
-	</Target>
+	<Import Project="..\AnimeStudio.Libraries\Natives.targets" />
 
 </Project>

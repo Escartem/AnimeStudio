@@ -40,4 +40,6 @@
 		</ContentWithTargetPath>
 	</ItemGroup>
 
+	<Import Project="..\AnimeStudio.Libraries\Natives.targets" />
+
 </Project>
