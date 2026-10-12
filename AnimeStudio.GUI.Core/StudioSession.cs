@@ -109,6 +109,19 @@ namespace AnimeStudio.GUI.Core
             Context.ApplyUnityCNKey(game.Type == GameType.UnityCNCustomKey ? Settings.LastUnityCNKey : null);
         }
 
+        // game objects are recreated when the UnityCN keys change
+        public void ReloadGames()
+        {
+            var current = Game;
+            GameManager.ReloadGames();
+            var game = GameManager.GetGames().FirstOrDefault(x => x.Type == current?.Type && x.DisplayName == current?.DisplayName)
+                ?? GameManager.GetGame(0);
+            Settings.SelectedGame = GameManager.GetGameIndex(game);
+            SaveSettings();
+            Context.Game = game;
+            Context.ApplyUnityCNKey(game.Type == GameType.UnityCNCustomKey ? Settings.LastUnityCNKey : null);
+        }
+
         public static Task<long> GetTotalSizeAsync(IEnumerable<string> paths) => Task.Run(() =>
         {
             long total = 0;

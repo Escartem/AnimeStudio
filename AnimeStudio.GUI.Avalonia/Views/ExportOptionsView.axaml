@@ -4,11 +4,14 @@
              x:Class="AnimeStudio.GUI.Avalonia.Views.ExportOptionsView"
              x:DataType="vm:ExportOptionsViewModel">
     <DockPanel>
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="8">
-            <Button Content="Reset" Command="{Binding ResetCommand}" ToolTip.Tip="Restore every setting to its default value" />
-            <Button Content="Revert" Command="{Binding RevertCommand}" />
-            <Button Content="Apply" Command="{Binding ApplyCommand}" Classes="accent" />
-        </StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Reset" Command="{Binding ResetCommand}" ToolTip.Tip="Restore the export options to their default values" />
+                <Button Content="Revert" Command="{Binding RevertCommand}" ToolTip.Tip="Discard the changes made since the last Apply" />
+                <Button Content="Apply" Command="{Binding ApplyCommand}" Classes="accent" />
+            </StackPanel>
+            <TextBlock Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
         <ScrollViewer>
             <WrapPanel Margin="8" Orientation="Horizontal">
                 <HeaderedContentControl Classes="group" Header="Export" Margin="0,0,12,12" Width="400">

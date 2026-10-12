@@ -4,6 +4,9 @@
              x:Class="AnimeStudio.GUI.Avalonia.Views.GameView"
              x:DataType="vm:GameViewModel">
     <DockPanel Margin="8">
+        <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" MinHeight="18">
+            <TextBlock Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </Border>
         <HeaderedContentControl Classes="group" DockPanel.Dock="Top" Header="Select Game" Margin="0,0,0,12">
             <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Width="520" HorizontalAlignment="Left">
                 <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="{Binding CurrentGame}" Opacity="0.7" Margin="0,0,0,8" />

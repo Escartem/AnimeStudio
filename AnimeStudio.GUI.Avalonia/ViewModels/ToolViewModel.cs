@@ -1,3 +1,6 @@
+using System;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Dock.Model.Mvvm.Controls;
 
 namespace AnimeStudio.GUI.Avalonia.ViewModels
@@ -16,9 +19,26 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public const string About = "About";
     }
 
-    public abstract class ToolViewModel : Tool
+    public abstract partial class ToolViewModel : Tool
     {
         public MainWindowViewModel Shell { get; set; }
+
+        [ObservableProperty] private string notice;
+
+        private DispatcherTimer noticeTimer;
+
+        protected void ShowNotice(string text)
+        {
+            Notice = text;
+            Shell?.Session.Status.SetStatus(text);
+            noticeTimer ??= new DispatcherTimer(TimeSpan.FromSeconds(4), DispatcherPriority.Background, (_, _) =>
+            {
+                noticeTimer.Stop();
+                Notice = null;
+            });
+            noticeTimer.Stop();
+            noticeTimer.Start();
+        }
 
         protected ToolViewModel(string id, string title)
         {
