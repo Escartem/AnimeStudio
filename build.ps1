@@ -53,8 +53,8 @@ foreach ($rid in $targets.Keys) {
 
     # Native libraries and data files can't go in the single file, they are moved to bin/ (NativeProbing).
     foreach ($project in $targets[$rid]) {
-        dotnet publish $project -c $configuration -r $rid --self-contained false -o $outputDir `
-            -p:PublishSingleFile=true -p:DebugType=embedded
+        dotnet publish $project -c $configuration -r $rid --self-contained true -o $outputDir `
+            -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=embedded
         if ($LASTEXITCODE -ne 0) { throw "$project publish failed ($rid)" }
     }
 
