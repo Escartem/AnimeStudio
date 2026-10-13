@@ -114,6 +114,37 @@ namespace AnimeStudio.GUI.Core
             UseBundleContainerName = UseBundleContainerName,
         };
 
+        // only what the Export Options panel edits
+        public void CopyExportOptionsFrom(StudioSettings source)
+        {
+            Types = new Dictionary<ClassIDType, (bool, bool)>(source.Types);
+            OpenAfterExport = source.OpenAfterExport;
+            AssetGroupOption = source.AssetGroupOption;
+            RestoreExtensionName = source.RestoreExtensionName;
+            ConvertTexture = source.ConvertTexture;
+            EnableHDR = source.EnableHDR;
+            ConvertType = source.ConvertType;
+            ConvertAudio = source.ConvertAudio;
+            Encrypted = source.Encrypted;
+            Key = source.Key;
+            EulerFilter = source.EulerFilter;
+            FilterPrecision = source.FilterPrecision;
+            ExportAllNodes = source.ExportAllNodes;
+            ExportSkins = source.ExportSkins;
+            ExportAnimations = source.ExportAnimations;
+            ExportBlendShape = source.ExportBlendShape;
+            CastToBone = source.CastToBone;
+            BoneSize = source.BoneSize;
+            ScaleFactor = source.ScaleFactor;
+            FbxVersion = source.FbxVersion;
+            FbxFormat = source.FbxFormat;
+            CollectAnimations = source.CollectAnimations;
+            ExportMaterials = source.ExportMaterials;
+            Uvs = new Dictionary<string, (bool, int)>(source.Uvs);
+            Texs = new Dictionary<string, int>(source.Texs);
+            MinimalAssetMap = source.MinimalAssetMap;
+        }
+
         public void ApplyToCore()
         {
             TypeFlags.SetTypes(Types);

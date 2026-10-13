@@ -8,7 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AnimeStudio.GUI.Avalonia.ViewModels
 {
-    // Edits a copy of the settings, nothing changes until Apply.
+    // edits a copy of the settings until Apply
     public partial class ExportOptionsViewModel : ToolViewModel
     {
         private readonly StudioSession session;
@@ -31,7 +31,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public ExportOptionsViewModel(StudioSession session) : base(ToolIds.ExportOptions, "Export Options")
         {
             this.session = session;
-            Revert();
+            Load();
         }
 
         partial void OnDraftChanged(StudioSettings value)
@@ -157,26 +157,32 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [RelayCommand]
         private void Apply()
         {
-            session.ReplaceSettings(Draft);
-            Shell.OnSettingsReplaced();
-            Revert();
+            Save(Draft);
+            ShowNotice("Export options saved");
         }
 
         [RelayCommand]
-        private void Revert() => Draft = SettingsStore.Clone(session.Settings);
+        private void Revert()
+        {
+            Load();
+            ShowNotice("Changes discarded");
+        }
 
-        // Same as the old Reset button: every setting goes back to its default, the layout and window are kept.
         [RelayCommand]
         private void Reset()
         {
-            var defaults = new StudioSettings
-            {
-                DockLayout = session.Settings.DockLayout,
-                Window = session.Settings.Window,
-            };
-            session.ReplaceSettings(defaults);
-            Shell.OnSettingsReplaced();
-            Revert();
+            Save(new StudioSettings());
+            ShowNotice("Export options reset to defaults");
+        }
+
+        private void Load() => Draft = SettingsStore.Clone(session.Settings);
+
+        private void Save(StudioSettings source)
+        {
+            session.Settings.CopyExportOptionsFrom(source);
+            session.SaveSettings();
+            session.ApplySettings();
+            Load();
         }
     }
 }

@@ -51,24 +51,6 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             }
         }
 
-        // Called after the export options were applied or reset.
-        public void OnSettingsReplaced()
-        {
-            Session.Initialize();
-            Session.Status.ShowErrorMessages = false;
-            InitializeOptions();
-            App.ApplyTheme(Settings.Theme);
-            AppLogger.ShowConsole(Settings.EnableConsole);
-            foreach (var name in new[] { nameof(DisplayAll), nameof(EnablePreview), nameof(DisplayInfo), nameof(EnableModelPreview), nameof(ModelsOnly),
-                nameof(ResolveDependencies), nameof(AllowDuplicates), nameof(UseBundleContainerName), nameof(SkipContainer), nameof(EnableConsole),
-                nameof(EnableFileLogging), nameof(ShowErrorMessages), nameof(ThemeSystem), nameof(ThemeDark), nameof(ThemeLight),
-                nameof(BuildCabMap), nameof(AssetMapMessagePack), nameof(AssetMapXml), nameof(AssetMapJson) })
-            {
-                OnPropertyChanged(name);
-            }
-            Preview.Refresh();
-        }
-
         private void Set(Action apply, Action changed = null)
         {
             apply();
