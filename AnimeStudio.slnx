@@ -25,7 +25,6 @@
     </Project>
   </Folder>
   <Folder Name="/Misc/">
-    <Project Path="AnimeStudio.Patcher/AnimeStudio.Patcher.csproj" />
     <Project Path="AnimeStudio.PInvoke/AnimeStudio.PInvoke.csproj" />
   </Folder>
   <Project Path="AnimeStudio.App/AnimeStudio.App.csproj" />
