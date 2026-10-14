@@ -1,24 +1,96 @@
-MIT License
+# AnimeStudio License (ASL) 1.0
 
-Copyright (c) 2016 Radu
-Copyright (c) 2016-2020 Perfare
-Copyright (c) 2022-2024 Razmoth
-Copyright (c) 2024-2026 Escartem
+Copyright (c) 2024-2026 Escartem and AnimeStudio contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This License applies only to the parts of this repository listed as covered in the
+NOTICE file ("the Software"). Everything else keeps its own license, see section 8.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+## 1. Definitions
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+"Licensor" means Escartem and the contributors whose contributions are covered by this License.
+
+"Derivative Work" means a modified version of the Software, or any work that includes
+substantial portions of it.
+
+"Distribute" means making the Software or a Derivative Work available to anyone else,
+in source or binary form.
+
+## 2. Permissions
+
+You may use, copy, modify and Distribute the Software and Derivative Works, in source or
+binary form, for any purpose that complies with this License. This includes personal,
+educational, research and internal business use, and Derivative Works whose source is not
+published.
+
+## 3. Attribution
+
+When you Distribute the Software or a Derivative Work, you must:
+
+1. credit the original project, AnimeStudio, and link to its official repository
+   (https://github.com/Escartem/AnimeStudio) in the README or equivalent documentation;
+2. keep a visible credit with the same link inside the software itself, such as an About
+   screen or the command line help;
+3. state clearly that the original project is free;
+4. include a copy of this License and of the NOTICE file.
+
+You must not suggest that the Licensor endorses or maintains your Derivative Work.
+Derivative Works must not use the name "AnimeStudio" or its logo as their own name or in a
+way that makes them look like the official project. Describing them as "based on
+AnimeStudio" is fine.
+
+## 4. No monetization of the Software
+
+You must not:
+
+1. sell the Software or a Derivative Work, or charge for access to it, a license, a key,
+   or an account needed to use it;
+2. include the Software or substantial portions of it in a product or service that is sold
+   or paid for;
+3. charge for features, add-ons or support of the Software or a Derivative Work;
+4. place advertisements, affiliate links, ad-based link shorteners or similar paid gates
+   inside the Software, or in front of its downloads.
+
+Hosting the Software on a website that shows advertisements unrelated to the Software is
+not prohibited by 4.4.
+
+## 5. Allowed support
+
+Notwithstanding section 4, you may accept voluntary donations or sponsorships for your
+work on a Derivative Work, and offer supporters early access to builds, provided that:
+
+1. the attribution of section 3 is shown wherever you ask for support;
+2. you state clearly that the original project is free, and what exactly the supporters
+   pay for.
+
+## 6. Output
+
+This License places no restriction on files you create, extract or convert with the
+Software. It grants no rights to those files either: game data and assets belong to their
+respective owners, and you are responsible for how you use them.
+
+## 7. Contributions
+
+Unless stated otherwise, contributions submitted to the official repository are licensed
+under the same terms as the part of the repository they modify.
+
+## 8. Other licenses
+
+Parts of this repository are licensed under other terms, as listed in the NOTICE file,
+including code under the MIT License from AssetStudio, Razmoth's AnimeStudio and earlier
+contributors, and third-party components under their own licenses. Nothing in this License
+limits or replaces the permissions given by those licenses for the material they cover,
+and their copyright notices must be kept as they require.
+
+## 9. Termination
+
+Your rights under this License end automatically if you violate it. They are restored if
+you fix the violation within 30 days of being notified of it by the Licensor, unless you
+have been notified of a violation before. Termination does not affect rights you have under
+other licenses for other parts of the repository.
+
+## 10. No warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.

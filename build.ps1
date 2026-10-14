@@ -58,9 +58,11 @@ foreach ($rid in $targets.Keys) {
         if ($LASTEXITCODE -ne 0) { throw "$project publish failed ($rid)" }
     }
 
-    $keep = @($targets[$rid] | ForEach-Object { "$_$exeSuffix" }) + 'LICENSE', 'bin'
+    $keep = @($targets[$rid] | ForEach-Object { "$_$exeSuffix" }) + 'LICENSE', 'NOTICE.md', 'bin'
     Get-ChildItem $outputDir -Force | Where-Object { $keep -notcontains $_.Name } | Move-Item -Destination $binDir -Force
-    if (-not (Test-Path "$outputDir/LICENSE")) { Copy-Item ".\LICENSE" $outputDir -Force }
+    foreach ($file in 'LICENSE', 'NOTICE.md') {
+        if (-not (Test-Path "$outputDir/$file")) { Copy-Item ".\$file" $outputDir -Force }
+    }
 
     Remove-EmptyDirectories $outputDir
 

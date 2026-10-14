@@ -23,6 +23,10 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<TargetPath>LICENSE</TargetPath>
 		</ContentWithTargetPath>
+		<ContentWithTargetPath Include="..\NOTICE.md">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<TargetPath>NOTICE.md</TargetPath>
+		</ContentWithTargetPath>
 	</ItemGroup>
 
   <ItemGroup>
