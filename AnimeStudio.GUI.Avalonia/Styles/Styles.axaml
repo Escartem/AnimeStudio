@@ -1,41 +1,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ae="using:AvaloniaEdit">
 
-    <!-- Compact, flat controls in the spirit of dnSpyEx / Visual Studio. -->
-
-    <Styles.Resources>
-        <!-- 13px box like the Win32/VS check boxes, used in dense lists. -->
-        <ControlTheme x:Key="SmallCheckBox" TargetType="CheckBox">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AppSubtleForegroundBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border Width="13" Height="13" Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" VerticalAlignment="Center">
-                        <Path x:Name="Check" Data="M 1.5,5.5 L 4,8 L 9.5,2.5" Stroke="{TemplateBinding Foreground}"
-                              StrokeThickness="1.6" Margin="0.5" IsVisible="False" />
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-            <Style Selector="^:checked /template/ Path#Check">
-                <Setter Property="IsVisible" Value="True" />
-            </Style>
-            <Style Selector="^:pointerover">
-                <Setter Property="BorderBrush" Value="{DynamicResource AppAccentBrush}" />
-            </Style>
-        </ControlTheme>
-
-        <!-- Flat toolbar button, borderless until hovered. -->
-        <ControlTheme x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Padding" Value="6,1" />
-            <Setter Property="MinHeight" Value="20" />
-        </ControlTheme>
-    </Styles.Resources>
+    <!-- On top of the control themes of Controls.axaml and DockOverrides.axaml. -->
 
     <Style Selector="Window">
         <Setter Property="FontSize" Value="12" />
@@ -50,14 +17,7 @@
         <Setter Property="Background" Value="{DynamicResource AppMenuBorderBrush}" />
     </Style>
 
-    <!-- Inputs -->
-    <Style Selector="Button, ToggleButton, RepeatButton, DropDownButton">
-        <Setter Property="MinHeight" Value="20" />
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
-    </Style>
-    <Style Selector="TextBox, AutoCompleteBox, NumericUpDown, ComboBox">
+    <Style Selector="TextBox, AutoCompleteBox">
         <Setter Property="MinHeight" Value="20" />
         <Setter Property="FontSize" Value="12" />
     </Style>
@@ -65,22 +25,12 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="4,1" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="CheckBox, RadioButton">
-        <Setter Property="MinHeight" Value="18" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource AppSelectionBrush}" />
     </Style>
 
-    <!-- Lists -->
-    <Style Selector="ListBoxItem">
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Padding" Value="4,0" />
-    </Style>
-    <Style Selector="TreeViewItem">
-        <Setter Property="MinHeight" Value="18" />
-    </Style>
-    <Style Selector="ScrollViewer">
-        <Setter Property="AllowAutoHide" Value="False" />
+    <Style Selector="ListBox, TreeView">
+        <Setter Property="Background" Value="{DynamicResource AppPanelBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
 
     <Style Selector="DataGrid">
@@ -90,39 +40,48 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="RowHeight" Value="20" />
     </Style>
+    <Style Selector="DataGrid /template/ DataGridRowsPresenter#PART_RowsPresenter">
+        <Setter Property="Grid.RowSpan" Value="1" />
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="DataGrid /template/ Rectangle#PART_ColumnHeadersAndRowsSeparator">
+        <Setter Property="Fill" Value="{DynamicResource AppGridSeparatorBrush}" />
+    </Style>
     <Style Selector="DataGridColumnHeader">
         <Setter Property="MinHeight" Value="20" />
         <Setter Property="Padding" Value="6,0" />
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="Background" Value="{DynamicResource AppHeaderBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource AppSubtleForegroundBrush}" />
-        <Setter Property="SeparatorBrush" Value="{DynamicResource AppBorderBrush}" />
+        <Setter Property="AreSeparatorsVisible" Value="True" />
+        <Setter Property="SeparatorBrush" Value="{DynamicResource AppGridSeparatorBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppGridSeparatorBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="DataGridColumnHeader:pressed">
+        <Setter Property="Foreground" Value="{DynamicResource AppGridHeaderPressedTextBrush}" />
+    </Style>
+    <Style Selector="DataGridColumnHeader /template/ Path#SortIcon">
+        <Setter Property="Width" Value="9" />
+        <Setter Property="Height" Value="5" />
     </Style>
     <Style Selector="DataGridCell">
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="Padding" Value="0" />
     </Style>
 
-    <!-- Dock tool tabs: plain text, accent fill on the selected tab like Visual Studio. -->
-    <Style Selector="ToolTabStripItem">
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="MinHeight" Value="20" />
-        <Setter Property="Foreground" Value="{DynamicResource DockTabForegroundBrush}" />
-    </Style>
-    <Style Selector="ToolTabStripItem:pointerover">
-        <Setter Property="Background" Value="{DynamicResource AppHoverBrush}" />
-    </Style>
-    <Style Selector="ToolTabStripItem:selected">
-        <Setter Property="Background" Value="{DynamicResource AppTabSelectedInactiveBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
+    <!-- Tabs, accent only on the focused group -->
     <Style Selector="ToolChromeControl:active ToolControl /template/ Border#PART_Border">
         <Setter Property="BorderBrush" Value="{DynamicResource AppTabLineBrush}" />
     </Style>
     <Style Selector="ToolChromeControl:active ToolTabStripItem:selected">
         <Setter Property="Background" Value="{DynamicResource AppTabSelectedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppTabSelectedTextBrush}" />
+    </Style>
+    <Style Selector="ToolChromeControl:active ToolTabStripItem:selected /template/ Button#PART_CloseButton">
+        <Setter Property="Foreground" Value="{DynamicResource AppTabSelectedGlyphBrush}" />
+    </Style>
+    <Style Selector="ToolChromeControl:active ToolTabStripItem:selected /template/ Button#PART_CloseButton:pointerover">
+        <Setter Property="Background" Value="{DynamicResource AppTabSelectedGlyphHoverBrush}" />
         <Setter Property="Foreground" Value="White" />
     </Style>
 
@@ -133,35 +92,35 @@
     </Style>
     <Style Selector="ProgressBar">
         <Setter Property="MinHeight" Value="4" />
-    </Style>
-    <Style Selector="ToolTip">
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProgressBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProgressTrackBrush}" />
     </Style>
 
-    <!-- Toolbar strip above a panel's content. -->
     <Style Selector="Border.toolbar">
         <Setter Property="Background" Value="{DynamicResource AppWorkbenchBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="2" />
     </Style>
-    <Style Selector="Border.toolbar TextBox">
-        <Setter Property="MinHeight" Value="20" />
-        <Setter Property="Background" Value="{DynamicResource AppEditorBrush}" />
+    <Style Selector="Border.toolbar Button">
+        <Setter Property="Theme" Value="{StaticResource ToolButton}" />
+    </Style>
+    <Style Selector="Border.toolbar ToggleButton">
+        <Setter Property="Theme" Value="{StaticResource ToolToggleButton}" />
     </Style>
 
-    <!-- Group box look for option sections. -->
     <Style Selector="HeaderedContentControl.group">
         <Setter Property="Template">
             <ControlTemplate>
-                <Border BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" Padding="8,4,8,8">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Header}" FontWeight="SemiBold" Margin="0,0,0,6"
-                                   Foreground="{DynamicResource AppSubtleForegroundBrush}" />
-                        <ContentPresenter Content="{TemplateBinding Content}" />
-                    </DockPanel>
-                </Border>
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.RowSpan="2" Margin="0,7,0,0"
+                            BorderBrush="{DynamicResource AppGroupBorderBrush}" BorderThickness="1" />
+                    <Border HorizontalAlignment="Left" Margin="6,0,0,0" Padding="3,0"
+                            Background="{DynamicResource AppPanelBrush}">
+                        <ContentPresenter Content="{TemplateBinding Header}" />
+                    </Border>
+                    <ContentPresenter Grid.Row="1" Margin="8,4,8,8" Content="{TemplateBinding Content}" />
+                </Grid>
             </ControlTemplate>
         </Setter>
     </Style>
@@ -183,6 +142,15 @@
         <Setter Property="Foreground" Value="White" />
         <Setter Property="Padding" Value="6,0" />
         <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Border.statusbar Button:pointerover">
+        <Setter Property="Background" Value="#33FFFFFF" />
+    </Style>
+
+    <Style Selector="ae|TextEditor">
+        <Setter Property="Background" Value="{DynamicResource AppEditorBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}" />
+        <Setter Property="LineNumbersForeground" Value="{DynamicResource AppLineNumberBrush}" />
     </Style>
 
     <Style Selector="TextBlock.info">

@@ -33,9 +33,11 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public GameViewModel Game { get; }
         public AboutViewModel About { get; }
 
+        private const string ReadyText = "Ready to go";
+
         [ObservableProperty] private IRootDock layout;
         [ObservableProperty] private string title = BaseTitle;
-        [ObservableProperty] private string statusText = "Ready to go";
+        [ObservableProperty] private string statusText = ReadyText;
         [ObservableProperty, NotifyPropertyChangedFor(nameof(IsBusy))] private int progress;
 
         public bool IsBusy => Progress > 0 && Progress < 100;
@@ -122,7 +124,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             if (status.Version != lastStatusVersion)
             {
                 lastStatusVersion = status.Version;
-                StatusText = status.Status;
+                StatusText = string.IsNullOrEmpty(status.Status) ? ReadyText : status.Status;
                 Progress = status.ProgressValue;
             }
             var errors = Log.Drain(status);

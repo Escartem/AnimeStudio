@@ -72,4 +72,80 @@
             <Setter Property="BorderThickness" Value="0,2,0,0" />
         </Style>
     </ControlTheme>
+
+    <!-- Tabs like dnSpy's file tabs. -->
+    <ControlTheme x:Key="AppTabCloseButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="Transparent" />
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}">
+                    <Path Width="8" Height="7" Stretch="Uniform" Fill="{TemplateBinding Foreground}"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Data="F1M0,0L2,0 5,3 8,0 10,0 6,4 10,8 8,8 5,5 2,8 0,8 4,4 0,0z" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type ToolTabStripItem}" TargetType="ToolTabStripItem" x:DataType="core:IDockable">
+        <Setter Property="(AutomationProperties.AutomationId)" Value="{Binding Id}" />
+        <Setter Property="(AutomationProperties.Name)" Value="{Binding Title}" />
+        <Setter Property="(DockProperties.IsDragEnabled)" Value="{Binding CanDrag}" />
+        <Setter Property="(DockProperties.IsDropEnabled)" Value="{Binding CanDrop}" />
+        <Setter Property="(DockProperties.DockGroup)" Value="{Binding DockGroup}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="Background" Value="{DynamicResource AppTabStripBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppTabTextBrush}" />
+        <Setter Property="TabContextMenu" Value="{DynamicResource ToolTabStripItemContextMenu}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        Padding="0,1,0,2"
+                        ContextMenu="{TemplateBinding TabContextMenu}"
+                        DockProperties.IsDragArea="True"
+                        DockProperties.IsDropArea="True"
+                        DockProperties.IsDockTarget="True"
+                        DockProperties.ShowDockIndicatorOnly="True"
+                        DockProperties.IndicatorDockOperation="Fill">
+                    <DockableControl TrackingMode="Tab">
+                        <DockPanel Background="Transparent">
+                            <Button Name="PART_CloseButton" DockPanel.Dock="Right" Margin="0,0,3,0"
+                                    Theme="{StaticResource AppTabCloseButton}"
+                                    Command="{Binding Owner.Factory.CloseDockable}"
+                                    CommandParameter="{Binding}"
+                                    IsVisible="{Binding CanClose}"
+                                    ToolTip.Tip="Close" />
+                            <ContentPresenter Name="PART_HeaderPresenter" Margin="7,0,3,0" VerticalAlignment="Center"
+                                              ContentTemplate="{Binding $parent[ToolTabStrip].HeaderTemplate}"
+                                              Content="{Binding}" />
+                        </DockPanel>
+                    </DockableControl>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{DynamicResource AppTabHotBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTabHotTextBrush}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Button#PART_CloseButton">
+            <Setter Property="Foreground" Value="{DynamicResource AppTabHotGlyphBrush}" />
+        </Style>
+        <Style Selector="^:selected">
+            <Setter Property="Background" Value="{DynamicResource AppTabSelectedInactiveBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTabSelectedInactiveTextBrush}" />
+        </Style>
+        <Style Selector="^:selected /template/ Button#PART_CloseButton">
+            <Setter Property="Foreground" Value="{DynamicResource AppTabSelectedInactiveGlyphBrush}" />
+        </Style>
+        <Style Selector="^ /template/ Button#PART_CloseButton:pointerover">
+            <Setter Property="Background" Value="{DynamicResource AppTabSelectedInactiveGlyphHoverBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTabSelectedInactiveTextBrush}" />
+        </Style>
+    </ControlTheme>
 </ResourceDictionary>

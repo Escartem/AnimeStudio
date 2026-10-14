@@ -23,7 +23,7 @@
                   CanUserReorderColumns="True"
                   CanUserResizeColumns="True"
                  
-                  RowHeight="22">
+                  RowHeight="20">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Name" Tag="Name" Width="240" Binding="{Binding Name}" x:DataType="app:AssetRow" />
                 <DataGridTextColumn Header="Container" Tag="Container" Width="200" Binding="{Binding Container}" x:DataType="app:AssetRow" />
