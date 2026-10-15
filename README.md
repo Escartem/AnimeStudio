@@ -40,20 +40,22 @@ The [official wiki](https://github.com/Escartem/AnimeStudio/wiki) goes into deta
 
 # Building
 
-You need Visual Studio 2022 with the C++ desktop workload and the .NET 9 and 10 SDKs.
+You need the .NET 10 SDK. Rebuilding the native libraries also needs Visual Studio 2022 with the C++ desktop workload on Windows, and CMake, Ninja and [Zig](https://ziglang.org/) for the Linux ones.
 
-`build.ps1` builds the GUI and the CLI for both frameworks and packages them into `dist`. That's the same script the CI runs, so if it works there it works locally. For day to day work `dotnet build AnimeStudio.GUI` is enough, the packaging step is only needed for a release.
+`build.ps1` builds the CLI and both GUIs for `win-x64` and `linux-x64` and packages them into `dist/<rid>`, each app as a single executable with the .NET runtime included. That's the same script the CI runs, so if it works there it works locally. For day to day work `dotnet build AnimeStudio.GUI.Avalonia` is enough, the packaging step is only needed for a release.
 
-The native libraries are not built by that script, they sit prebuilt in `AnimeStudio.Libraries` and only need rebuilding when you touch their sources. Each one is its own project in the solution and outputs straight into that folder :
+The native libraries are not built by that script, they sit prebuilt in `AnimeStudio.Libraries/<rid>` and only need rebuilding when you touch their sources :
 
 | Project | Output | What it does |
 | --- | --- | --- |
-| `AnimeStudio.Ooz` | `AnimeStudio.Ooz.dll` | Kraken / Mermaid / Leviathan decompression |
-| `AnimeStudio.FBXNative` | `AnimeStudio.FBXNative.dll` | FBX export, needs the Autodesk FBX SDK at exactly version 2020.3.7 installed |
-| `AnimeStudio.HLSLDecompiler` | `AnimeStudio.HLSLDecompiler.dll` | Shader decompilation |
-| `AnimeStudio.ACL.DB` / `.ZZZ` / `.SR` | `AnimeStudio.ACL.*.dll` | Animation decompression, one per ACL version |
+| `AnimeStudio.Ooz` | `AnimeStudio.Ooz` | Kraken / Mermaid / Leviathan decompression |
+| `AnimeStudio.ACL.DB` / `.MHY` / `.SR` / `.ZZZ` / `.ZZZV2` | `AnimeStudio.ACL.*` | Animation decompression, one per ACL version |
+| `AnimeStudio.Audio` | `AnimeStudio.Audio` | Audio decoding (vgmstream) and playback (miniaudio) |
+| `AnimeStudio.FBXNative` | `AnimeStudio.FBXNative` | FBX export, needs the Autodesk FBX SDK 2020.3.7 |
+| `AnimeStudio.HLSLDecompiler` | `AnimeStudio.HLSLDecompiler` | Shader decompilation, Windows only |
 
-They are all x64 only and excluded from the solution build, build them by hand when needed.
+- **Windows** : each library is its own project in the solution and outputs straight into `AnimeStudio.Libraries/win-x64`. They are excluded from the solution build, build them by hand when needed. `AnimeStudio.Audio` is built with its `build.ps1`.
+- **Linux** : from `AnimeStudio.Libraries`, `cmake --workflow --preset linux-x64` builds everything except FBX and HLSL into `AnimeStudio.Libraries/linux-x64`, with Zig as the compiler on any host. FBX is included when `AS_FBX_SDK` points at the Linux FBX SDK.
 
 Contributions are welcome, whether it's a new game, a fix for an existing one or anything else. Open a PR and it'll get looked at.
 

@@ -44,13 +44,13 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
     <TargetName>AnimeStudio.HLSLDecompiler</TargetName>
-    <OutDir>$(SolutionDir)\AnimeStudio.Libraries\</OutDir>
+    <OutDir>$(SolutionDir)\AnimeStudio.Libraries\win-x64\</OutDir>
     <IntDir>$(ProjectDir)build\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
     <TargetName>AnimeStudio.HLSLDecompiler</TargetName>
-    <OutDir>$(SolutionDir)\AnimeStudio.Libraries\</OutDir>
+    <OutDir>$(SolutionDir)\AnimeStudio.Libraries\win-x64\</OutDir>
     <IntDir>$(ProjectDir)build\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -68,7 +68,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <!-- Keep the .pdb with the intermediates so only the .dll lands in AnimeStudio.Libraries. -->
+      <!-- Keep the .pdb with the intermediates so only the .dll lands in AnimeStudio.Libraries\win-x64. -->
       <ProgramDatabaseFile>$(IntDir)$(TargetName).pdb</ProgramDatabaseFile>
       <AdditionalDependencies>d3dcompiler.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <!-- Nothing links against this DLL, so skip the import library and exports file. -->
