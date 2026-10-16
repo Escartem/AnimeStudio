@@ -11,6 +11,7 @@ text or a link to it. Keep it with every copy or derivative of AnimeStudio.
 | [GPL 3.0](#gnu-general-public-license-30) | The Ooz decompressor |
 | [BSD 2-Clause](#bsd-2-clause-license) | CSspv |
 | [BSD 3-Clause](#bsd-3-clause-license) | libogg, libvorbis |
+| [CC BY 4.0](#creative-commons-attribution-40) | Codicons, the menu icons |
 | [Other terms](#other-terms) | vgmstream, miniaudio, Bouncy Castle, the Ooz compressor, the FBX SDK |
 
 None of these licenses gives any rights to game data or assets opened, extracted or converted
@@ -164,6 +165,15 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Creative Commons Attribution 4.0
+
+| Work | Copyright |
+|---|---|
+| Codicons (`AnimeStudio.GUI.Avalonia/Styles/Icons.axaml`) | Copyright (c) Microsoft Corporation, https://github.com/microsoft/vscode-codicons |
+
+The icons are converted from their SVG files to XAML path data, and the ones drawn on a 24px grid
+are scaled to 16px. The license text is at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 ## Other terms
 

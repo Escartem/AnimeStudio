@@ -39,39 +39,39 @@
     <DockPanel>
         <Menu x:Name="MainMenu" DockPanel.Dock="Top">
             <MenuItem Header="_File">
-                <MenuItem Header="Load file" Command="{Binding LoadFileCommand}" />
-                <MenuItem Header="Load folder" Command="{Binding LoadFolderCommand}" />
+                <MenuItem Icon="{StaticResource CodiconFile}" Header="Load file" Command="{Binding LoadFileCommand}" />
+                <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load folder" Command="{Binding LoadFolderCommand}" />
                 <Separator />
-                <MenuItem Header="Extract file" Command="{Binding ExtractFileCommand}" />
-                <MenuItem Header="Extract folder" Command="{Binding ExtractFolderCommand}" />
+                <MenuItem Icon="{StaticResource CodiconFileZip}" Header="Extract file" Command="{Binding ExtractFileCommand}" />
+                <MenuItem Icon="{StaticResource CodiconArchive}" Header="Extract folder" Command="{Binding ExtractFolderCommand}" />
                 <Separator />
-                <MenuItem Header="Reset" Command="{Binding ResetCommand}" />
-                <MenuItem Header="Abort" Command="{Binding AbortCommand}" />
+                <MenuItem Icon="{StaticResource CodiconDiscard}" Header="Reset" Command="{Binding ResetCommand}" />
+                <MenuItem Icon="{StaticResource CodiconStop}" Header="Abort" Command="{Binding AbortCommand}" />
                 <Separator />
-                <MenuItem Header="Exit" Click="OnExit" />
+                <MenuItem Icon="{StaticResource CodiconSignOut}" Header="Exit" Click="OnExit" />
             </MenuItem>
 
             <MenuItem Header="_Options">
-                <MenuItem Header="Game">
-                    <MenuItem Header="Select Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
-                    <MenuItem Header="Specify Unity version" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
-                    <MenuItem Header="Edit UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
+                <MenuItem Icon="{StaticResource CodiconGame}" Header="Game">
+                    <MenuItem Icon="{StaticResource CodiconGame}" Header="Select Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
+                    <MenuItem Icon="{StaticResource CodiconVersions}" Header="Specify Unity version" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
+                    <MenuItem Icon="{StaticResource CodiconKey}" Header="Edit UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
                 </MenuItem>
-                <MenuItem Header="Asset loading">
+                <MenuItem Icon="{StaticResource CodiconPackage}" Header="Asset loading">
                     <MenuItem Header="Resolve dependencies" ToggleType="CheckBox" IsChecked="{Binding ResolveDependencies, Mode=TwoWay}" />
                     <MenuItem Header="Allow duplicates" ToggleType="CheckBox" IsChecked="{Binding AllowDuplicates, Mode=TwoWay}" />
                     <MenuItem Header="Use bundle container name" ToggleType="CheckBox" IsChecked="{Binding UseBundleContainerName, Mode=TwoWay}" />
                     <MenuItem Header="Skip container recovery" ToggleType="CheckBox" IsChecked="{Binding SkipContainer, Mode=TwoWay}" />
                 </MenuItem>
-                <MenuItem Header="General">
-                    <MenuItem Header="Export options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
-                    <MenuItem Header="App Theme">
+                <MenuItem Icon="{StaticResource CodiconSettingsGear}" Header="General">
+                    <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
+                    <MenuItem Icon="{StaticResource CodiconColorMode}" Header="App Theme">
                         <MenuItem Header="System" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeSystem, Mode=TwoWay}" />
                         <MenuItem Header="Dark" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeDark, Mode=TwoWay}" />
                         <MenuItem Header="Light" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeLight, Mode=TwoWay}" />
                     </MenuItem>
                 </MenuItem>
-                <MenuItem Header="Misc.">
+                <MenuItem Icon="{StaticResource CodiconEllipsis}" Header="Misc.">
                     <MenuItem Header="Advanced" IsEnabled="False" />
                     <MenuItem Header="Show hidden assets" ToggleType="CheckBox" IsChecked="{Binding DisplayAll, Mode=TwoWay}" />
                     <MenuItem Header="Preview enabled" ToggleType="CheckBox" IsChecked="{Binding EnablePreview, Mode=TwoWay}" />
@@ -79,57 +79,57 @@
                     <MenuItem Header="Filter models only" ToggleType="CheckBox" IsChecked="{Binding ModelsOnly, Mode=TwoWay}" />
                     <MenuItem Header="Display asset information" ToggleType="CheckBox" IsChecked="{Binding DisplayInfo, Mode=TwoWay}" />
                 </MenuItem>
-                <MenuItem Header="Debug">
+                <MenuItem Icon="{StaticResource CodiconBug}" Header="Debug">
                     <MenuItem Header="Show the Log on errors" ToggleType="CheckBox" IsChecked="{Binding ShowErrorMessages, Mode=TwoWay}" />
-                    <MenuItem Header="Export class structures" Command="{Binding ExportClassStructuresCommand}" />
+                    <MenuItem Icon="{StaticResource CodiconSymbolClass}" Header="Export class structures" Command="{Binding ExportClassStructuresCommand}" />
                     <MenuItem Header="Enable Console" ToggleType="CheckBox" IsChecked="{Binding EnableConsole, Mode=TwoWay}" />
-                    <MenuItem Header="Clear Console" Command="{Binding ClearConsoleCommand}" />
+                    <MenuItem Icon="{StaticResource CodiconClearAll}" Header="Clear Console" Command="{Binding ClearConsoleCommand}" />
                     <MenuItem Header="Enable file logging" ToggleType="CheckBox" IsChecked="{Binding EnableFileLogging, Mode=TwoWay}" />
-                    <MenuItem Header="Logged events" ItemsSource="{Binding LoggerEvents}" ItemContainerTheme="{StaticResource LoggerEventItem}" />
+                    <MenuItem Icon="{StaticResource CodiconOutput}" Header="Logged events" ItemsSource="{Binding LoggerEvents}" ItemContainerTheme="{StaticResource LoggerEventItem}" />
                 </MenuItem>
             </MenuItem>
 
             <MenuItem Header="_Export">
-                <MenuItem Header="General">
-                    <MenuItem Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|Convert" />
-                    <MenuItem Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|Convert" />
-                    <MenuItem Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|Convert" />
+                <MenuItem Icon="{StaticResource CodiconExport}" Header="General">
+                    <MenuItem Icon="{StaticResource CodiconFiles}" Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|Convert" />
+                    <MenuItem Icon="{StaticResource CodiconListSelection}" Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|Convert" />
+                    <MenuItem Icon="{StaticResource CodiconFilter}" Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|Convert" />
                 </MenuItem>
-                <MenuItem Header="Format specific">
-                    <MenuItem Header="Raw">
-                        <MenuItem Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|Raw" />
-                        <MenuItem Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|Raw" />
-                        <MenuItem Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|Raw" />
+                <MenuItem Icon="{StaticResource CodiconFileCode}" Header="Format specific">
+                    <MenuItem Icon="{StaticResource CodiconFileBinary}" Header="Raw">
+                        <MenuItem Icon="{StaticResource CodiconFiles}" Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|Raw" />
+                        <MenuItem Icon="{StaticResource CodiconListSelection}" Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|Raw" />
+                        <MenuItem Icon="{StaticResource CodiconFilter}" Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|Raw" />
                     </MenuItem>
-                    <MenuItem Header="Dump">
-                        <MenuItem Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|Dump" />
-                        <MenuItem Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|Dump" />
-                        <MenuItem Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|Dump" />
+                    <MenuItem Icon="{StaticResource CodiconOutput}" Header="Dump">
+                        <MenuItem Icon="{StaticResource CodiconFiles}" Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|Dump" />
+                        <MenuItem Icon="{StaticResource CodiconListSelection}" Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|Dump" />
+                        <MenuItem Icon="{StaticResource CodiconFilter}" Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|Dump" />
                     </MenuItem>
-                    <MenuItem Header="JSON">
-                        <MenuItem Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|JSON" />
-                        <MenuItem Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|JSON" />
-                        <MenuItem Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|JSON" />
+                    <MenuItem Icon="{StaticResource CodiconJson}" Header="JSON">
+                        <MenuItem Icon="{StaticResource CodiconFiles}" Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|JSON" />
+                        <MenuItem Icon="{StaticResource CodiconListSelection}" Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|JSON" />
+                        <MenuItem Icon="{StaticResource CodiconFilter}" Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|JSON" />
                     </MenuItem>
                 </MenuItem>
-                <MenuItem Header="Assets structure">
-                    <MenuItem Header="Asset list to XML">
-                        <MenuItem Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|List" />
-                        <MenuItem Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|List" />
-                        <MenuItem Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|List" />
+                <MenuItem Icon="{StaticResource CodiconListTree}" Header="Assets structure">
+                    <MenuItem Icon="{StaticResource CodiconCode}" Header="Asset list to XML">
+                        <MenuItem Icon="{StaticResource CodiconFiles}" Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|List" />
+                        <MenuItem Icon="{StaticResource CodiconListSelection}" Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|List" />
+                        <MenuItem Icon="{StaticResource CodiconFilter}" Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|List" />
                     </MenuItem>
-                    <MenuItem Header="Scene hierarchy" Command="{Binding ExportSceneHierarchyCommand}" />
+                    <MenuItem Icon="{StaticResource CodiconTypeHierarchy}" Header="Scene hierarchy" Command="{Binding ExportSceneHierarchyCommand}" />
                 </MenuItem>
-                <MenuItem Header="Models">
+                <MenuItem Icon="{StaticResource CodiconLayers}" Header="Models">
                     <MenuItem Header="Include AnimationClips" ToggleType="CheckBox" IsChecked="{Binding ModelsIncludeAnimationClips, Mode=TwoWay}" StaysOpenOnClick="True" />
                     <Separator />
                     <MenuItem Header="Models - Objects" IsEnabled="False" />
                     <MenuItem Header="Merge (only selected)" ToggleType="CheckBox" IsChecked="{Binding ModelsMerge, Mode=TwoWay}" StaysOpenOnClick="True" />
-                    <MenuItem Header="Export all" Command="{Binding ExportAllObjectsCommand}" />
-                    <MenuItem Header="Export selected" Command="{Binding ExportSelectedObjectsCommand}" />
+                    <MenuItem Icon="{StaticResource CodiconFiles}" Header="Export all" Command="{Binding ExportAllObjectsCommand}" />
+                    <MenuItem Icon="{StaticResource CodiconListSelection}" Header="Export selected" Command="{Binding ExportSelectedObjectsCommand}" />
                     <Separator />
                     <MenuItem Header="Models - Nodes" IsEnabled="False" />
-                    <MenuItem Header="Export selected" Command="{Binding ExportSelectedNodesCommand}" />
+                    <MenuItem Icon="{StaticResource CodiconTypeHierarchy}" Header="Export selected" Command="{Binding ExportSelectedNodesCommand}" />
                 </MenuItem>
             </MenuItem>
 
@@ -137,8 +137,8 @@
 
             <MenuItem Header="_Maps" IsEnabled="{Binding !IsMapsBusy}">
                 <MenuItem Header="Build maps" IsEnabled="False" />
-                <MenuItem Header="Build..." Command="{Binding BuildMapsCommand}" />
-                <MenuItem Header="Outputs">
+                <MenuItem Icon="{StaticResource CodiconTools}" Header="Build..." Command="{Binding BuildMapsCommand}" />
+                <MenuItem Icon="{StaticResource CodiconOutput}" Header="Outputs">
                     <MenuItem Header="CAB Map" ToggleType="CheckBox" IsChecked="{Binding BuildCabMap, Mode=TwoWay}" StaysOpenOnClick="True" />
                     <Separator />
                     <MenuItem Header="Asset Map (MessagePack)" ToggleType="CheckBox" IsChecked="{Binding AssetMapMessagePack, Mode=TwoWay}" StaysOpenOnClick="True" />
@@ -147,31 +147,31 @@
                 </MenuItem>
                 <Separator />
                 <MenuItem Header="CAB Map" IsEnabled="False" />
-                <MenuItem x:Name="CabMapMenu" Header="Selected map" ItemsSource="{Binding CabMaps}" ItemContainerTheme="{StaticResource CabMapItem}" />
-                <MenuItem Header="Load from file..." Command="{Binding LoadCabMapFileCommand}" />
-                <MenuItem Header="Delete selected" Command="{Binding DeleteCabMapCommand}" />
-                <MenuItem Header="Open maps folder" Command="{Binding OpenMapsFolderCommand}" />
+                <MenuItem x:Name="CabMapMenu" Icon="{StaticResource CodiconMap}" Header="Selected map" ItemsSource="{Binding CabMaps}" ItemContainerTheme="{StaticResource CabMapItem}" />
+                <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load from file..." Command="{Binding LoadCabMapFileCommand}" />
+                <MenuItem Icon="{StaticResource CodiconTrash}" Header="Delete selected" Command="{Binding DeleteCabMapCommand}" />
+                <MenuItem Icon="{StaticResource CodiconFolder}" Header="Open maps folder" Command="{Binding OpenMapsFolderCommand}" />
                 <Separator />
                 <MenuItem Header="Asset Map" IsEnabled="False" />
-                <MenuItem Header="Open Asset Browser" Command="{Binding ShowToolCommand}" CommandParameter="AssetBrowser" />
+                <MenuItem Icon="{StaticResource CodiconSearch}" Header="Open Asset Browser" Command="{Binding ShowToolCommand}" CommandParameter="AssetBrowser" />
                 <Separator />
                 <MenuItem Header="Asset Index" IsEnabled="False" />
-                <MenuItem x:Name="AiMenu" Header="Load from GitHub" ItemsSource="{Binding AiVersions}" ItemContainerTheme="{StaticResource AiVersionItem}" />
-                <MenuItem Header="Load from file" Command="{Binding LoadAiFileCommand}" />
+                <MenuItem x:Name="AiMenu" Icon="{StaticResource CodiconGithub}" Header="Load from GitHub" ItemsSource="{Binding AiVersions}" ItemContainerTheme="{StaticResource AiVersionItem}" />
+                <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load from file" Command="{Binding LoadAiFileCommand}" />
             </MenuItem>
 
             <MenuItem Header="_View">
-                <MenuItem Header="Scene Hierarchy" Command="{Binding ShowToolCommand}" CommandParameter="SceneHierarchy" />
-                <MenuItem Header="Asset List" Command="{Binding ShowToolCommand}" CommandParameter="AssetList" />
-                <MenuItem Header="Asset Classes" Command="{Binding ShowToolCommand}" CommandParameter="AssetClasses" />
-                <MenuItem Header="Preview" Command="{Binding ShowToolCommand}" CommandParameter="Preview" />
-                <MenuItem Header="Dump" Command="{Binding ShowToolCommand}" CommandParameter="Dump" />
-                <MenuItem Header="Log" Command="{Binding ShowToolCommand}" CommandParameter="Log" />
-                <MenuItem Header="Asset Browser" Command="{Binding ShowToolCommand}" CommandParameter="AssetBrowser" />
-                <MenuItem Header="Export Options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
-                <MenuItem Header="Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
+                <MenuItem Icon="{StaticResource CodiconTypeHierarchy}" Header="Scene Hierarchy" Command="{Binding ShowToolCommand}" CommandParameter="SceneHierarchy" />
+                <MenuItem Icon="{StaticResource CodiconListFlat}" Header="Asset List" Command="{Binding ShowToolCommand}" CommandParameter="AssetList" />
+                <MenuItem Icon="{StaticResource CodiconSymbolClass}" Header="Asset Classes" Command="{Binding ShowToolCommand}" CommandParameter="AssetClasses" />
+                <MenuItem Icon="{StaticResource CodiconPreview}" Header="Preview" Command="{Binding ShowToolCommand}" CommandParameter="Preview" />
+                <MenuItem Icon="{StaticResource CodiconFileCode}" Header="Dump" Command="{Binding ShowToolCommand}" CommandParameter="Dump" />
+                <MenuItem Icon="{StaticResource CodiconOutput}" Header="Log" Command="{Binding ShowToolCommand}" CommandParameter="Log" />
+                <MenuItem Icon="{StaticResource CodiconSearch}" Header="Asset Browser" Command="{Binding ShowToolCommand}" CommandParameter="AssetBrowser" />
+                <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export Options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
+                <MenuItem Icon="{StaticResource CodiconGame}" Header="Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
                 <Separator />
-                <MenuItem Header="Reset layout" Command="{Binding ResetLayoutCommand}" />
+                <MenuItem Icon="{StaticResource CodiconLayout}" Header="Reset layout" Command="{Binding ResetLayoutCommand}" />
             </MenuItem>
 
             <MenuItem Header="_About" Command="{Binding ShowToolCommand}" CommandParameter="About" />

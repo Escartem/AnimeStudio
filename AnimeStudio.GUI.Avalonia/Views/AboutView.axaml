@@ -16,7 +16,7 @@
                             </TextBlock>
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock Text="Updated AssetStudio supporting GI, HSR, ZZZ (and more) with improvements and new features !" TextWrapping="Wrap" />
+                    <TextBlock Text="Asset extraction tool for unity games, supports many encrypted titles including all Hoyoverse ones" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <HyperlinkButton Content="Project page" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem/AnimeStudio" />
                         <HyperlinkButton Content="Report a bug" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem/AnimeStudio/issues/new?template=bug_report.md" />

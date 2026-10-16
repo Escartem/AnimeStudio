@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="using:AnimeStudio.GUI.Avalonia.Controls">
 
     <!-- Menus like dnSpy (wpf.styles.templates.xaml). -->
 
@@ -25,7 +26,13 @@
                                 <ColumnDefinition Width="14" />
                             </Grid.ColumnDefinitions>
                             <ContentPresenter Name="PART_IconPresenter" Content="{TemplateBinding Icon}"
-                                              Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False" />
+                                              Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False">
+                                <ContentPresenter.DataTemplates>
+                                    <DataTemplate DataType="Geometry">
+                                        <c:Codicon Data="{Binding}" />
+                                    </DataTemplate>
+                                </ContentPresenter.DataTemplates>
+                            </ContentPresenter>
                             <Border Name="PART_Check" Width="16" Height="16" Margin="3,1" IsVisible="False"
                                     Background="{DynamicResource AppMenuCheckBackgroundBrush}">
                                 <Path Name="PART_CheckPath" Data="M 3.5,8 L 6.5,11 L 12.5,4.5" StrokeThickness="1.5"
