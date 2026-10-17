@@ -60,6 +60,11 @@
             <SolidColorBrush x:Key="AppMenuHoverBrush" Color="#333334" />
             <SolidColorBrush x:Key="AppMenuTopHoverBrush" Color="#3E3E40" />
             <SolidColorBrush x:Key="AppMenuCheckBackgroundBrush" Color="#333337" />
+            <SolidColorBrush x:Key="AppCaptionTextBrush" Color="#999999" />
+            <SolidColorBrush x:Key="AppCaptionGlyphBrush" Color="#F1F1F1" />
+            <SolidColorBrush x:Key="AppCaptionGlyphHoverBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AppCaptionHoverBrush" Color="#72555555" />
+            <SolidColorBrush x:Key="AppCaptionPressedBrush" Color="#007ACC" />
             <SolidColorBrush x:Key="AppTabStripBrush" Color="#2D2D30" />
             <SolidColorBrush x:Key="AppTabTextBrush" Color="#F1F1F1" />
             <SolidColorBrush x:Key="AppTabHotBrush" Color="#1C97EA" />
@@ -248,6 +253,11 @@
             <SolidColorBrush x:Key="AppMenuHoverBrush" Color="#C9DEF5" />
             <SolidColorBrush x:Key="AppMenuTopHoverBrush" Color="#C9DEF5" />
             <SolidColorBrush x:Key="AppMenuCheckBackgroundBrush" Color="#E6E6E6" />
+            <SolidColorBrush x:Key="AppCaptionTextBrush" Color="#717171" />
+            <SolidColorBrush x:Key="AppCaptionGlyphBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="AppCaptionGlyphHoverBrush" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="AppCaptionHoverBrush" Color="#22000000" />
+            <SolidColorBrush x:Key="AppCaptionPressedBrush" Color="#007ACC" />
             <SolidColorBrush x:Key="AppTabStripBrush" Color="#EEEEF2" />
             <SolidColorBrush x:Key="AppTabTextBrush" Color="#1E1E1E" />
             <SolidColorBrush x:Key="AppTabHotBrush" Color="#1C97EA" />

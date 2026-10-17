@@ -7,6 +7,8 @@
         Title="{Binding Title}"
         Icon="/Assets/as.ico"
         Width="1280" Height="800"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="26"
         DragDrop.AllowDrop="True">
 
     <Window.Resources>
@@ -36,7 +38,7 @@
         </ControlTheme>
     </Window.Resources>
 
-    <DockPanel>
+    <DockPanel Margin="{Binding $parent[Window].WindowDecorationMargin}">
         <Menu x:Name="MainMenu" DockPanel.Dock="Top">
             <MenuItem Header="_File">
                 <MenuItem Icon="{StaticResource CodiconFile}" Header="Load file" Command="{Binding LoadFileCommand}" />

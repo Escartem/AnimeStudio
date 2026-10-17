@@ -14,6 +14,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://AnimeStudio.GUI.Avalonia/Styles/Palette.axaml" />
                 <ResourceInclude Source="avares://AnimeStudio.GUI.Avalonia/Styles/Icons.axaml" />
+                <ResourceInclude Source="avares://AnimeStudio.GUI.Avalonia/Styles/Window.axaml" />
                 <ResourceInclude Source="avares://AnimeStudio.GUI.Avalonia/Styles/DockOverrides.axaml" />
                 <ResourceInclude Source="avares://AnimeStudio.GUI.Avalonia/Styles/Menus.axaml" />
                 <ResourceInclude Source="avares://AnimeStudio.GUI.Avalonia/Styles/Controls.axaml" />
