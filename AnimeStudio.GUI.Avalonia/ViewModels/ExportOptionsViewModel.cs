@@ -159,6 +159,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         {
             Save(Draft);
             ShowNotice("Export options saved");
+            Close();
         }
 
         [RelayCommand]

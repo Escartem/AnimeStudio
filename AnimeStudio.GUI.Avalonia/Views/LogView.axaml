@@ -27,6 +27,8 @@
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="4,0" />
                     <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Height" Value="17" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
                 </Style>
                 <Style Selector="TextBlock.line">
                     <Setter Property="Foreground" Value="{DynamicResource AppLogInfoBrush}" />

@@ -20,14 +20,23 @@ namespace AnimeStudio.GUI.Avalonia.Docking
             HideToolsOnClose = true;
         }
 
-        // Same arrangement as the WinForms window: hierarchy/list/classes on the left, preview/dump on the right.
         public static DockLayoutState DefaultLayout() => new()
         {
             IsSplit = true,
+            Vertical = true,
             Children =
             {
-                new DockLayoutState { Proportion = 0.4, Tools = { ToolIds.SceneHierarchy, ToolIds.AssetList, ToolIds.AssetClasses }, ActiveTool = ToolIds.AssetList },
-                new DockLayoutState { Proportion = 0.6, Tools = { ToolIds.Preview, ToolIds.Dump }, ActiveTool = ToolIds.Preview },
+                new DockLayoutState
+                {
+                    IsSplit = true,
+                    Proportion = 0.8,
+                    Children =
+                    {
+                        new DockLayoutState { Proportion = 0.55, Tools = { ToolIds.SceneHierarchy, ToolIds.AssetList }, ActiveTool = ToolIds.AssetList },
+                        new DockLayoutState { Proportion = 0.45, Tools = { ToolIds.Preview, ToolIds.Dump }, ActiveTool = ToolIds.Preview },
+                    },
+                },
+                new DockLayoutState { Proportion = 0.2, Tools = { ToolIds.Log }, ActiveTool = ToolIds.Log },
             },
         };
 

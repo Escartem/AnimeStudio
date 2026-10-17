@@ -85,6 +85,10 @@
         <Setter Property="Foreground" Value="White" />
     </Style>
 
+    <Style Selector="ToolTabStrip:singleitem /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+
     <Style Selector="TabItem">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="MinHeight" Value="22" />
@@ -159,7 +163,7 @@
         <Setter Property="Background" Value="#B0000000" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
         <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
 
