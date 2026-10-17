@@ -182,6 +182,12 @@ namespace AnimeStudio.GUI.Avalonia.Docking
             };
         }
 
+        public void Hide(string id)
+        {
+            if (tools.TryGetValue(id, out var tool) && tool.Owner != null)
+                CloseDockable(tool);
+        }
+
         public void Show(string id)
         {
             if (!tools.TryGetValue(id, out var tool) || root == null)

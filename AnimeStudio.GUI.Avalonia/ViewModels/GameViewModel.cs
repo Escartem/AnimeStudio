@@ -1,26 +1,14 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
-using System.Text.RegularExpressions;
 using AnimeStudio.GUI.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AnimeStudio.GUI.Avalonia.ViewModels
 {
-    public partial class UnityCNKeyItem : ObservableObject
-    {
-        [ObservableProperty] private string id;
-        [ObservableProperty] private string name;
-        [ObservableProperty] private string key;
-    }
-
-    // Game selection and the UnityCN key editor, the two old Game dialogs in one panel.
     public partial class GameViewModel : ToolViewModel
     {
-        private static readonly Regex keyFormat = new("^[0-9A-Fa-f]{32}$");
-
         private static readonly GameType[][] hoyoGames =
         {
             new[] { GameType.GI, GameType.GI_Pack, GameType.GI_CB1, GameType.GI_CB2, GameType.GI_CB3, GameType.GI_CB3Pre },
@@ -48,12 +36,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [ObservableProperty] private string customKey = string.Empty;
         [ObservableProperty] private string currentGame;
 
-        public ObservableCollection<UnityCNKeyItem> Keys { get; } = new();
-
         public GameViewModel(StudioSession session) : base(ToolIds.Game, "Game")
         {
             this.session = session;
-            LoadKeys(UnityCNManager.GetKeys());
         }
 
         public void Refresh()
@@ -144,7 +129,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 return;
             if (IsCustomKey && game is UnityCNGame unityCNGame)
             {
-                if (!keyFormat.IsMatch(CustomKey ?? string.Empty))
+                if (!UnityCNKeysViewModel.IsValidKey(CustomKey))
                 {
                     ShowNotice("The custom key must be 32 hexadecimal characters");
                     return;
@@ -156,50 +141,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             Shell.OnGameChanged();
             Refresh();
             ShowNotice($"Game set to {Describe(game)}");
-        }
-
-        private void LoadKeys(List<List<string>> keys)
-        {
-            Keys.Clear();
-            foreach (var key in keys)
-                Keys.Add(new UnityCNKeyItem { Id = key[0], Name = key[1], Key = key[2] });
-        }
-
-        [RelayCommand]
-        private void AddKey() => Keys.Add(new UnityCNKeyItem { Id = string.Empty, Name = string.Empty, Key = string.Empty });
-
-        [RelayCommand]
-        private void RemoveKey(UnityCNKeyItem item) => Keys.Remove(item);
-
-        [RelayCommand]
-        private void SaveKeys()
-        {
-            var invalid = Keys.Select((x, i) => (x, i)).FirstOrDefault(r => string.IsNullOrWhiteSpace(r.x.Id) || !keyFormat.IsMatch(r.x.Key ?? string.Empty));
-            if (invalid.x != null)
-            {
-                ShowNotice($"Row {invalid.i + 1}: needs an ID and a key of 32 hexadecimal characters, nothing was saved");
-                return;
-            }
-            UnityCNManager.SetKeys(Keys.Select(x => new List<string> { x.Id.Trim(), x.Name ?? "", x.Key }).ToList());
-            ReloadGames();
-            Logger.Info("[UnityCN] Saved keys !!");
-            ShowNotice($"Saved {Keys.Count} UnityCN keys");
-        }
-
-        private void ReloadGames()
-        {
-            session.ReloadGames();
-            Refresh();
-        }
-
-        [RelayCommand]
-        private void ResetKeys()
-        {
-            var keys = UnityCNManager.GetDefaultKeys();
-            UnityCNManager.SetKeys(keys);
-            LoadKeys(keys);
-            ReloadGames();
-            ShowNotice("UnityCN keys reset to defaults");
+            Close();
         }
     }
 }

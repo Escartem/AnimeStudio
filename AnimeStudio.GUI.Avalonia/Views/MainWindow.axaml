@@ -57,7 +57,7 @@
                 <MenuItem Icon="{StaticResource CodiconGame}" Header="Game">
                     <MenuItem Icon="{StaticResource CodiconGame}" Header="Select Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
                     <MenuItem Icon="{StaticResource CodiconVersions}" Header="Specify Unity version" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
-                    <MenuItem Icon="{StaticResource CodiconKey}" Header="Edit UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
+                    <MenuItem Icon="{StaticResource CodiconKey}" Header="Edit UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="UnityCNKeys" />
                 </MenuItem>
                 <MenuItem Icon="{StaticResource CodiconPackage}" Header="Asset loading">
                     <MenuItem Header="Resolve dependencies" ToggleType="CheckBox" IsChecked="{Binding ResolveDependencies, Mode=TwoWay}" />
@@ -172,6 +172,7 @@
                 <MenuItem Icon="{StaticResource CodiconSearch}" Header="Asset Browser" Command="{Binding ShowToolCommand}" CommandParameter="AssetBrowser" />
                 <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export Options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
                 <MenuItem Icon="{StaticResource CodiconGame}" Header="Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
+                <MenuItem Icon="{StaticResource CodiconKey}" Header="UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="UnityCNKeys" />
                 <Separator />
                 <MenuItem Icon="{StaticResource CodiconLayout}" Header="Reset layout" Command="{Binding ResetLayoutCommand}" />
             </MenuItem>

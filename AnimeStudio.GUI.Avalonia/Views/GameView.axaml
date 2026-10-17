@@ -7,7 +7,7 @@
         <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" MinHeight="18">
             <TextBlock Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </Border>
-        <HeaderedContentControl Classes="group" DockPanel.Dock="Top" Header="Select Game" Margin="0,0,0,12">
+        <HeaderedContentControl Classes="group" DockPanel.Dock="Top" Header="Select Game">
             <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Width="520" HorizontalAlignment="Left">
                 <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="{Binding CurrentGame}" Opacity="0.7" Margin="0,0,0,8" />
                 <TextBlock Grid.Row="1" Text="Game type :" VerticalAlignment="Center" />
@@ -24,22 +24,5 @@
             </Grid>
         </HeaderedContentControl>
 
-        <HeaderedContentControl Classes="group" Header="UnityCN Keys">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
-                    <Button Content="Add" Command="{Binding AddKeyCommand}" />
-                    <Button Content="Remove" Command="{Binding RemoveKeyCommand}" CommandParameter="{Binding #KeyGrid.SelectedItem}" />
-                    <Button Content="Reset" Command="{Binding ResetKeysCommand}" />
-                    <Button Content="Save" Command="{Binding SaveKeysCommand}" Classes="accent" />
-                </StackPanel>
-                <DataGrid x:Name="KeyGrid" ItemsSource="{Binding Keys}" AutoGenerateColumns="False" CanUserSortColumns="False">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="120" x:DataType="vm:UnityCNKeyItem" />
-                        <DataGridTextColumn Header="Display Name" Binding="{Binding Name}" Width="220" x:DataType="vm:UnityCNKeyItem" />
-                        <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="*" x:DataType="vm:UnityCNKeyItem" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </DockPanel>
-        </HeaderedContentControl>
     </DockPanel>
 </UserControl>

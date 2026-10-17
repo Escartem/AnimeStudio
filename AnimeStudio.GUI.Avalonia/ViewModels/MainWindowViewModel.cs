@@ -31,6 +31,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public AssetBrowserViewModel AssetBrowser { get; }
         public ExportOptionsViewModel ExportOptions { get; }
         public GameViewModel Game { get; }
+        public UnityCNKeysViewModel UnityCNKeys { get; }
         public AboutViewModel About { get; }
 
         private const string ReadyText = "Ready to go";
@@ -69,8 +70,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             AssetBrowser = new AssetBrowserViewModel(session);
             ExportOptions = new ExportOptionsViewModel(session);
             Game = new GameViewModel(session);
+            UnityCNKeys = new UnityCNKeysViewModel(session);
             About = new AboutViewModel(session);
-            Tools = new ToolViewModel[] { SceneHierarchy, AssetList, AssetClasses, Preview, Dump, Log, AssetBrowser, ExportOptions, Game, About };
+            Tools = new ToolViewModel[] { SceneHierarchy, AssetList, AssetClasses, Preview, Dump, Log, AssetBrowser, ExportOptions, Game, UnityCNKeys, About };
 
             foreach (var tool in Tools)
                 tool.Shell = this;

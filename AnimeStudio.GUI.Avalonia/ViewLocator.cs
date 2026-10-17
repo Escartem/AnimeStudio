@@ -20,6 +20,7 @@ namespace AnimeStudio.GUI.Avalonia
             [typeof(AssetBrowserViewModel)] = () => new AssetBrowserView(),
             [typeof(ExportOptionsViewModel)] = () => new ExportOptionsView(),
             [typeof(GameViewModel)] = () => new GameView(),
+            [typeof(UnityCNKeysViewModel)] = () => new UnityCNKeysView(),
             [typeof(AboutViewModel)] = () => new AboutView(),
         };
 

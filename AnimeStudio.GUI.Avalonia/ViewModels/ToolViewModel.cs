@@ -16,6 +16,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public const string AssetBrowser = "AssetBrowser";
         public const string ExportOptions = "ExportOptions";
         public const string Game = "Game";
+        public const string UnityCNKeys = "UnityCNKeys";
         public const string About = "About";
     }
 
@@ -26,6 +27,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [ObservableProperty] private string notice;
 
         private DispatcherTimer noticeTimer;
+
+        protected void Close() => Shell?.Factory.Hide(Id);
 
         protected void ShowNotice(string text)
         {
