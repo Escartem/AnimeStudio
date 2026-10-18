@@ -7,6 +7,38 @@
              xmlns:ae="using:AvaloniaEdit"
              x:Class="AnimeStudio.GUI.Avalonia.Views.PreviewView"
              x:DataType="vm:PreviewViewModel">
+    <v:BoundView.Resources>
+        <ControlTheme x:Key="ChannelToggle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                        <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^.r"><Setter Property="BorderBrush" Value="#E5484D" /><Setter Property="Foreground" Value="#E5484D" /></Style>
+            <Style Selector="^.g"><Setter Property="BorderBrush" Value="#3FB950" /><Setter Property="Foreground" Value="#3FB950" /></Style>
+            <Style Selector="^.b"><Setter Property="BorderBrush" Value="#3B82F6" /><Setter Property="Foreground" Value="#3B82F6" /></Style>
+            <Style Selector="^.a"><Setter Property="BorderBrush" Value="#A0A0A0" /><Setter Property="Foreground" Value="#A0A0A0" /></Style>
+            <Style Selector="^.r:checked"><Setter Property="Background" Value="#E5484D" /></Style>
+            <Style Selector="^.g:checked"><Setter Property="Background" Value="#3FB950" /></Style>
+            <Style Selector="^.b:checked"><Setter Property="Background" Value="#3B82F6" /></Style>
+            <Style Selector="^.a:checked"><Setter Property="Background" Value="#A0A0A0" /></Style>
+            <Style Selector="^:checked"><Setter Property="Foreground" Value="White" /></Style>
+            <Style Selector="^.g:checked"><Setter Property="Foreground" Value="Black" /></Style>
+            <Style Selector="^.a:checked"><Setter Property="Foreground" Value="Black" /></Style>
+            <Style Selector="^:pointerover"><Setter Property="Opacity" Value="0.8" /></Style>
+        </ControlTheme>
+    </v:BoundView.Resources>
+
     <Panel>
         <Rectangle Fill="{DynamicResource AppEditorBrush}" IsHitTestVisible="False" />
         <TextBlock Classes="hint" Text="No preview" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.None}}" />
@@ -23,10 +55,10 @@
                     <ComboBox ItemsSource="{Binding Backdrops}" SelectedItem="{Binding Backdrop}" MinWidth="80" />
                     <StackPanel Orientation="Horizontal" Spacing="1" IsVisible="{Binding ShowChannelToggles}">
                         <Rectangle Width="1" Margin="4,2" Fill="{DynamicResource AppBorderBrush}" />
-                        <ToggleButton Content="R" Width="22" IsChecked="{Binding ChannelR}" ToolTip.Tip="Red (Ctrl+R)" />
-                        <ToggleButton Content="G" Width="22" IsChecked="{Binding ChannelG}" ToolTip.Tip="Green (Ctrl+G)" />
-                        <ToggleButton Content="B" Width="22" IsChecked="{Binding ChannelB}" ToolTip.Tip="Blue (Ctrl+B)" />
-                        <ToggleButton Content="A" Width="22" IsChecked="{Binding ChannelA}" ToolTip.Tip="Alpha (Ctrl+A)" />
+                        <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="r" Content="R" IsChecked="{Binding ChannelR}" ToolTip.Tip="Red (Ctrl+R)" />
+                        <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="g" Content="G" IsChecked="{Binding ChannelG}" ToolTip.Tip="Green (Ctrl+G)" />
+                        <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="b" Content="B" IsChecked="{Binding ChannelB}" ToolTip.Tip="Blue (Ctrl+B)" />
+                        <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="a" Content="A" IsChecked="{Binding ChannelA}" ToolTip.Tip="Alpha (Ctrl+A)" />
                     </StackPanel>
                 </StackPanel>
             </Border>
