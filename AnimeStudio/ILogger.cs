@@ -44,8 +44,9 @@ namespace AnimeStudio
         private StreamWriter Writer;
         public FileLogger()
         {
-            var logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, LogFileName);
-            var prevLogPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, PrevLogFileName);
+            Directory.CreateDirectory(Logger.LogDirectory);
+            var logPath = Path.Combine(Logger.LogDirectory, LogFileName);
+            var prevLogPath = Path.Combine(Logger.LogDirectory, PrevLogFileName);
 
             if (File.Exists(logPath))
             {

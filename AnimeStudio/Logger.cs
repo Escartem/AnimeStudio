@@ -16,6 +16,9 @@ namespace AnimeStudio
         public static bool Silent { get; set; }
         public static LoggerEvent Flags { get; set; }
 
+        // Where log.txt is written, the GUI points it at its settings folder.
+        public static string LogDirectory { get; set; } = AppDomain.CurrentDomain.BaseDirectory;
+
         public static bool FileLogging
         {
             get => _fileLogging;

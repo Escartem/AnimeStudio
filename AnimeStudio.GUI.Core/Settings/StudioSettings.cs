@@ -28,7 +28,7 @@ namespace AnimeStudio.GUI.Core
 
         // Debug
         public bool EnableConsole { get; set; }
-        public bool EnableFileLogging { get; set; }
+        public bool EnableFileLogging { get; set; } = true;
         public bool ShowErrorMessages { get; set; } = true;
         public LoggerEvent LoggerEvents { get; set; } = LoggerEvent.Debug | LoggerEvent.Info | LoggerEvent.Warning | LoggerEvent.Error;
 

@@ -42,6 +42,7 @@ namespace AnimeStudio.GUI.Core
         {
             Status.ShowErrorMessages = Settings.ShowErrorMessages;
             Logger.Flags = Settings.LoggerEvents;
+            Logger.LogDirectory = AppPaths.ConfigDirectory;
             Logger.FileLogging = Settings.EnableFileLogging;
             ApplySettings();
 
