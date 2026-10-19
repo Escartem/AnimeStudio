@@ -34,6 +34,7 @@
         <ControlTheme x:Key="AiVersionItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:AiVersion">
             <Setter Property="Header" Value="{Binding Display}" />
             <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LoadAiVersionCommand}" />
+            <Setter Property="IsEnabled" Value="{Binding Version, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <Setter Property="CommandParameter" Value="{Binding}" />
         </ControlTheme>
     </Window.Resources>
@@ -158,7 +159,7 @@
                 <MenuItem Icon="{StaticResource CodiconSearch}" Header="Open Asset Browser" Command="{Binding ShowToolCommand}" CommandParameter="AssetBrowser" />
                 <Separator />
                 <MenuItem Header="Asset Index" IsEnabled="False" />
-                <MenuItem x:Name="AiMenu" Icon="{StaticResource CodiconGithub}" Header="Load from GitHub" ItemsSource="{Binding AiVersions}" ItemContainerTheme="{StaticResource AiVersionItem}" />
+                <MenuItem x:Name="AiMenu" Icon="{StaticResource CodiconGithub}" Header="Load from GitHub" ToolTip.Tip="Genshin Impact only: restores the asset paths of the Container column from 14eyes/gi-asset-indexes" ItemsSource="{Binding AiVersions}" ItemContainerTheme="{StaticResource AiVersionItem}" />
                 <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load from file" Command="{Binding LoadAiFileCommand}" />
             </MenuItem>
 

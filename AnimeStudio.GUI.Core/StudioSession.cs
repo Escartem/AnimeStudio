@@ -245,13 +245,14 @@ namespace AnimeStudio.GUI.Core
             }, token);
         }
 
-        public Task UpdateContainersAsync() => Task.Run(() =>
-        {
-            if (!Settings.SkipContainer)
-                ContainerResolver.Update(Catalog.Rows, Game, Context.Z3Paths);
-        });
+        public Task<int> UpdateContainersAsync() => Task.Run(() =>
+            Settings.SkipContainer ? 0 : ContainerResolver.Update(Catalog.Rows, Game, Context.Z3Paths));
 
-        public Task LoadAssetIndexAsync(string path) => Task.Run(() => ResourceIndex.FromFile(path)).ContinueWith(_ => UpdateContainersAsync()).Unwrap();
+        public async Task<int> LoadAssetIndexAsync(string path)
+        {
+            await Task.Run(() => ResourceIndex.FromFile(path));
+            return await UpdateContainersAsync();
+        }
 
         public Task ComputeHashesAsync(IReadOnlyList<AssetRow> rows, CancellationToken token) => Task.Run(() =>
         {

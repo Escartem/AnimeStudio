@@ -208,11 +208,27 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         #endregion
 
         #region Asset Index
+        // original paths of the hashed containers of GI, from github.com/14eyes/gi-asset-indexes
         public async void RefreshAiVersions()
         {
-            if (!await AIVersionManager.FetchVersions())
-                return;
             AiVersions.Clear();
+            AiVersions.Add(new AiVersion(null, "Fetching versions from GitHub..."));
+            bool ok;
+            try
+            {
+                ok = await AIVersionManager.FetchVersions();
+            }
+            catch (Exception e)
+            {
+                Logger.Warning($"Could not fetch asset index versions: {e.Message}");
+                ok = false;
+            }
+            AiVersions.Clear();
+            if (!ok)
+            {
+                AiVersions.Add(new AiVersion(null, "Could not reach GitHub, see the Log"));
+                return;
+            }
             foreach (var (version, cached) in AIVersionManager.GetVersions())
                 AiVersions.Add(new AiVersion(version, version + (cached ? " (cached)" : "")));
         }
@@ -220,31 +236,49 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [RelayCommand]
         private async Task LoadAiVersion(AiVersion version)
         {
-            if (Settings.SkipContainer)
-            {
-                Logger.Info("Skip container is enabled, aborting...");
+            if (version.Version == null || !CanLoadAssetIndex())
                 return;
-            }
-            Logger.Info($"Loading AI v{version.Version}");
-            var path = await AIVersionManager.FetchAI(version.Version);
-            await Session.LoadAssetIndexAsync(path);
-            AssetList.RefreshVisible();
+            await RunBusyAsync($"Loading asset index v{version.Version}", async () =>
+            {
+                Session.Status.SetStatus("Downloading the asset index from GitHub...");
+                var path = await AIVersionManager.FetchAI(version.Version);
+                if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                {
+                    Session.Status.SetStatus($"Could not get asset index v{version.Version}, see the Log");
+                    return;
+                }
+                await ApplyAssetIndex(path, $"v{version.Version}");
+            });
         }
 
         [RelayCommand]
         private async Task LoadAiFile()
         {
-            if (Settings.SkipContainer)
-            {
-                Logger.Info("Skip container is enabled, aborting...");
+            if (!CanLoadAssetIndex())
                 return;
-            }
             var files = await Dialogs.PickFilesAsync("Load Asset Index", false, null, new FileFilter("Asset Index JSON File", "*.json"));
             if (files == null)
                 return;
-            Logger.Info("Loading AI...");
-            await Session.LoadAssetIndexAsync(files[0]);
+            await RunBusyAsync("Loading asset index", () => ApplyAssetIndex(files[0], Path.GetFileName(files[0])));
+        }
+
+        private bool CanLoadAssetIndex()
+        {
+            if (!Settings.SkipContainer)
+                return true;
+            Session.Status.SetStatus("Skip container recovery is enabled in Options > Asset loading, the asset index would not be used");
+            return false;
+        }
+
+        private async Task ApplyAssetIndex(string path, string name)
+        {
+            Session.Status.SetStatus("Reading the asset index...");
+            var updated = await Session.LoadAssetIndexAsync(path);
             AssetList.RefreshVisible();
+            var total = Session.Catalog.Rows.Count;
+            Session.Status.SetStatus(total == 0
+                ? $"Asset index {name} loaded, it names the containers of Genshin Impact files when they are loaded"
+                : $"Asset index {name} loaded, {updated} of {total} assets got their container path");
         }
         #endregion
     }
