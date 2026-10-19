@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
@@ -45,6 +46,34 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [ObservableProperty, NotifyPropertyChangedFor(nameof(HasErrors))] private int errorCount;
 
         public bool HasErrors => ErrorCount > 0;
+
+        // Title of the long operation shown over the panels, null when idle.
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(IsWorking))] private string busyTitle;
+        [ObservableProperty] private string busyElapsed;
+        private System.Diagnostics.Stopwatch busyClock;
+
+        public bool IsWorking => BusyTitle != null;
+
+        public async Task RunBusyAsync(string title, Func<Task> work)
+        {
+            if (IsWorking)
+            {
+                await work();
+                return;
+            }
+            BusyTitle = title;
+            BusyElapsed = "0:00";
+            busyClock = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                await work();
+            }
+            finally
+            {
+                busyClock = null;
+                BusyTitle = null;
+            }
+        }
 
         public static string BaseTitle => $"AnimeStudio v{typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3)}";
 
@@ -129,6 +158,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 StatusText = string.IsNullOrEmpty(status.Status) ? ReadyText : status.Status;
                 Progress = status.ProgressValue;
             }
+            if (busyClock != null)
+                BusyElapsed = busyClock.Elapsed.ToString(busyClock.Elapsed.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss");
             var errors = Log.Drain(status);
             if (errors > 0)
             {

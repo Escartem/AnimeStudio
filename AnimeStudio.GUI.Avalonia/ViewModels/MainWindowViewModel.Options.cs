@@ -124,7 +124,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             IsMapsBusy = true;
             try
             {
-                await Session.Maps.LoadCABMapAsync(entry.Value);
+                await RunBusyAsync("Loading CAB map", () => Session.Maps.LoadCABMapAsync(entry.Value));
             }
             finally
             {
@@ -141,7 +141,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             IsMapsBusy = true;
             try
             {
-                await Session.Maps.LoadCABMapAsync(files[0]);
+                await RunBusyAsync("Loading CAB map", () => Session.Maps.LoadCABMapAsync(files[0]));
             }
             finally
             {
@@ -198,7 +198,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             IsMapsBusy = true;
             try
             {
-                await Session.Maps.BuildAsync(gameFolder, output, Settings.BuildCabMap, assetTypes, assetMap);
+                await RunBusyAsync("Building maps", () => Session.Maps.BuildAsync(gameFolder, output, Settings.BuildCabMap, assetTypes, assetMap));
             }
             finally
             {

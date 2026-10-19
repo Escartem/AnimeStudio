@@ -50,13 +50,16 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 return;
             }
 
-            ResetView();
-            var result = await Session.LoadAsync(paths, filter);
-            Title = result.Title != null ? $"{BaseTitle} - {result.Title}" : BaseTitle;
-            AssetList.OnCatalogChanged();
-            SceneHierarchy.OnCatalogChanged();
-            AssetClasses.OnCatalogChanged();
-            Session.Status.SetStatus(result.Summary);
+            await RunBusyAsync(paths.Length == 1 ? $"Loading {Path.GetFileName(paths[0].TrimEnd('/', '\\'))}" : $"Loading {paths.Length} files", async () =>
+            {
+                ResetView();
+                var result = await Session.LoadAsync(paths, filter);
+                Title = result.Title != null ? $"{BaseTitle} - {result.Title}" : BaseTitle;
+                AssetList.OnCatalogChanged();
+                SceneHierarchy.OnCatalogChanged();
+                AssetClasses.OnCatalogChanged();
+                Session.Status.SetStatus(result.Summary);
+            });
         }
 
         private void ResetView()
@@ -91,7 +94,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             var savePath = await Dialogs.PickFolderAsync("Select the save folder", saveDirectory);
             if (savePath == null)
                 return;
-            var count = await Session.ExtractAsync(files, null, savePath);
+            var count = 0;
+            await RunBusyAsync("Extracting files", async () => count = await Session.ExtractAsync(files, null, savePath));
             Session.Status.SetStatus($"Finished extracting {count} files.");
         }
 
@@ -104,7 +108,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             var savePath = await Dialogs.PickFolderAsync("Select the save folder", saveDirectory);
             if (savePath == null)
                 return;
-            var count = await Session.ExtractAsync(null, folder, savePath);
+            var count = 0;
+            await RunBusyAsync("Extracting folder", async () => count = await Session.ExtractAsync(null, folder, savePath));
             Session.Status.SetStatus($"Finished extracting {count} files.");
         }
 

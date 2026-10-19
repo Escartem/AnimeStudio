@@ -192,6 +192,26 @@
             </Grid>
         </Border>
 
-        <dock:DockControl x:Name="DockControl" Layout="{Binding Layout}" Factory="{Binding Factory}" InitializeLayout="False" />
+        <Panel>
+            <dock:DockControl x:Name="DockControl" Layout="{Binding Layout}" Factory="{Binding Factory}" InitializeLayout="False" />
+
+            <!-- Long operations: dims the panels and shows what is running, how far it is and how to stop it. -->
+            <Border Background="#80000000" IsVisible="{Binding IsWorking}">
+                <Border HorizontalAlignment="Center" VerticalAlignment="Center" Width="440" Padding="16,12"
+                        Background="{DynamicResource AppPanelBrush}" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{Binding BusyTitle}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource AppSubtleForegroundBrush}" TextTrimming="CharacterEllipsis" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding !IsBusy}" Height="4" />
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Text="{Binding BusyElapsed}" VerticalAlignment="Center" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Progress, StringFormat={}{0}%}" IsVisible="{Binding IsBusy}" Margin="8,0"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                            <Button Grid.Column="2" Content="Abort" Command="{Binding AbortCommand}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </Panel>
     </DockPanel>
 </Window>
