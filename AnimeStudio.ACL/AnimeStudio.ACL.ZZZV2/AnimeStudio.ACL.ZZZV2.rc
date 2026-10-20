@@ -51,8 +51,8 @@ END
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,0,1
- PRODUCTVERSION 1,0,0,1
+ FILEVERSION 2,0,0,0
+ PRODUCTVERSION 2,0,0,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -69,12 +69,12 @@ BEGIN
         BEGIN
             VALUE "Comments", "acl 2.x vHoYo (transform + scalar database decompression)"
             VALUE "FileDescription", "AnimeStudio.ACL.ZZZV2"
-            VALUE "FileVersion", "1.0.0.1"
+            VALUE "FileVersion", "2.0.0.0"
             VALUE "InternalName", "AnimeStudio.ACL.ZZZV2.dll"
             VALUE "LegalCopyright", "Copyright (C) Escartem 2025-2026; Copyright (C) hrothgar 2025-2026"
             VALUE "OriginalFilename", "AnimeStudio.ACL.ZZZV2.dll"
             VALUE "ProductName", "AnimeStudio.ACL.ZZZV2"
-            VALUE "ProductVersion", "1.0.0.1"
+            VALUE "ProductVersion", "2.0.0.0"
         END
     END
     BLOCK "VarFileInfo"

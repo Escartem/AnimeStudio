@@ -45,6 +45,10 @@ add_library(AnimeStudio.Audio SHARED
     src/as_audio.c
     src/miniaudio_impl.c)
 
+if(WIN32)
+    target_sources(AnimeStudio.Audio PRIVATE src/AnimeStudio.Audio.rc)
+endif()
+
 target_include_directories(AnimeStudio.Audio PRIVATE
     ${VGM_DIR}
     ${VGM_DIR}/src

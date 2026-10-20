@@ -1,0 +1,30 @@
+// Version resource of AnimeStudio.Audio.dll, edited by hand like the other native libraries.
+#include <winver.h>
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 2,0,0,0
+ PRODUCTVERSION 2,0,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "000004b0"
+        BEGIN
+            VALUE "FileDescription", "AnimeStudio.Audio"
+            VALUE "FileVersion", "2.0.0.0"
+            VALUE "InternalName", "AnimeStudio.Audio.dll"
+            VALUE "LegalCopyright", "Copyright (C) Escartem 2026; vgmstream and miniaudio by their authors, see NOTICE.md"
+            VALUE "OriginalFilename", "AnimeStudio.Audio.dll"
+            VALUE "ProductName", "AnimeStudio.Audio"
+            VALUE "ProductVersion", "2.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0, 1200
+    END
+END
