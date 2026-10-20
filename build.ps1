@@ -1,5 +1,8 @@
 $ErrorActionPreference = 'Stop'
 
+$version = & "$PSScriptRoot\version.ps1"
+Write-Host "Building AnimeStudio v$version" -ForegroundColor Cyan
+
 function Reset-Dir([string]$path) {
     if (Test-Path $path) {
         try {
@@ -66,5 +69,5 @@ foreach ($rid in $targets.Keys) {
 
     Remove-EmptyDirectories $outputDir
 
-    Write-Host "Built $outputDir" -ForegroundColor Green
+    Write-Host "Built $outputDir (v$version)" -ForegroundColor Green
 }

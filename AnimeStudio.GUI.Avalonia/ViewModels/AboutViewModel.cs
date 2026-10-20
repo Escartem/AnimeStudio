@@ -11,7 +11,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
 
     public partial class AboutViewModel : ToolViewModel
     {
-        public string Version { get; } = typeof(AboutViewModel).Assembly.GetName().Version?.ToString();
+        public string Version { get; } = AppInfo.DisplayVersion;
         public string Architecture { get; } = Environment.Is64BitProcess ? "x64" : "x32";
         public string License { get; }
 

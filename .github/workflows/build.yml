@@ -31,6 +31,12 @@ jobs:
       ### BUILD ###
       #############
 
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          "version=$(.\version.ps1)" >> $env:GITHUB_OUTPUT
+
       - name: Build Studio
         shell: pwsh
         run: .\build.ps1
@@ -38,11 +44,11 @@ jobs:
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AnimeStudio-win-x64-${{ github.sha }}
+          name: AnimeStudio-v${{ steps.version.outputs.version }}-win-x64-${{ github.sha }}
           path: dist/win-x64
 
       - name: Upload Linux Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AnimeStudio-linux-x64-${{ github.sha }}
+          name: AnimeStudio-v${{ steps.version.outputs.version }}-linux-x64-${{ github.sha }}
           path: dist/linux-x64

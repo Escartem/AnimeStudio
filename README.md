@@ -57,6 +57,8 @@ The native libraries are not built by that script, they sit prebuilt in `AnimeSt
 - **Windows** : each library is its own project in the solution and outputs straight into `AnimeStudio.Libraries/win-x64`. They are excluded from the solution build, build them by hand when needed. `AnimeStudio.Audio` is built with its `build.ps1`.
 - **Linux** : from `AnimeStudio.Libraries`, `cmake --workflow --preset linux-x64` builds everything except FBX and HLSL into `AnimeStudio.Libraries/linux-x64`, with Zig as the compiler on any host. FBX is included when `AS_FBX_SDK` points at the Linux FBX SDK.
 
+The version is set in one place, `<AnimeStudioVersion>` in `Directory.Build.props`, and every .NET project follows it (the native libraries keep their own). `.\version.ps1` shows it, `.\version.ps1 patch` / `minor` / `major` or `.\version.ps1 1.2.0` changes it, and `-Commit` or `-Tag` also commits and tags `v1.2.0`.
+
 Contributions are welcome, whether it's a new game, a fix for an existing one or anything else. Open a PR and it'll get looked at.
 
 ---

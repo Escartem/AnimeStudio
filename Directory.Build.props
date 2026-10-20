@@ -1,7 +1,14 @@
 <Project>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'AnimeStudio' Or '$(MSBuildProjectName)' == 'AnimeStudio.CLI' Or '$(MSBuildProjectName)' == 'AnimeStudio.GUI'">
-    <Version>1.1.0</Version>
-    <AssemblyVersion>1.1.0</AssemblyVersion>
-    <FileVersion>1.1.0</FileVersion>
+
+  <PropertyGroup>
+    <AnimeStudioVersion>2.0.0</AnimeStudioVersion>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectName.StartsWith(`AnimeStudio`))' == 'true'">
+    <Version>$(AnimeStudioVersion)</Version>
+    <AssemblyVersion>$(AnimeStudioVersion)</AssemblyVersion>
+    <FileVersion>$(AnimeStudioVersion)</FileVersion>
+    <InformationalVersion>$(AnimeStudioVersion)</InformationalVersion>
+  </PropertyGroup>
+
 </Project>

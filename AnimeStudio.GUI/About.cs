@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
@@ -15,7 +15,7 @@ namespace AnimeStudio.GUI
             var arch = Environment.Is64BitProcess ? "x64" : "x32";
             var appAssembly = typeof(Program).Assembly.GetName();
             var productName = appAssembly.Name;
-            var productVer = appAssembly.Version.ToString();
+            var productVer = AppInfo.DisplayVersion;
             Text += " " + productName;
             productTitleLabel.Text = productName;
             productVersionLabel.Text = $"v{productVer} [{arch}]";

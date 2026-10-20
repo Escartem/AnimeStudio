@@ -27,7 +27,7 @@ namespace AnimeStudio.GUI
 
         private StudioSettings Settings => session.Settings;
         private AssetCatalog Catalog => session.Catalog;
-        private static string BaseTitle => $"AnimeStudio v{Application.ProductVersion}";
+        private static string BaseTitle => $"AnimeStudio v{AppInfo.Version}";
 
         public MainForm()
         {

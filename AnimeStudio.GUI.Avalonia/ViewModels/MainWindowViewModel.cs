@@ -75,7 +75,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             }
         }
 
-        public static string BaseTitle => $"AnimeStudio v{typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3)}";
+        public static string BaseTitle => $"AnimeStudio v{AnimeStudio.App.AppInfo.Version}";
 
         private StudioSettings Settings => Session.Settings;
 
