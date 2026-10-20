@@ -60,6 +60,11 @@
                         <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="b" Content="B" IsChecked="{Binding ChannelB}" ToolTip.Tip="Blue (Ctrl+B)" />
                         <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="a" Content="A" IsChecked="{Binding ChannelA}" ToolTip.Tip="Alpha (Ctrl+A)" />
                     </StackPanel>
+                    <Rectangle Width="1" Margin="4,2" Fill="{DynamicResource AppBorderBrush}" />
+                    <ToggleButton IsChecked="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DisplayInfo, Mode=TwoWay}"
+                                  ToolTip.Tip="Show the texture information">
+                        <c:Codicon Data="{StaticResource CodiconInfo}" />
+                    </ToggleButton>
                 </StackPanel>
             </Border>
             <c:ZoomImage x:Name="TextureView" Source="{Binding Image}" Backdrop="{Binding Backdrop}">
