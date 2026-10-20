@@ -40,8 +40,8 @@
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
             <Color x:Key="AppAccentColor">#007ACC</Color>
-            <Color x:Key="AppCheckerLightColor">#3A3A3D</Color>
-            <Color x:Key="AppCheckerDarkColor">#2B2B2E</Color>
+            <Color x:Key="AppCheckerLightColor">#4A4A4E</Color>
+            <Color x:Key="AppCheckerDarkColor">#333336</Color>
             <SolidColorBrush x:Key="AppWorkbenchBrush" Color="#2D2D30" />
             <SolidColorBrush x:Key="AppPanelBrush" Color="#252526" />
             <SolidColorBrush x:Key="AppEditorBrush" Color="#1E1E1E" />
@@ -234,7 +234,7 @@
         <ResourceDictionary x:Key="Light">
             <Color x:Key="AppAccentColor">#007ACC</Color>
             <Color x:Key="AppCheckerLightColor">#FFFFFF</Color>
-            <Color x:Key="AppCheckerDarkColor">#E4E4E4</Color>
+            <Color x:Key="AppCheckerDarkColor">#D6D6D6</Color>
             <SolidColorBrush x:Key="AppWorkbenchBrush" Color="#EEEEF2" />
             <SolidColorBrush x:Key="AppPanelBrush" Color="#F5F5F5" />
             <SolidColorBrush x:Key="AppEditorBrush" Color="#FFFFFF" />

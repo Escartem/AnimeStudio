@@ -173,15 +173,20 @@ namespace AnimeStudio.GUI.Avalonia.Controls
             var dest = new Rect(origin, size);
             using (context.PushClip(bounds))
             {
-                using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))
+                switch (Backdrop)
                 {
-                    context.FillRectangle(Backdrop switch
-                    {
-                        PreviewBackground.Black => Brushes.Black,
-                        PreviewBackground.White => Brushes.White,
-                        PreviewBackground.Gray => new SolidColorBrush(Color.FromRgb(128, 128, 128)),
-                        _ => CheckerBrush(origin),
-                    }, dest);
+                    case PreviewBackground.Black:
+                        context.FillRectangle(Brushes.Black, dest);
+                        break;
+                    case PreviewBackground.White:
+                        context.FillRectangle(Brushes.White, dest);
+                        break;
+                    case PreviewBackground.Gray:
+                        context.FillRectangle(new SolidColorBrush(Color.FromRgb(128, 128, 128)), dest);
+                        break;
+                    default:
+                        DrawChecker(context, origin, dest.Intersect(bounds));
+                        break;
                 }
                 var mode = Zoom >= 2 ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality;
                 using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = mode }))
@@ -191,42 +196,45 @@ namespace AnimeStudio.GUI.Avalonia.Controls
 
         private object Resource(string key) => this.TryFindResource(key, ActualThemeVariant, out var value) ? value : null;
 
-        private WriteableBitmap checkerTile;
-        private (Color, Color) checkerColors;
+        private const double CheckerCell = 8;
 
-        // 8px squares anchored on the image origin so they don't swim when panning.
-        private IBrush CheckerBrush(Point origin)
+        private StreamGeometry checkerGeometry;
+        private (Point Origin, Rect Area) checkerKey;
+
+        // the dark cells are one path over a light fill, so there are no gaps at any zoom
+        private void DrawChecker(DrawingContext context, Point origin, Rect area)
         {
+            if (area.Width <= 0 || area.Height <= 0)
+                return;
             var light = Resource("AppCheckerLightColor") is Color l ? l : Color.FromRgb(255, 255, 255);
             var dark = Resource("AppCheckerDarkColor") is Color d ? d : Color.FromRgb(204, 204, 204);
-            if (checkerTile == null || checkerColors != (light, dark))
-            {
-                checkerTile?.Dispose();
-                checkerTile = CreateCheckerTile(light, dark);
-                checkerColors = (light, dark);
-            }
-            return new ImageBrush(checkerTile)
-            {
-                TileMode = TileMode.Tile,
-                Stretch = Stretch.None,
-                SourceRect = new RelativeRect(0, 0, 16, 16, RelativeUnit.Absolute),
-                DestinationRect = new RelativeRect(origin.X, origin.Y, 16, 16, RelativeUnit.Absolute),
-            };
-        }
+            context.FillRectangle(new SolidColorBrush(light), area);
 
-        private static WriteableBitmap CreateCheckerTile(Color light, Color dark)
-        {
-            var bitmap = new WriteableBitmap(new PixelSize(16, 16), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
-            uint Pack(Color c) => 0xFF000000u | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
-            using var buffer = bitmap.Lock();
-            unsafe
+            if (checkerGeometry == null || checkerKey != (origin, area))
             {
-                var pixels = (uint*)buffer.Address;
-                for (var y = 0; y < 16; y++)
-                    for (var x = 0; x < 16; x++)
-                        pixels[y * buffer.RowBytes / 4 + x] = ((x < 8) ^ (y < 8)) ? Pack(dark) : Pack(light);
+                checkerGeometry = new StreamGeometry();
+                using (var g = checkerGeometry.Open())
+                {
+                    var firstColumn = (int)Math.Floor((area.X - origin.X) / CheckerCell);
+                    var firstRow = (int)Math.Floor((area.Y - origin.Y) / CheckerCell);
+                    for (var row = firstRow; origin.Y + row * CheckerCell < area.Bottom; row++)
+                    {
+                        for (var column = firstColumn; origin.X + column * CheckerCell < area.Right; column++)
+                        {
+                            if (((row + column) & 1) == 0)
+                                continue;
+                            var cell = new Rect(origin.X + column * CheckerCell, origin.Y + row * CheckerCell, CheckerCell, CheckerCell).Intersect(area);
+                            g.BeginFigure(cell.TopLeft, true);
+                            g.LineTo(cell.TopRight);
+                            g.LineTo(cell.BottomRight);
+                            g.LineTo(cell.BottomLeft);
+                            g.EndFigure(true);
+                        }
+                    }
+                }
+                checkerKey = (origin, area);
             }
-            return bitmap;
+            context.DrawGeometry(new SolidColorBrush(dark), null, checkerGeometry);
         }
     }
 }
