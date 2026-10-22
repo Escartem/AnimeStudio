@@ -15,10 +15,10 @@ namespace AnimeStudio.GUI.Avalonia.Views
                 if (DataContext is AssetBrowserViewModel vm && e.Column.Tag is string column)
                     _ = vm.SortAsync(column);
             };
-            Grid.SelectionChanged += (_, _) =>
+            DataContextChanged += (_, _) =>
             {
                 if (DataContext is AssetBrowserViewModel vm)
-                    vm.SelectedEntries = Grid.SelectedItems.OfType<AssetEntry>().ToList();
+                    vm.SelectionProvider = () => Grid.SelectedItems.OfType<AssetEntry>();
             };
         }
     }

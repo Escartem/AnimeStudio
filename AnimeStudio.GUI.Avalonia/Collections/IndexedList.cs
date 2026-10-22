@@ -10,12 +10,23 @@ namespace AnimeStudio.GUI.Avalonia.Collections
     {
         private readonly IReadOnlyList<T> source;
         private readonly int[] indices;
+        private readonly IReadOnlyDictionary<T, int> sourcePositions;
+        private readonly int[] viewPositions;
         private Dictionary<T, int> positions;
 
         public IndexedList(IReadOnlyList<T> source, int[] indices)
         {
             this.source = source;
             this.indices = indices;
+        }
+
+        public IndexedList(IReadOnlyList<T> source, int[] indices, IReadOnlyDictionary<T, int> sourcePositions) : this(source, indices)
+        {
+            this.sourcePositions = sourcePositions;
+            viewPositions = new int[source.Count];
+            Array.Fill(viewPositions, -1);
+            for (var i = 0; i < indices.Length; i++)
+                viewPositions[indices[i]] = i;
         }
 
         public int[] Indices => indices;
@@ -42,6 +53,8 @@ namespace AnimeStudio.GUI.Avalonia.Collections
         {
             if (value is not T item)
                 return -1;
+            if (sourcePositions != null)
+                return sourcePositions.TryGetValue(item, out var sourceIndex) ? viewPositions[sourceIndex] : -1;
             if (positions == null)
             {
                 positions = new Dictionary<T, int>(indices.Length, ReferenceEqualityComparer.Instance);

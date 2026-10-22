@@ -45,7 +45,7 @@
         </Grid>
         <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="4" />
         <DataGrid x:Name="Grid" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
-                  SelectionMode="Extended" CanUserSortColumns="True" CanUserResizeColumns="True" RowHeight="22">
+                  SelectionMode="Extended" CanUserSortColumns="True" CanUserResizeColumns="True" RowHeight="20">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Name" Tag="Name" Width="220" Binding="{Binding Name}" x:DataType="core:AssetEntry" />
                 <DataGridTextColumn Header="Container" Tag="Container" Width="220" Binding="{Binding Container}" x:DataType="core:AssetEntry" />

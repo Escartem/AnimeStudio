@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using AnimeStudio.App;
+using Avalonia.Threading;
 using AnimeStudio.GUI.Avalonia.Collections;
 using AnimeStudio.GUI.Avalonia.Services;
 using AnimeStudio.GUI.Core;
@@ -24,6 +25,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         private List<AssetEntry> first = new();
         private List<AssetEntry> second = new();
         private List<AssetEntry> entries = new();
+        // by reference, AssetEntry is a record and identical entries would be merged
+        private Dictionary<AssetEntry, int> entryPositions = new(ReferenceEqualityComparer.Instance);
         private CancellationTokenSource queryCts;
         private (string Column, bool Descending)? sort;
 
@@ -41,57 +44,61 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [ObservableProperty] private bool isBusy;
 
         public ObservableCollection<TypeFilterItem> Types { get; } = new();
-        public IList<AssetEntry> SelectedEntries { get; set; } = new List<AssetEntry>();
+        // only read when needed, copying a selection of millions of rows is slow
+        public Func<IEnumerable<AssetEntry>> SelectionProvider { get; set; } = Array.Empty<AssetEntry>;
+
+        private List<AssetEntry> SelectedEntries() => SelectionProvider().ToList();
 
         public AssetBrowserViewModel(StudioSession session) : base(ToolIds.AssetBrowser, "Asset Browser")
         {
             this.session = session;
         }
 
-        private async Task<List<AssetEntry>> LoadMapAsync()
+        private async Task LoadMapAsync(Action<List<AssetEntry>> use)
         {
             var files = await Shell.Dialogs.PickFilesAsync("Load AssetMap", false, null, mapFilters);
             if (files == null)
-                return null;
-            IsBusy = true;
-            try
+                return;
+            await Shell.RunBusyAsync($"Loading {Path.GetFileName(files[0])}", async () =>
             {
-                Logger.Info("Loading AssetMap...");
-                if (await Task.Run(() => ResourceMap.FromFile(files[0])) == -1)
+                IsBusy = true;
+                try
                 {
-                    Logger.Error("Failed to load map : Map parse failed");
-                    return null;
+                    session.Status.SetStatus("Reading the asset map...");
+                    Logger.Info("Loading AssetMap...");
+                    if (await Task.Run(() => ResourceMap.FromFile(files[0])) == -1)
+                    {
+                        Logger.Error("Failed to load map : Map parse failed");
+                        session.Status.SetStatus("Could not read the asset map, see the Log");
+                        return;
+                    }
+                    use(ResourceMap.GetEntries());
+                    session.Status.SetStatus("Building the asset list...");
+                    await RebuildAsync();
+                    await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                    session.Status.SetStatus($"Asset map loaded, {entries.Count} assets");
                 }
-                return ResourceMap.GetEntries();
-            }
-            finally
-            {
-                IsBusy = false;
-            }
+                finally
+                {
+                    IsBusy = false;
+                }
+            });
         }
 
         [RelayCommand]
-        private async Task LoadFirst()
+        private Task LoadFirst() => LoadMapAsync(loaded =>
         {
-            var loaded = await LoadMapAsync();
-            if (loaded == null)
-                return;
             first = loaded;
             HasFirst = first.Count > 0;
             sort = null;
-            await RebuildAsync();
-        }
+        });
 
         [RelayCommand]
-        private async Task LoadSecond()
+        private Task LoadSecond() => LoadMapAsync(loaded =>
         {
-            var loaded = await LoadMapAsync();
-            if (loaded == null)
-                return;
             second = loaded;
             HasSecond = second.Count > 0;
-            await RebuildAsync();
-        }
+        });
 
         [RelayCommand]
         private async Task ClearSecond()
@@ -109,23 +116,39 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             var a = first;
             var b = second;
             var mode = DiffMode;
-            entries = await Task.Run(() =>
+            var (list, positions, types) = await Task.Run(() =>
             {
+                List<AssetEntry> result;
                 if (b.Count == 0)
-                    return a;
-                var comparer = new AssetEntryComparer();
-                return mode switch
                 {
-                    0 => a.Except(b, comparer).ToList(),
-                    1 => b.Except(a, comparer).ToList(),
-                    _ => a.Join(b, x => (x.Name, x.Container, x.PathID), y => (y.Name, y.Container, y.PathID), (x, y) => (x, y))
-                          .Where(p => p.x.Hash != p.y.Hash).Select(p => p.x).ToList(),
-                };
+                    result = a;
+                }
+                else
+                {
+                    var comparer = new AssetEntryComparer();
+                    result = mode switch
+                    {
+                        0 => a.Except(b, comparer).ToList(),
+                        1 => b.Except(a, comparer).ToList(),
+                        _ => a.Join(b, x => (x.Name, x.Container, x.PathID), y => (y.Name, y.Container, y.PathID), (x, y) => (x, y))
+                              .Where(p => p.x.Hash != p.y.Hash).Select(p => p.x).ToList(),
+                    };
+                }
+                var map = new Dictionary<AssetEntry, int>(result.Count, ReferenceEqualityComparer.Instance);
+                var found = new HashSet<ClassIDType>();
+                for (var i = 0; i < result.Count; i++)
+                {
+                    map.TryAdd(result[i], i);
+                    found.Add(result[i].Type);
+                }
+                return (result, map, found.OrderBy(AssetRow.GetTypeName).ToList());
             });
+            entries = list;
+            entryPositions = positions;
 
             Types.Clear();
             Types.Add(new TypeFilterItem { IsChecked = true });
-            foreach (var type in entries.Select(x => x.Type).Distinct().OrderBy(AssetRow.GetTypeName))
+            foreach (var type in types)
                 Types.Add(new TypeFilterItem { Type = type });
             await SearchAsync();
         }
@@ -133,12 +156,14 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [RelayCommand]
         private async Task SearchAsync()
         {
-            var filters = new Dictionary<string, Regex>();
-            bool Add(string name, string pattern)
+            var filters = new List<(Func<AssetEntry, string> Field, Regex Regex)>();
+            bool Add(Func<AssetEntry, string> field, string pattern)
             {
+                if (string.IsNullOrEmpty(pattern))
+                    return true;
                 try
                 {
-                    filters[name] = new Regex(pattern ?? string.Empty, RegexOptions.IgnoreCase);
+                    filters.Add((field, new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)));
                     return true;
                 }
                 catch (ArgumentException)
@@ -147,21 +172,21 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                     return false;
                 }
             }
-            var types = Types.Count > 0 && !Types[0].IsChecked
-                ? string.Join("|", Types.Where(x => x.IsChecked && x.Type != null).Select(x => "^" + x.Name + "$"))
-                : string.Empty;
-            if (!Add(nameof(AssetEntry.Name), NameFilter) || !Add(nameof(AssetEntry.Container), ContainerFilter)
-                || !Add(nameof(AssetEntry.Source), SourceFilter) || !Add(nameof(AssetEntry.PathID), PathFilter)
-                || !Add(nameof(AssetEntry.Type), types) || !Add(nameof(AssetEntry.Hash), HashFilter))
+            if (!Add(x => x.Name, NameFilter) || !Add(x => x.Container, ContainerFilter) || !Add(x => x.Source, SourceFilter)
+                || !Add(x => x.PathID.ToString(), PathFilter) || !Add(x => x.Hash ?? string.Empty, HashFilter))
             {
                 return;
             }
+            var types = Types.Count > 0 && !Types[0].IsChecked
+                ? Types.Where(x => x.IsChecked && x.Type != null).Select(x => x.Type.Value).ToHashSet()
+                : null;
 
             queryCts?.Cancel();
             var cts = queryCts = new CancellationTokenSource();
             var source = entries;
+            var positions = entryPositions;
             var currentSort = sort;
-            int[] result;
+            IndexedList<AssetEntry> result;
             try
             {
                 result = await Task.Run(() =>
@@ -171,7 +196,19 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                     {
                         if ((i & 0xFFF) == 0)
                             cts.Token.ThrowIfCancellationRequested();
-                        if (source[i].Matches(filters))
+                        var entry = source[i];
+                        if (types != null && !types.Contains(entry.Type))
+                            continue;
+                        var match = true;
+                        foreach (var (field, regex) in filters)
+                        {
+                            if (!regex.IsMatch(field(entry) ?? string.Empty))
+                            {
+                                match = false;
+                                break;
+                            }
+                        }
+                        if (match)
                             matches.Add(i);
                     }
                     var indices = matches.ToArray();
@@ -190,7 +227,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                             : (x, y) => string.CompareOrdinal(key(source[x]), key(source[y]));
                         Array.Sort(indices, s.Descending ? (x, y) => compare(y, x) : compare);
                     }
-                    return indices;
+                    return new IndexedList<AssetEntry>(source, indices, positions);
                 }, cts.Token);
             }
             catch (OperationCanceledException)
@@ -198,7 +235,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 return;
             }
             if (!cts.IsCancellationRequested && source == entries)
-                Rows = new IndexedList<AssetEntry>(source, result);
+                Rows = result;
         }
 
         public Task SortAsync(string column)
@@ -214,6 +251,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             first = new List<AssetEntry>();
             second = new List<AssetEntry>();
             entries = new List<AssetEntry>();
+            entryPositions = new Dictionary<AssetEntry, int>(ReferenceEqualityComparer.Instance);
             HasFirst = HasSecond = false;
             Types.Clear();
             Rows = new IndexedList<AssetEntry>(entries, Array.Empty<int>());
@@ -222,43 +260,53 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [RelayCommand]
         private async Task LoadSelected()
         {
-            var items = SelectedEntries.Select(entry => new AssetFilterDataItem
-            {
-                Source = entry.Source,
-                Type = entry.Type,
-                Name = entry.Name,
-                PathID = entry.PathID,
-                Offset = entry.Offset
-            }).ToList();
-
-            var paths = items.Select(x => x.Source).ToHashSet();
-            foreach (var file in paths.Where(x => !File.Exists(x)).ToList())
-            {
-                Logger.Warning($"Unable to find file {file}, skipping...");
-                paths.Remove(file);
-                items.RemoveAll(x => x.Source == file);
-            }
-            if (paths.Count == 0 || paths.Any(string.IsNullOrEmpty))
+            var selected = SelectedEntries();
+            if (selected.Count == 0)
                 return;
+            var (items, paths) = await Task.Run(() =>
+            {
+                var exists = new Dictionary<string, bool>();
+                var kept = new List<AssetFilterDataItem>(selected.Count);
+                foreach (var entry in selected)
+                {
+                    if (string.IsNullOrEmpty(entry.Source))
+                        continue;
+                    if (!exists.TryGetValue(entry.Source, out var found))
+                    {
+                        exists[entry.Source] = found = File.Exists(entry.Source);
+                        if (!found)
+                            Logger.Warning($"Unable to find file {entry.Source}, skipping...");
+                    }
+                    if (found)
+                        kept.Add(new AssetFilterDataItem { Source = entry.Source, Type = entry.Type, Name = entry.Name, PathID = entry.PathID, Offset = entry.Offset });
+                }
+                return (kept, exists.Where(x => x.Value).Select(x => x.Key).ToArray());
+            });
+            if (paths.Length == 0)
+            {
+                session.Status.SetStatus("None of the selected source files exist on disk, see the Log");
+                return;
+            }
 
             Logger.Info("Loading...");
             session.SetGame(GameManager.GetGameByType(ResourceMap.GetGameType()));
             Shell.OnGameChanged();
-            await Shell.LoadPathsAsync(items, paths.ToArray());
+            await Shell.LoadPathsAsync(items, paths);
         }
 
         [RelayCommand]
         private async Task ExportSelected()
         {
-            var selected = SelectedEntries.ToArray();
+            var selected = SelectedEntries().ToArray();
             if (selected.Length == 0)
                 return;
             var folder = await Shell.Dialogs.PickFolderAsync("Select the save folder");
             if (folder == null)
                 return;
 
-            var wanted = selected.Select(x => (x.Container, x.Name, x.Type, x.PathID)).ToHashSet();
-            var files = selected.Select(x => x.Source).Distinct().ToList();
+            var (wanted, files) = await Task.Run(() => (
+                selected.Select(x => (x.Container, x.Name, x.Type, x.PathID)).ToHashSet(),
+                selected.Select(x => x.Source).Distinct().ToList()));
             Shell.ResetFromBrowser();
             var manager = session.AssetsManager;
             manager.Game = session.Game;
@@ -266,11 +314,12 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             var options = new CatalogOptions { IncludeModelGameObjects = true, BuildScene = false };
             var token = session.BeginOperation();
 
-            await Task.Run(() =>
+            await Shell.RunBusyAsync($"Exporting {selected.Length} assets", () => Task.Run(() =>
             {
                 for (int i = 0; i < files.Count; i++)
                 {
                     token.ThrowIfCancellationRequested();
+                    session.Status.SetStatus($"Exporting from {Path.GetFileName(files[i])} ({i + 1}/{files.Count})");
                     manager.LoadFiles(files[i]);
                     if (manager.assetsFileList.Count > 0)
                     {
@@ -281,7 +330,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                     }
                     manager.Clear();
                 }
-            }, token).ContinueWith(t => { if (t.IsFaulted) Logger.Error("Export failed", t.Exception); });
+            }, token).ContinueWith(t => { if (t.IsFaulted) Logger.Error("Export failed", t.Exception); }));
         }
 
         [RelayCommand]

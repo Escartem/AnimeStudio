@@ -17,14 +17,9 @@ namespace AnimeStudio
         public bool SkipProcess = false;
         public bool ResolveDependencies = false;
         public string SpecifyUnityVersion;
-        /// <summary>
-        /// Invoked after each bundle/CAB group is loaded from a multi-bundle block.
-        /// Used by map builders to process + release streams before the next bundle
-        /// so peak RAM stays proportional to one bundle instead of the whole .block.
-        /// </summary>
+        // Called after each bundle of a file, map builds release it before the next one.
         public Action AfterBundleLoaded;
 
-        /// <summary>Number of cached resource streams (for map-builder flush decisions).</summary>
         public int ResourceFileCount => resourceFileReaders.Count;
         public CancellationTokenSource tokenSource = new CancellationTokenSource();
         public List<SerializedFile> assetsFileList = new List<SerializedFile>();
@@ -71,15 +66,17 @@ namespace AnimeStudio
 
         public Dictionary<string, List<long>> OffsetData = new();
 
+        // FilterData.Items by source path and by file name.
+        private Dictionary<string, List<AssetFilterDataItem>> filterBySource;
+        private List<AssetFilterDataItem> filterBySourceList;
+        private int filterBySourceCount;
+
         public void LoadFiles(params string[] files)
         {
             LoadFiles(files, mergeSplitAssets: true);
         }
 
-        /// <param name="mergeSplitAssets">
-        /// When false, skips <see cref="ImportHelper.MergeSplitAssets"/> / split-file filtering.
-        /// Map builders already do that once up front; repeating it per file re-scans huge directories (HSR).
-        /// </param>
+        // mergeSplitAssets scans the whole folder, map builds do it once for all the files.
         public void LoadFiles(string[] files, bool mergeSplitAssets)
         {
             if (Silent)
@@ -242,30 +239,43 @@ namespace AnimeStudio
             return true;
         }
 
+        private List<AssetFilterDataItem> FilterItemsFor(string fileName)
+        {
+            var items = FilterData.Items;
+            if (filterBySource == null || !ReferenceEquals(filterBySourceList, items) || filterBySourceCount != items.Count)
+            {
+                filterBySource = new Dictionary<string, List<AssetFilterDataItem>>(StringComparer.OrdinalIgnoreCase);
+                foreach (var item in items)
+                {
+                    if (string.IsNullOrEmpty(item.Source))
+                        continue;
+                    Add(item.Source, item);
+                    var name = Path.GetFileName(item.Source);
+                    if (!name.Equals(item.Source, StringComparison.OrdinalIgnoreCase))
+                        Add(name, item);
+                }
+                filterBySourceList = items;
+                filterBySourceCount = items.Count;
+            }
+            return filterBySource.TryGetValue(fileName, out var found) ? found : new List<AssetFilterDataItem>();
+
+            void Add(string key, AssetFilterDataItem item)
+            {
+                if (!filterBySource.TryGetValue(key, out var list))
+                    filterBySource[key] = list = new List<AssetFilterDataItem>();
+                list.Add(item);
+            }
+        }
+
         private void LoadFile(FileReader reader)
         {
             OffsetData.Clear();
             if (FilterData.Items.Count > 0)
             {
                 var key = reader.FileName;
-
-                if (!OffsetData.TryGetValue(key, out var existingList))
-                    existingList = new List<long>();
-
                 var set = new HashSet<long>();
-                if (existingList != null)
-                    foreach (var off in existingList)
-                        set.Add(off);
-
-                foreach (var item in FilterData.Items)
+                foreach (var item in FilterItemsFor(key))
                 {
-                    if (string.IsNullOrEmpty(item.Source))
-                        continue;
-
-                    var itemFileName = Path.GetFileName(item.Source);
-                    if (!item.Source.Equals(key, StringComparison.OrdinalIgnoreCase) && !itemFileName.Equals(key, StringComparison.OrdinalIgnoreCase))
-                        continue;
-
                     if (item.Offset >= 0)
                         set.Add(item.Offset);
                     else
@@ -396,7 +406,6 @@ namespace AnimeStudio
                 catch (Exception e)
                 {
                     Logger.Error($"Error while reading assets file {reader.FullPath} from {Path.GetFileName(originalPath)}", e);
-                    // Only retain the reader if we actually cache it; otherwise free its stream.
                     if (!resourceFileReaders.TryAdd(reader.FileName, reader))
                     {
                         reader.Dispose();
@@ -747,7 +756,6 @@ namespace AnimeStudio
             finally
             {
                 reader.Dispose();
-                // Notify map builders after each bundle so they can flush entries and free streams.
                 AfterBundleLoaded?.Invoke();
             }
         }
@@ -774,10 +782,7 @@ namespace AnimeStudio
             }
         }
 
-        /// <summary>
-        /// Dispose loaded asset/resource streams but keep <see cref="assetsFileListHash"/>
-        /// so subsequent bundles in the same block still skip already-seen CAB names.
-        /// </summary>
+        // Keeps assetsFileListHash, so the next bundles still skip the CABs already read.
         public void ClearLoadedAssets()
         {
             Logger.Verbose("Cleaning loaded assets...");
