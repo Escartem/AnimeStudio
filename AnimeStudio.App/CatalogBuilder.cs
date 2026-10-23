@@ -10,11 +10,8 @@ namespace AnimeStudio.App
 {
     public sealed class CatalogOptions
     {
-        // GUI "Show hidden assets": list every object, not only the exportable ones.
         public bool DisplayAll { get; init; }
-        // CLI: any type with its export flag set is exportable, even without a dedicated exporter.
         public bool IncludeExportableTypes { get; init; }
-        // CLI: GameObjects that carry a model are exported directly.
         public bool IncludeModelGameObjects { get; init; }
         public bool SkipContainer { get; init; }
         public bool UseBundleContainerName { get; init; }
@@ -23,6 +20,12 @@ namespace AnimeStudio.App
 
     public sealed class CatalogBuilder
     {
+        private static readonly HashSet<Type> ExportableClasses = new()
+        {
+            typeof(Texture2D), typeof(AudioClip), typeof(VideoClip), typeof(Mesh), typeof(TextAsset), typeof(AnimationClip),
+            typeof(Font), typeof(MovieTexture), typeof(Material), typeof(MiHoYoBinData), typeof(Shader), typeof(MonoBehaviour),
+        };
+
         private readonly StudioContext context;
         private readonly CatalogOptions options;
         private readonly Action<string> status;
@@ -36,10 +39,27 @@ namespace AnimeStudio.App
 
         public AssetCatalog Build(CancellationToken token, int startIndex = 0)
         {
+            var latencyMode = System.Runtime.GCSettings.LatencyMode;
+            System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.Batch;
+            try
+            {
+                return BuildCore(token, startIndex);
+            }
+            finally
+            {
+                System.Runtime.GCSettings.LatencyMode = latencyMode;
+            }
+        }
+
+        private AssetCatalog BuildCore(CancellationToken token, int startIndex)
+        {
             var manager = context.AssetsManager;
             var rows = BuildRows(manager, token, startIndex, out var productName);
             var scene = options.BuildScene ? BuildScene(manager, rows, token) : new SceneGraph();
+            foreach (var assetsFile in manager.assetsFileList)
+                assetsFile.ReleaseSceneRecords();
             var classes = options.BuildScene ? BuildClassStructures(manager, token) : Array.Empty<ClassStructureGroup>();
+            manager.ReleaseParkedObjectTables();
             return new AssetCatalog(rows, scene, classes, productName);
         }
 
@@ -48,13 +68,22 @@ namespace AnimeStudio.App
             status("Building asset list...");
             productName = null;
 
-            var objectCount = manager.assetsFileList.Sum(x => x.Objects.Count);
+            var objectCount = manager.assetsFileList.Sum(x => x.m_Objects.Count);
             var rows = new List<AssetRow>();
-            var rowByObject = new Dictionary<Object, AssetRow>();
+            var rowByKey = new Dictionary<(SerializedFile, long), AssetRow>();
             var binDataNames = new List<(PPtr<Object>, string)>();
             var containers = new List<(PPtr<Object>, string)>();
             var assetBundleName = string.Empty;
             var filter = new HashSet<AssetFilterDataItem>(manager.FilterData.Items, new AssetFilterDataItemEqualityComparer());
+            var scriptNames = new Dictionary<(SerializedFile, long), string>();
+            string NameOf(ObjectSummary summary)
+            {
+                if (summary.NameScript == null || !summary.NameScript.TryGetInfo(out var scriptFile, out var scriptInfo))
+                    return summary.ResolveName();
+                if (!scriptNames.TryGetValue((scriptFile, scriptInfo.m_PathID), out var name))
+                    scriptNames[(scriptFile, scriptInfo.m_PathID)] = name = summary.ResolveName();
+                return name;
+            }
             var probe = new AssetFilterDataItem();
             var processed = 0;
 
@@ -62,96 +91,109 @@ namespace AnimeStudio.App
             Logger.Info($"Loading {objectCount} objects from {manager.assetsFileList.Count} files.");
             foreach (var assetsFile in manager.assetsFileList)
             {
-                foreach (var asset in assetsFile.Objects)
+                foreach (var info in assetsFile.ObjectInfos)
                 {
                     token.ThrowIfCancellationRequested();
                     Progress.Report(++processed, objectCount);
 
-                    if (filter.Count > 0 && asset is not AssetBundle && asset is not ResourceManager)
+                    // types that can't be exported aren't read, kept ones are since bundle and index objects feed the other rows
+                    var type = SerializedFile.TypeOf(info);
+                    var keep = ObjectFactory.IsKept(type) || ObjectFactory.IsCatalogOnly(type);
+                    var sceneObject = !keep && ObjectFactory.IsSceneType(type);
+                    var modelGameObject = type == ClassIDType.GameObject && options.IncludeModelGameObjects && type.CanExport();
+                    if (sceneObject && !options.DisplayAll && !modelGameObject && !(options.IncludeExportableTypes && type.CanExport()))
+                        continue;
+                    if (!options.DisplayAll && !keep && !sceneObject && !type.CanExport())
+                        continue;
+                    Object asset = null;
+                    var summary = keep || sceneObject ? null : info.summary;
+                    if (summary == null)
+                    {
+                        asset = modelGameObject && sceneObject
+                            ? (assetsFile.TryGetObject(info.m_PathID, out var linked) ? linked : null)
+                            : assetsFile.ReadObjectUncached(info);
+                        if (asset == null)
+                            continue;
+                        summary = ObjectSummary.From(asset);
+                    }
+
+                    if (filter.Count > 0 && summary.ParsedType != typeof(AssetBundle) && summary.ParsedType != typeof(ResourceManager))
                     {
                         probe.Source = assetsFile.fullName;
-                        probe.Name = asset.Name;
-                        probe.PathID = asset.m_PathID;
-                        probe.Type = asset.type;
+                        probe.Name = NameOf(summary);
+                        probe.PathID = info.m_PathID;
+                        probe.Type = type;
                         if (!filter.Contains(probe))
                             continue;
                     }
 
                     var rowIndex = index++;
-                    long fullSize = asset.byteSize;
                     var exportable = false;
-                    switch (asset)
+                    if (keep || sceneObject)
                     {
-                        case GameObject m_GameObject:
-                            exportable = options.IncludeModelGameObjects && ClassIDType.GameObject.CanExport() && m_GameObject.HasModel();
-                            break;
-                        case Texture2D m_Texture2D:
-                            if (!string.IsNullOrEmpty(m_Texture2D.m_StreamData?.path))
-                                fullSize += m_Texture2D.m_StreamData.size;
-                            exportable = ClassIDType.Texture2D.CanExport();
-                            break;
-                        case AudioClip m_AudioClip:
-                            if (!string.IsNullOrEmpty(m_AudioClip.m_Source))
-                                fullSize += m_AudioClip.m_Size;
-                            exportable = ClassIDType.AudioClip.CanExport();
-                            break;
-                        case VideoClip m_VideoClip:
-                            if (!string.IsNullOrEmpty(m_VideoClip.m_OriginalPath))
-                                fullSize += m_VideoClip.m_ExternalResources.m_Size;
-                            exportable = ClassIDType.VideoClip.CanExport();
-                            break;
-                        case PlayerSettings m_PlayerSettings:
-                            productName = m_PlayerSettings.productName;
-                            exportable = ClassIDType.PlayerSettings.CanExport();
-                            break;
-                        case AssetBundle m_AssetBundle:
-                            assetBundleName = m_AssetBundle.Name;
-                            if (!options.SkipContainer)
-                                CollectBundleContainers(m_AssetBundle, containers);
-                            exportable = ClassIDType.AssetBundle.CanExport();
-                            break;
-                        case IndexObject m_IndexObject:
-                            foreach (var entry in m_IndexObject.AssetMap)
-                                binDataNames.Add((entry.Value.Object, entry.Key));
-                            exportable = ClassIDType.IndexObject.CanExport();
-                            break;
-                        case ResourceManager m_ResourceManager:
-                            foreach (var m_Container in m_ResourceManager.m_Container)
-                                containers.Add((m_Container.Value, m_Container.Key));
-                            exportable = ClassIDType.ResourceManager.CanExport();
-                            break;
-                        case Mesh _ when ClassIDType.Mesh.CanExport():
-                        case TextAsset _ when ClassIDType.TextAsset.CanExport():
-                        case AnimationClip _ when ClassIDType.AnimationClip.CanExport():
-                        case Font _ when ClassIDType.Font.CanExport():
-                        case MovieTexture _ when ClassIDType.MovieTexture.CanExport():
-                        case Sprite _ when ClassIDType.Sprite.CanExport():
-                        case Material _ when ClassIDType.Material.CanExport():
-                        case MiHoYoBinData _ when ClassIDType.MiHoYoBinData.CanExport():
-                        case NapAssetBundleIndexAsset _ when ClassIDType.NapAssetBundleIndexAsset.CanExport():
-                        case Shader _ when ClassIDType.Shader.CanExport():
-                        case Animator _ when ClassIDType.Animator.CanExport():
-                        case MonoBehaviour _ when ClassIDType.MonoBehaviour.CanExport():
-                            exportable = true;
-                            break;
+                        switch (asset)
+                        {
+                            case GameObject m_GameObject:
+                                exportable = options.IncludeModelGameObjects && ClassIDType.GameObject.CanExport() && m_GameObject.HasModel();
+                                break;
+                            case PlayerSettings m_PlayerSettings:
+                                productName = m_PlayerSettings.productName;
+                                exportable = ClassIDType.PlayerSettings.CanExport();
+                                break;
+                            case AssetBundle m_AssetBundle:
+                                assetBundleName = m_AssetBundle.Name;
+                                if (!options.SkipContainer)
+                                    CollectBundleContainers(m_AssetBundle, containers);
+                                exportable = ClassIDType.AssetBundle.CanExport();
+                                break;
+                            case IndexObject m_IndexObject:
+                                foreach (var entry in m_IndexObject.AssetMap)
+                                    binDataNames.Add((entry.Value.Object, entry.Key));
+                                exportable = ClassIDType.IndexObject.CanExport();
+                                break;
+                            case ResourceManager m_ResourceManager:
+                                foreach (var m_Container in m_ResourceManager.m_Container)
+                                    containers.Add((m_Container.Value, m_Container.Key));
+                                exportable = ClassIDType.ResourceManager.CanExport();
+                                break;
+                            case Sprite _ when ClassIDType.Sprite.CanExport():
+                            case NapAssetBundleIndexAsset _ when ClassIDType.NapAssetBundleIndexAsset.CanExport():
+                            case Animator _ when ClassIDType.Animator.CanExport():
+                                exportable = true;
+                                break;
+                        }
                     }
-                    if (!exportable && options.IncludeExportableTypes && asset.type.CanExport())
+                    else
+                    {
+                        exportable = ExportableClasses.Contains(summary.ParsedType) && type.CanExport();
+                    }
+                    if (!exportable && options.IncludeExportableTypes && type.CanExport())
                         exportable = true;
                     if (!exportable && !options.DisplayAll)
                         continue;
 
-                    var row = new AssetRow(asset) { Index = rowIndex, FullSize = fullSize };
+                    var row = asset != null ? new AssetRow(asset) : new AssetRow(assetsFile, info, NameOf(summary));
+                    row.Index = rowIndex;
+                    row.FullSize = summary.FullSize;
                     if (row.Name == "")
                         row.Name = row.TypeString + "#" + rowIndex;
                     rows.Add(row);
-                    rowByObject.Add(asset, row);
+                    rowByKey.Add(row.Key, row);
                 }
             }
 
-            foreach (var (pptr, name) in binDataNames)
+            if (binDataNames.Count > 0)
+            {
+                status("Naming binary data...");
+                Progress.Reset();
+            }
+            for (var i = 0; i < binDataNames.Count; i++)
             {
                 token.ThrowIfCancellationRequested();
-                if (pptr.TryGet<MiHoYoBinData>(out var obj) && rowByObject.TryGetValue(obj, out var row))
+                Progress.Report(i + 1, binDataNames.Count);
+                var (pptr, name) = binDataNames[i];
+                if (pptr.TryGetInfo(out var binFile, out var binInfo) && rowByKey.TryGetValue((binFile, binInfo.m_PathID), out var row)
+                    && row.Type == ClassIDType.MiHoYoBinData && ClassIDType.MiHoYoBinData.CanParse())
                 {
                     if (int.TryParse(name, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hash))
                     {
@@ -167,14 +209,24 @@ namespace AnimeStudio.App
 
             if (!options.SkipContainer)
             {
-                foreach (var (pptr, container) in containers)
+                status($"Resolving {containers.Count} containers...");
+                Progress.Reset();
+                for (var i = 0; i < containers.Count; i++)
                 {
                     token.ThrowIfCancellationRequested();
-                    if (pptr.TryGet(out var obj) && rowByObject.TryGetValue(obj, out var row))
+                    Progress.Report(i + 1, containers.Count);
+                    var (pptr, container) = containers[i];
+                    if (pptr.TryGetInfo(out var targetFile, out var targetInfo) && rowByKey.TryGetValue((targetFile, targetInfo.m_PathID), out var row))
                         row.Container = container;
                 }
                 if (context.Game.Type.IsGISubGroup() || context.Game.Type.IsZZZ())
                     ContainerResolver.Update(rows, context.Game, context.Z3Paths);
+            }
+
+            foreach (var assetsFile in manager.assetsFileList)
+            {
+                foreach (var obj in assetsFile.KeptObjects.Where(x => ObjectFactory.IsCatalogOnly(x.type)).ToList())
+                    assetsFile.Release(obj);
             }
 
             return rows;
@@ -206,27 +258,32 @@ namespace AnimeStudio.App
         {
             status("Building tree structure...");
 
-            var rowByObject = new Dictionary<Object, AssetRow>(rows.Count);
+            var rowByKey = new Dictionary<(SerializedFile, long), AssetRow>(rows.Count);
             foreach (var row in rows)
-                rowByObject.Add(row.Asset, row);
+            {
+                if (row.SourceFile != null)
+                    rowByKey.TryAdd(row.Key, row);
+            }
 
             var scene = new SceneGraph();
-            var nodeByGameObject = new Dictionary<GameObject, int>();
-            int NodeOf(GameObject gameObject)
+            var resolver = new SceneResolver();
+            var nodes = new Dictionary<(SerializedFile, long), int>();
+            int NodeOf(SerializedFile file, in SceneObject gameObject)
             {
-                if (!nodeByGameObject.TryGetValue(gameObject, out var id))
+                if (!nodes.TryGetValue((file, gameObject.PathID), out var id))
                 {
-                    id = scene.AddNode(gameObject.m_Name, gameObject);
-                    nodeByGameObject.Add(gameObject, id);
+                    id = scene.AddNode(gameObject.Name, file, gameObject.PathID, resolver.HasModel(file, gameObject));
+                    nodes.Add((file, gameObject.PathID), id);
                 }
                 return id;
             }
-            void Link(Object obj, int node)
+            void Link(SerializedFile from, FileRef reference, int node)
             {
-                if (obj != null && rowByObject.TryGetValue(obj, out var row))
+                if (from.TryResolve(reference.FileID, out var file) && file.TryGetInfo(reference.PathID, out _) && rowByKey.TryGetValue((file, reference.PathID), out var row))
                     row.SceneNode = node;
             }
 
+            var components = new List<FileRef>();
             var files = manager.assetsFileList.GroupBy(x => x.originalPath ?? string.Empty).OrderBy(x => x.Key).ToList();
             Progress.Reset();
             for (var f = 0; f < files.Count; f++)
@@ -236,30 +293,29 @@ namespace AnimeStudio.App
                 foreach (var assetsFile in group)
                 {
                     var assetsFileNode = scene.AddNode(assetsFile.fileName);
-                    foreach (var obj in assetsFile.Objects)
+                    foreach (var pathID in assetsFile.GameObjectPathIDs)
                     {
                         token.ThrowIfCancellationRequested();
-                        if (obj is not GameObject m_GameObject)
+                        if (!assetsFile.TryGetSceneObject(pathID, out var m_GameObject, components))
                             continue;
 
-                        var current = NodeOf(m_GameObject);
-                        foreach (var pptr in m_GameObject.m_Components)
+                        var current = NodeOf(assetsFile, m_GameObject);
+                        foreach (var component in components)
                         {
-                            if (!pptr.TryGet(out var m_Component))
-                                continue;
-                            Link(m_Component, current);
-                            if (m_Component is MeshFilter m_MeshFilter && m_MeshFilter.m_Mesh.TryGet(out var filterMesh))
-                                Link(filterMesh, current);
-                            else if (m_Component is SkinnedMeshRenderer m_Skinned && m_Skinned.m_Mesh.TryGet(out var skinnedMesh))
-                                Link(skinnedMesh, current);
+                            Link(assetsFile, component, current);
+                            if (resolver.TryGet(assetsFile, component, out var componentFile, out var m_Component)
+                                && m_Component.Type is ClassIDType.MeshFilter or ClassIDType.SkinnedMeshRenderer)
+                            {
+                                Link(componentFile, m_Component.Target, current);
+                            }
                         }
 
                         var parent = assetsFileNode;
-                        if (m_GameObject.m_Transform != null
-                            && m_GameObject.m_Transform.m_Father.TryGet(out var m_Father)
-                            && m_Father.m_GameObject.TryGet(out var parentGameObject))
+                        if (resolver.TryGetComponent(assetsFile, components, x => x.IsTransform, out var transformFile, out var m_Transform)
+                            && resolver.TryGet(transformFile, m_Transform.Target, out var fatherFile, out var m_Father) && m_Father.IsTransform
+                            && resolver.TryGet(fatherFile, m_Father.GameObject, out var parentFile, out var parentGameObject) && parentGameObject.Type == ClassIDType.GameObject)
                         {
-                            parent = NodeOf(parentGameObject);
+                            parent = NodeOf(parentFile, parentGameObject);
                         }
                         scene.AddChild(parent, current);
                     }
@@ -283,6 +339,94 @@ namespace AnimeStudio.App
             return scene;
         }
 
+        private sealed class SceneResolver
+        {
+            private const string Unverified = "Unable to verify if  has meshes, skipping...";
+
+            private readonly Dictionary<(SerializedFile, long), bool> hasMesh = new();
+
+            public bool TryGet(SerializedFile from, FileRef reference, out SerializedFile file, out SceneObject record, List<FileRef> list = null)
+            {
+                record = default;
+                return from.TryResolve(reference.FileID, out file) && file.TryGetSceneObject(reference.PathID, out record, list);
+            }
+
+            public bool TryGetComponent(SerializedFile gameObjectFile, List<FileRef> components, Func<SceneObject, bool> kind, out SerializedFile file, out SceneObject component)
+            {
+                file = null;
+                component = default;
+                var found = false;
+                foreach (var reference in components)
+                {
+                    if (TryGet(gameObjectFile, reference, out var candidateFile, out var candidate) && kind(candidate))
+                    {
+                        file = candidateFile;
+                        component = candidate;
+                        found = true;
+                    }
+                }
+                return found;
+            }
+
+            private bool TryGetComponent(SerializedFile gameObjectFile, in SceneObject gameObject, Func<SceneObject, bool> kind, out SerializedFile file, out SceneObject component)
+            {
+                var components = new List<FileRef>();
+                gameObjectFile.TryGetSceneObject(gameObject.PathID, out _, components);
+                return TryGetComponent(gameObjectFile, components, kind, out file, out component);
+            }
+
+            public bool HasModel(SerializedFile file, in SceneObject gameObject)
+            {
+                if (!TryGetComponent(file, gameObject, x => x.IsTransform, out var transformFile, out var transform))
+                {
+                    Logger.Warning(Unverified);
+                    return false;
+                }
+                return HasMesh(transformFile, transform);
+            }
+
+            private bool HasMesh(SerializedFile file, in SceneObject transform)
+            {
+                var key = (file, transform.PathID);
+                if (hasMesh.TryGetValue(key, out var known))
+                    return known;
+                hasMesh[key] = false;
+                return hasMesh[key] = ComputeHasMesh(file, transform);
+            }
+
+            private bool ComputeHasMesh(SerializedFile file, in SceneObject transform)
+            {
+                if (!TryGet(file, transform.GameObject, out var gameObjectFile, out var gameObject) || gameObject.Type != ClassIDType.GameObject)
+                {
+                    Logger.Warning(Unverified);
+                    return false;
+                }
+                var result = false;
+                if (TryGetComponent(gameObjectFile, gameObject, x => x.Type == ClassIDType.MeshRenderer, out var rendererFile, out var renderer))
+                {
+                    // the mesh is in the MeshFilter of the same GameObject
+                    if (!TryGet(rendererFile, renderer.GameObject, out var ownerFile, out var owner) || owner.Type != ClassIDType.GameObject)
+                    {
+                        Logger.Warning(Unverified);
+                        return false;
+                    }
+                    result |= TryGetComponent(ownerFile, owner, x => x.Type == ClassIDType.MeshFilter, out var filterFile, out var filter)
+                        && filter.Target.In<Mesh>(filterFile).Exists();
+                }
+                if (TryGetComponent(gameObjectFile, gameObject, x => x.Type == ClassIDType.SkinnedMeshRenderer, out var skinnedFile, out var skinned))
+                    result |= skinned.Target.In<Mesh>(skinnedFile).Exists();
+
+                var children = new List<FileRef>();
+                file.TryGetSceneObject(transform.PathID, out _, children);
+                foreach (var reference in children)
+                {
+                    if (TryGet(file, reference, out var childFile, out var child) && child.IsTransform)
+                        result |= HasMesh(childFile, child);
+                }
+                return result;
+            }
+        }
+
         private static IReadOnlyList<ClassStructureGroup> BuildClassStructures(AssetsManager manager, CancellationToken token)
         {
             var typeMap = new Dictionary<string, SortedDictionary<int, ClassStructure>>();
@@ -294,10 +438,11 @@ namespace AnimeStudio.App
                     items = new SortedDictionary<int, ClassStructure>();
                     typeMap.Add(assetsFile.unityVersion, items);
                 }
-                foreach (var type in assetsFile.m_Types.Where(x => x.m_Type != null))
+                if (assetsFile.ClassTrees == null)
+                    continue;
+                foreach (var (key, tree) in assetsFile.ClassTrees)
                 {
-                    var key = type.m_ScriptTypeIndex >= 0 ? -1 - type.m_ScriptTypeIndex : type.classID;
-                    items[key] = new ClassStructure(key, type.m_Type);
+                    items[key] = new ClassStructure(key, tree);
                 }
             }
             return typeMap.Select(x => new ClassStructureGroup(x.Key, x.Value.Values.ToList())).ToList();

@@ -16,7 +16,7 @@ namespace AnimeStudio
         #region AnimationClip
         public static IEnumerable<GameObject> FindRoots(this AnimationClip clip)
         {
-            foreach (var asset in clip.assetsFile.assetsManager.assetsFileList.SelectMany(x => x.Objects))
+            foreach (var asset in clip.assetsFile.assetsManager.assetsFileList.SelectMany(x => x.EnumerateObjects(ClassIDType.Animator, ClassIDType.Animation)))
             {
                 switch (asset.type)
                 {
@@ -49,7 +49,7 @@ namespace AnimeStudio
         public static Dictionary<uint, string> FindTOS(this AnimationClip clip)
         {
             var tos = new Dictionary<uint, string>() { { 0, string.Empty } };
-            foreach (var asset in clip.assetsFile.assetsManager.assetsFileList.SelectMany(x => x.Objects).OrderBy(x => x.type).ToArray())
+            foreach (var asset in clip.assetsFile.assetsManager.assetsFileList.SelectMany(x => x.EnumerateObjects(ClassIDType.Avatar, ClassIDType.Animator, ClassIDType.Animation)).OrderBy(x => x.type).ToArray())
             {
                 switch (asset.type)
                 {

@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
 using AnimeStudio.GUI.Core;
@@ -122,7 +123,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         private bool CanConfirm() => Selected != null;
 
         [RelayCommand(CanExecute = nameof(CanConfirm))]
-        private void Confirm()
+        private async Task Confirm()
         {
             var game = Selected;
             if (game == null)
@@ -138,7 +139,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 session.Settings.LastUnityCNKey = CustomKey;
             }
             session.SetGame(game);
-            Shell.OnGameChanged();
+            await Shell.OnGameChangedAsync();
             Refresh();
             ShowNotice($"Game set to {Describe(game)}");
             Close();

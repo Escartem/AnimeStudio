@@ -38,6 +38,7 @@ namespace AnimeStudio.GUI.Core
         public bool ResolveDependencies { get; set; } = true;
         public bool SkipContainer { get; set; }
         public bool UseBundleContainerName { get; set; }
+        public MemoryStrategy MemoryStrategy { get; set; } = MemoryStrategy.Balanced;
         public Dictionary<ClassIDType, (bool Parse, bool Export)> Types { get; set; } = DefaultTypes();
 
         // Export

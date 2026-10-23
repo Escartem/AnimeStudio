@@ -289,8 +289,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             }
 
             Logger.Info("Loading...");
+            // the load resets the session
             session.SetGame(GameManager.GetGameByType(ResourceMap.GetGameType()));
-            Shell.OnGameChanged();
             await Shell.LoadPathsAsync(items, paths);
         }
 
@@ -307,7 +307,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             var (wanted, files) = await Task.Run(() => (
                 selected.Select(x => (x.Container, x.Name, x.Type, x.PathID)).ToHashSet(),
                 selected.Select(x => x.Source).Distinct().ToList()));
-            Shell.ResetFromBrowser();
+            await Shell.ResetFromBrowserAsync();
             var manager = session.AssetsManager;
             manager.Game = session.Game;
             manager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };

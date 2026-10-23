@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
@@ -25,7 +26,7 @@ namespace AnimeStudio
         }
 
         public long Length => BaseStream.Length;
-        public long Remaining => Length - Position;
+        public virtual long Remaining => Length - Position;
 
         public override short ReadInt16()
         {
@@ -114,9 +115,16 @@ namespace AnimeStudio
             {
                 return Array.Empty<byte>();
             }
+            // a corrupt length would allocate up to 2 GB
+            if (count > 0 && BaseStream.CanSeek)
+            {
+                count = (int)Math.Min(count, Math.Max(Remaining, 0));
+                if (count == 0)
+                {
+                    return Array.Empty<byte>();
+                }
+            }
 
-            // Single destination buffer — avoids List growth + final ToArray copy that
-            // previously doubled peak memory for large reads (object hashing, etc.).
             var result = new byte[count];
             int offset = 0;
             int remaining = count;
@@ -129,10 +137,7 @@ namespace AnimeStudio
                     {
                         return Array.Empty<byte>();
                     }
-                    if (offset < count)
-                    {
-                        Array.Resize(ref result, offset);
-                    }
+                    Array.Resize(ref result, offset);
                     break;
                 }
                 offset += n;
@@ -171,19 +176,36 @@ namespace AnimeStudio
 
         public string ReadStringToNull(int maxLength = 32767)
         {
-            var bytes = new List<byte>();
+            Span<byte> bytes = stackalloc byte[256];
+            byte[] rented = null;
             int count = 0;
-            while (Remaining > 0 && count < maxLength)
+            try
             {
-                var b = ReadByte();
-                if (b == 0)
+                while (Remaining > 0 && count < maxLength)
                 {
-                    break;
+                    var b = ReadByte();
+                    if (b == 0)
+                    {
+                        break;
+                    }
+                    if (count == bytes.Length)
+                    {
+                        var larger = ArrayPool<byte>.Shared.Rent(bytes.Length * 2);
+                        bytes.CopyTo(larger);
+                        if (rented != null)
+                            ArrayPool<byte>.Shared.Return(rented);
+                        rented = larger;
+                        bytes = larger;
+                    }
+                    bytes[count++] = b;
                 }
-                bytes.Add(b);
-                count++;
+                return Encoding.UTF8.GetString(bytes[..count]);
             }
-            return Encoding.UTF8.GetString(bytes.ToArray());
+            finally
+            {
+                if (rented != null)
+                    ArrayPool<byte>.Shared.Return(rented);
+            }
         }
 
         public Quaternion ReadQuaternion()
@@ -236,9 +258,17 @@ namespace AnimeStudio
             return str;
         }
 
-        internal T[] ReadArray<T>(Func<T> del, int length)
+        internal T[] ReadArray<T>(Func<T> del, int length, int minElementSize = 0)
         {
-            if (length < 0x1000)
+            if (length < 0)
+            {
+                throw new EndOfStreamException($"Invalid array length {length}");
+            }
+            if (minElementSize > 0 && BaseStream.CanSeek && (long)length * minElementSize > Remaining)
+            {
+                throw new EndOfStreamException($"Array of {length} elements doesn't fit in the {Remaining} bytes left");
+            }
+            if (minElementSize > 0 || length < 0x1000)
             {
                 var array = new T[length];
                 for (int i = 0; i < length; i++)
@@ -264,7 +294,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadBoolean, length);
+            return ReadArray(ReadBoolean, length, 1);
         }
 
         public byte[] ReadUInt8Array(int length = -1)
@@ -282,7 +312,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadInt16, length);
+            return ReadArray(ReadInt16, length, 2);
         }
 
         public ushort[] ReadUInt16Array(int length = -1)
@@ -291,7 +321,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadUInt16, length);
+            return ReadArray(ReadUInt16, length, 2);
         }
 
         public int[] ReadInt32Array(int length = -1)
@@ -300,7 +330,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadInt32, length);
+            return ReadArray(ReadInt32, length, 4);
         }
 
         public uint[] ReadUInt32Array(int length = -1)
@@ -309,7 +339,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadUInt32, length);
+            return ReadArray(ReadUInt32, length, 4);
         }
 
         public ulong[] ReadUInt64Array(int length = -1)
@@ -318,7 +348,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadUInt64, length);
+            return ReadArray(ReadUInt64, length, 8);
         }
 
         public uint[][] ReadUInt32ArrayArray(int length = -1)
@@ -327,7 +357,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(() => ReadUInt32Array(), length);
+            return ReadArray(() => ReadUInt32Array(), length, 4);
         }
 
         public float[] ReadSingleArray(int length = -1)
@@ -336,7 +366,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadSingle, length);
+            return ReadArray(ReadSingle, length, 4);
         }
 
         public string[] ReadStringArray(int length = -1)
@@ -345,7 +375,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadAlignedString, length);
+            return ReadArray(ReadAlignedString, length, 4);
         }
 
         public Vector2[] ReadVector2Array(int length = -1)
@@ -354,7 +384,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadVector2, length);
+            return ReadArray(ReadVector2, length, 8);
         }
 
         public Vector4[] ReadVector4Array(int length = -1)
@@ -363,7 +393,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadVector4, length);
+            return ReadArray(ReadVector4, length, 16);
         }
 
         public Matrix4x4[] ReadMatrixArray(int length = -1)
@@ -372,7 +402,7 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadMatrix, length);
+            return ReadArray(ReadMatrix, length, 64);
         }
     }
 }

@@ -34,7 +34,39 @@ namespace AnimeStudio
             }
 
             var m_Layer = reader.ReadInt32();
-            m_Name = reader.ReadAlignedString();
+            // Names repeat a lot (bones, LODs), pooled.
+            m_Name = reader.assetsFile.assetsManager.Intern(reader.ReadAlignedString());
+        }
+
+        // last component of each kind wins
+        public void LinkComponents()
+        {
+            foreach (var pptr in m_Components)
+            {
+                if (!pptr.TryGetInfo(out _, out var info) || !ObjectFactory.IsLinkedComponent(SerializedFile.TypeOf(info)) || !pptr.TryGet(out var m_Component))
+                    continue;
+                switch (m_Component)
+                {
+                    case Transform transform:
+                        m_Transform = transform;
+                        break;
+                    case MeshRenderer meshRenderer:
+                        m_MeshRenderer = meshRenderer;
+                        break;
+                    case MeshFilter meshFilter:
+                        m_MeshFilter = meshFilter;
+                        break;
+                    case SkinnedMeshRenderer skinnedMeshRenderer:
+                        m_SkinnedMeshRenderer = skinnedMeshRenderer;
+                        break;
+                    case Animator animator:
+                        m_Animator = animator;
+                        break;
+                    case Animation animation:
+                        m_Animation = animation;
+                        break;
+                }
+            }
         }
 
         public bool HasModel() => HasMesh(m_Transform, new List<bool>());
@@ -46,14 +78,12 @@ namespace AnimeStudio
 
                 if (m_GameObject.m_MeshRenderer != null)
                 {
-                    var mesh = GetMesh(m_GameObject.m_MeshRenderer);
-                    meshes.Add(mesh != null);
+                    meshes.Add(RendererHasMesh(m_GameObject.m_MeshRenderer));
                 }
 
                 if (m_GameObject.m_SkinnedMeshRenderer != null)
                 {
-                    var mesh = GetMesh(m_GameObject.m_SkinnedMeshRenderer);
-                    meshes.Add(mesh != null);
+                    meshes.Add(RendererHasMesh(m_GameObject.m_SkinnedMeshRenderer));
                 }
 
                 foreach (var pptr in m_Transform.m_Children)
@@ -71,28 +101,14 @@ namespace AnimeStudio
             }
         }
 
-        private static Mesh GetMesh(Renderer meshR)
+        private static bool RendererHasMesh(Renderer meshR)
         {
             if (meshR is SkinnedMeshRenderer sMesh)
             {
-                if (sMesh.m_Mesh.TryGet(out var m_Mesh))
-                {
-                    return m_Mesh;
-                }
+                return sMesh.m_Mesh.Exists();
             }
-            else
-            {
-                meshR.m_GameObject.TryGet(out var m_GameObject);
-                if (m_GameObject.m_MeshFilter != null)
-                {
-                    if (m_GameObject.m_MeshFilter.m_Mesh.TryGet(out var m_Mesh))
-                    {
-                        return m_Mesh;
-                    }
-                }
-            }
-
-            return null;
+            meshR.m_GameObject.TryGet(out var m_GameObject);
+            return m_GameObject.m_MeshFilter != null && m_GameObject.m_MeshFilter.m_Mesh.Exists();
         }
     }
 }

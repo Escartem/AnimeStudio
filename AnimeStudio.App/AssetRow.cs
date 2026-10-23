@@ -8,7 +8,8 @@ namespace AnimeStudio.App
     {
         private static readonly ConcurrentDictionary<ClassIDType, string> typeNames = new();
 
-        public readonly Object Asset;
+        // Kept objects are held, the others are read again when asked for.
+        private readonly Object keptAsset;
         public readonly SerializedFile SourceFile;
         public ClassIDType Type { get; }
         public long PathID { get; }
@@ -30,12 +31,21 @@ namespace AnimeStudio.App
 
         public AssetRow(Object asset)
         {
-            Asset = asset;
+            keptAsset = ObjectFactory.IsAlwaysKept(asset.type) ? asset : null;
             Name = asset.Name;
             SourceFile = asset.assetsFile;
             Type = asset.type;
             PathID = asset.m_PathID;
             FullSize = asset.byteSize;
+        }
+
+        public AssetRow(SerializedFile file, ObjectInfo info, string name)
+        {
+            Name = name;
+            SourceFile = file;
+            Type = SerializedFile.TypeOf(info);
+            PathID = info.m_PathID;
+            FullSize = info.byteSize;
         }
 
         public AssetRow(string name, ClassIDType type, string externalPath, long fullSize, string container = "")
@@ -51,7 +61,12 @@ namespace AnimeStudio.App
 
         public string TypeString => GetTypeName(Type);
 
-        public string Hash => hash ??= Asset.GetHash();
+        // null for virtual rows, can read the object so callers hold AssetIo
+        public Object Asset => keptAsset ?? (SourceFile != null && SourceFile.TryGetObject(PathID, out var asset) ? asset : null);
+
+        public (SerializedFile File, long PathID) Key => (SourceFile, PathID);
+
+        public string Hash => hash ??= SourceFile.TryGetInfo(PathID, out var info) ? SourceFile.GetRawHash(info) : string.Empty;
         public bool HasHash => hash != null;
         public string CachedHash => hash;
 

@@ -32,6 +32,9 @@ namespace AnimeStudio
             this.leaveOpen = leaveOpen;
         }
 
+        public Stream BaseStream => baseStream;
+        public long Start => start;
+
         public override bool CanRead => baseStream.CanRead;
         public override bool CanSeek => baseStream.CanSeek;
         public override bool CanWrite => false;

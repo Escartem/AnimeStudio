@@ -43,6 +43,13 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [ObservableProperty, NotifyPropertyChangedFor(nameof(IsBusy))] private int progress;
 
         public bool IsBusy => Progress > 0 && Progress < 100;
+
+        // Files of a multi-file load, above the bar of the current step. Hidden for a single item.
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(HasOverall))] private int overallTotal;
+        [ObservableProperty] private int overallValue;
+        [ObservableProperty] private string overallText;
+
+        public bool HasOverall => OverallTotal > 1;
         [ObservableProperty, NotifyPropertyChangedFor(nameof(HasErrors))] private int errorCount;
 
         public bool HasErrors => ErrorCount > 0;
@@ -157,6 +164,10 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 lastStatusVersion = status.Version;
                 StatusText = string.IsNullOrEmpty(status.Status) ? ReadyText : status.Status;
                 Progress = status.ProgressValue;
+                var (current, total) = status.Overall;
+                OverallTotal = total;
+                OverallValue = current;
+                OverallText = total > 1 ? $"File {Math.Min(current + 1, total)} of {total}" : null;
             }
             if (busyClock != null)
                 BusyElapsed = busyClock.Elapsed.ToString(busyClock.Elapsed.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss");

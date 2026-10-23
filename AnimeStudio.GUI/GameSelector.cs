@@ -106,6 +106,8 @@ namespace AnimeStudio.GUI
                     session.Settings.LastUnityCNKey = customKeyText.Text;
                 }
             }
+            // What is loaded was read for the previous game.
+            session.Reset();
             session.SetGame(selectedGame);
             DialogResult = DialogResult.OK;
             Close();

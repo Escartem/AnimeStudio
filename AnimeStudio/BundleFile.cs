@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Collections.Generic;
 using System.Buffers;
 
+
 namespace AnimeStudio
 {
     [Flags]
@@ -46,7 +47,7 @@ namespace AnimeStudio
         Oodle = 9,
     }
 
-    public class BundleFile
+    public class BundleFile : ArchiveFile
     {
         public class Header
         {
@@ -111,19 +112,15 @@ namespace AnimeStudio
 
         private Game Game;
         private UnityCN UnityCN;
+        private string path;
 
-        public Header m_Header;
-        private List<Node> m_DirectoryInfo;
-        private List<StorageBlock> m_BlocksInfo;
-
-        public List<StreamFile> fileList;
-        
         private bool HasUncompressedDataHash = true;
         private bool HasBlockInfoNeedPaddingAtStart = true;
 
         public BundleFile(FileReader reader, Game game)
         {
             Game = game;
+            path = reader.FullPath;
             m_Header = ReadBundleHeader(reader);
             switch (m_Header.signature)
             {
@@ -139,7 +136,7 @@ namespace AnimeStudio
                     using (var blocksStream = CreateBlocksStream(reader.FullPath))
                     {
                         ReadBlocksAndDirectory(reader, blocksStream);
-                        ReadFiles(blocksStream, reader.FullPath);
+                        ReadFiles(blocksStream);
                     }
                     break;
                 case "UnityFS":
@@ -155,11 +152,7 @@ namespace AnimeStudio
                         ReadUnityCN(reader);
                     }
                     ReadBlocksInfoAndDirectory(reader);
-                    using (var blocksStream = CreateBlocksStream(reader.FullPath))
-                    {
-                        ReadBlocks(reader, blocksStream);
-                        ReadFiles(blocksStream, reader.FullPath);
-                    }
+                    ReadBlocks(reader);
                     break;
             }
         }
@@ -258,36 +251,6 @@ namespace AnimeStudio
             reader.Position = m_Header.size;
         }
 
-        private Stream CreateBlocksStream(string path)
-        {
-            Stream blocksStream;
-            var uncompressedSizeSum = m_BlocksInfo.Sum(x => (long)x.uncompressedSize);
-            Logger.Verbose($"Total size of decompressed blocks: {uncompressedSizeSum}");
-
-            // Guard against corrupt/misaligned block info that would request multi-GB buffers.
-            // Real UnityFS blocks are rarely more than a few hundred MB decompressed.
-            const long maxInMemory = 512L * 1024 * 1024; // 512 MB
-            if (uncompressedSizeSum <= 0)
-            {
-                throw new InvalidDataException($"Invalid decompressed block size: {uncompressedSizeSum}");
-            }
-            if (uncompressedSizeSum >= int.MaxValue || uncompressedSizeSum > maxInMemory)
-            {
-                /*var memoryMappedFile = MemoryMappedFile.CreateNew(null, uncompressedSizeSum);
-                assetsDataStream = memoryMappedFile.CreateViewStream();*/
-                Logger.Verbose($"Using temp file for large decompressed blocks ({uncompressedSizeSum} bytes)");
-                blocksStream = new FileStream(path + ".temp", FileMode.Create, FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose);
-            }
-            else
-            {
-                // publiclyVisible so ReadFiles can slice CAB streams from the same buffer
-                // instead of allocating a second full copy of every node (halves peak RAM).
-                var buffer = GC.AllocateUninitializedArray<byte>((int)uncompressedSizeSum);
-                blocksStream = new MemoryStream(buffer, 0, buffer.Length, writable: true, publiclyVisible: true);
-            }
-            return blocksStream;
-        }
-
         private void ReadBlocksAndDirectory(FileReader reader, Stream blocksStream)
         {
             Logger.Verbose($"Writing block and directory to blocks stream...");
@@ -317,59 +280,6 @@ namespace AnimeStudio
                     offset = blocksReader.ReadUInt32(),
                     size = blocksReader.ReadUInt32()
                 });
-            }
-        }
-
-        public void ReadFiles(Stream blocksStream, string path)
-        {
-            Logger.Verbose($"Writing files from blocks stream...");
-
-            fileList = new List<StreamFile>();
-            // Prefer zero-copy slices over the decompressed block buffer when possible.
-            ArraySegment<byte> shared = default;
-            bool hasShared = blocksStream is MemoryStream memoryStream
-                             && memoryStream.TryGetBuffer(out shared)
-                             && shared.Array != null;
-
-            for (int i = 0; i < m_DirectoryInfo.Count; i++)
-            {
-                var node = m_DirectoryInfo[i];
-                var file = new StreamFile();
-                fileList.Add(file);
-                file.path = node.path;
-                file.fileName = Path.GetFileName(node.path);
-                if (node.size >= int.MaxValue)
-                {
-                    /*var memoryMappedFile = MemoryMappedFile.CreateNew(null, entryinfo_size);
-                    file.stream = memoryMappedFile.CreateViewStream();*/
-                    var extractPath = path + "_unpacked" + Path.DirectorySeparatorChar;
-                    Directory.CreateDirectory(extractPath);
-                    file.stream = new FileStream(extractPath + file.fileName, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite);
-                    blocksStream.Position = node.offset;
-                    blocksStream.CopyTo(file.stream, node.size);
-                    file.stream.Position = 0;
-                }
-                else if (hasShared
-                         && node.offset >= 0
-                         && node.offset <= int.MaxValue
-                         && node.size <= int.MaxValue
-                         && node.offset + node.size <= shared.Count)
-                {
-                    // View into the shared decompressed buffer — no per-CAB copy.
-                    file.stream = new MemoryStream(
-                        shared.Array,
-                        shared.Offset + (int)node.offset,
-                        (int)node.size,
-                        writable: false,
-                        publiclyVisible: true);
-                }
-                else
-                {
-                    file.stream = new MemoryStream((int)node.size);
-                    blocksStream.Position = node.offset;
-                    blocksStream.CopyTo(file.stream, node.size);
-                    file.stream.Position = 0;
-                }
             }
         }
 
@@ -465,9 +375,7 @@ namespace AnimeStudio
             if ((m_Header.flags & ArchiveFlags.BlocksInfoAtTheEnd) != 0) //kArchiveBlocksInfoAtTheEnd
             {
                 var position = reader.Position;
-                // Multi-bundle containers (HSR ENCR .block) share one outer stream. Using
-                // BaseStream.Length would seek to the end of the entire .block and parse the
-                // wrong trailer. Prefer header.size (bundle byte length from signature).
+                // a HSR .block has many bundles, the stream end isn't the bundle end
                 long bundleEnd = m_Header.size > 0
                     ? m_Header.size
                     : reader.BaseStream.Length;
@@ -587,329 +495,167 @@ namespace AnimeStudio
             }
         }
 
-        private void ReadBlocks(FileReader reader, Stream blocksStream)
+        // How a block's bytes are decompressed, from its compression flag and the game. Several flags share a value
+        // (5 is Lz4Mr0k, Lz4Inv, Zstd and Lz4Lit5) so the order of the arms matters.
+        private enum BlockCodec { Lz4, Lz4Inv, Lz4Ak, Lz4Lit, Zstd, Oodle }
+
+        private BlockCodec GetCodec(CompressionType compressionType) => compressionType switch
         {
-            Logger.Verbose($"Writing block to blocks stream...");
+            CompressionType.OodleHSR or CompressionType.OodleMr0k => BlockCodec.Oodle,
+            CompressionType.Lz4 or CompressionType.Lz4HC => BlockCodec.Lz4,
+            CompressionType.Lz4Mr0k when Game.Type.IsMhyGroup() => BlockCodec.Lz4,
+            CompressionType.Lz4Inv when Game.Type.IsArknightsEndfieldCB2() => BlockCodec.Lz4Inv,
+            CompressionType.Lz4Inv when Game.Type.IsArknightsEndfieldCB1() => BlockCodec.Lz4Ak,
+            CompressionType.Lz4Lit4 or CompressionType.Lz4Lit5 when Game.Type.IsExAstris() => BlockCodec.Lz4Lit,
+            CompressionType.Zstd when !Game.Type.IsMhyGroup() => BlockCodec.Zstd,
+            CompressionType.Lz4Lit4 or CompressionType.Lz4Lit5 when Game.Type.IsArknights() => BlockCodec.Lz4Ak,
+            _ => throw new IOException($"Unsupported compression type {compressionType}"),
+        };
 
-            byte[] firstBlockBytes = new byte[0];
-            Span<byte> firstBlockSpan = Span<byte>.Empty;
+        // UnityCN decrypts with a shared static transform, the other block crypto is pure.
+        protected internal override bool ParallelDecode => !Game.IsUnityCN() && !Game.Type.IsAzurPromiliaCBT2();
 
-            for (int i = 0; i < m_BlocksInfo.Count; i++)
+        protected internal override void DecodeBlock(int index, byte[] raw, int rawLength, byte[] destination)
+        {
+            var blockInfo = m_BlocksInfo[index];
+            var compressionType = (CompressionType)(blockInfo.flags & StorageBlockFlags.CompressionTypeMask);
+            Logger.Verbose($"Decoding block {index}, compression type {compressionType}");
+            switch (compressionType)
             {
-                Logger.Verbose($"Reading block {i}...");
-                var blockInfo = m_BlocksInfo[i];
-                var compressionType = (CompressionType)(blockInfo.flags & StorageBlockFlags.CompressionTypeMask);
-                Logger.Verbose($"Block compression type {compressionType}");
-                switch (compressionType) //kStorageBlockCompressionTypeMask
-                {
-                    case CompressionType.None: //None
-                        {
-                            reader.BaseStream.CopyTo(blocksStream, blockInfo.compressedSize);
-                            break;
-                        }
-                    case CompressionType.Lzma: //LZMA
-                        {
-                            var compressedStream = reader.BaseStream;
-                            if (Game.Type.IsNetEase() && i == 0)
-                            {
-                                var compressedBytesSpan = reader.ReadBytes((int)blockInfo.compressedSize).AsSpan();
-                                NetEaseUtils.DecryptWithoutHeader(compressedBytesSpan);
-                                var ms = new MemoryStream(compressedBytesSpan.ToArray());
-                                compressedStream = ms;
-                            }
-                            SevenZipHelper.StreamDecompress(compressedStream, blocksStream, blockInfo.compressedSize, blockInfo.uncompressedSize);
-                            break;
-                        }
-                    case CompressionType.OodleHSR:
-                    case CompressionType.OodleMr0k:
-                        {
-                            // Star Rail v2.7 fix, thanks to Yarik
-                            var compressedSize = (int)blockInfo.compressedSize;
-                            var uncompressedSize = (int)blockInfo.uncompressedSize;
-
-                            // Avoid ArrayPool for large blocks: Shared keeps returned buffers for
-                            // reuse, so walking 100+ HSR ENCRs would permanently retain the largest
-                            // (~100MB+) decompress buffers in the pool for the process lifetime.
-                            const int arrayPoolLimit = 1 * 1024 * 1024;
-                            var poolCompressed = compressedSize <= arrayPoolLimit;
-                            var poolUncompressed = uncompressedSize <= arrayPoolLimit;
-                            var compressedBytes = poolCompressed
-                                ? ArrayPool<byte>.Shared.Rent(compressedSize)
-                                : GC.AllocateUninitializedArray<byte>(compressedSize);
-                            var uncompressedBytes = poolUncompressed
-                                ? ArrayPool<byte>.Shared.Rent(uncompressedSize)
-                                : GC.AllocateUninitializedArray<byte>(uncompressedSize);
-
-                            var compressedBytesSpan = compressedBytes.AsSpan(0, compressedSize);
-                            var uncompressedBytesSpan = uncompressedBytes.AsSpan(0, uncompressedSize);
-
-                            try
-                            {
-                                reader.Read(compressedBytesSpan);
-                                if (compressionType == CompressionType.OodleMr0k && Mr0kUtils.IsMr0k(compressedBytes))
-                                {
-                                    Logger.Verbose($"Block encrypted with mr0k, decrypting...");
-                                    compressedBytesSpan = Mr0kUtils.Decrypt(compressedBytesSpan, (Mr0k)Game);
-                                }
-
-                                var numWrite = OodleHelper.Decompress(compressedBytesSpan, uncompressedBytesSpan);
-                                if (numWrite != uncompressedSize)
-                                {
-                                    Logger.Warning($"Oodle decompression error, write {numWrite} bytes but expected {uncompressedSize} bytes");
-                                }
-                            }
-                            finally
-                            {
-                                blocksStream.Write(uncompressedBytesSpan);
-                                if (poolCompressed)
-                                    ArrayPool<byte>.Shared.Return(compressedBytes, true);
-                                if (poolUncompressed)
-                                    ArrayPool<byte>.Shared.Return(uncompressedBytes, true);
-                            }
-
-                            break;
-                        }
-                    case CompressionType.Lz4: //LZ4
-                    case CompressionType.Lz4HC: //LZ4HC
-                    case CompressionType.Lz4Mr0k when Game.Type.IsMhyGroup(): //Lz4Mr0k
-                        {
-                            var compressedSize = (int)blockInfo.compressedSize;
-                            var uncompressedSize = (int)blockInfo.uncompressedSize;
-
-                            var compressedBytes = ArrayPool<byte>.Shared.Rent(compressedSize);
-                            var uncompressedBytes = ArrayPool<byte>.Shared.Rent(uncompressedSize);
-
-                            try
-                            {
-                                var compressedBytesSpan = compressedBytes.AsSpan(0, compressedSize);
-                                var uncompressedBytesSpan = uncompressedBytes.AsSpan(0, uncompressedSize);
-
-                                reader.Read(compressedBytesSpan);
-
-                                if (Game.Type.IsHNACB1())
-                                {
-                                    if (i == 0)
-                                    {
-                                        // if first block, decrypt
-                                        WmvUtils.Decrypt(compressedBytesSpan);
-                                    }
-                                    else
-                                    {
-                                        // else, xor with first one
-                                        for (int j = 0; j < compressedBytesSpan.Length; j++)
-                                        {
-                                            compressedBytesSpan[j] ^= firstBlockSpan[j % firstBlockSpan.Length];
-                                        }
-                                    }
-                                }
-                                
-                                if (compressionType == CompressionType.Lz4Mr0k && Mr0kUtils.IsMr0k(compressedBytes))
-                                {
-                                    Logger.Verbose($"Block encrypted with mr0k, decrypting...");
-                                    compressedBytesSpan = Mr0kUtils.Decrypt(compressedBytesSpan, (Mr0k)Game);
-                                }
-                                if (Game.IsUnityCN() && ((int)blockInfo.flags & 0x100) != 0)
-                                {
-                                    Logger.Verbose($"Decrypting block with UnityCN...");
-                                    UnityCN.DecryptBlock(compressedBytes, compressedSize, i);
-                                }
-                                if (Game.Type.IsAzurPromiliaCBT2() && ((int)blockInfo.flags & 0x100) != 0)
-                                {
-                                    Logger.Verbose($"Decrypting block with AzurPromilia CBT2...");
-                                    UnityCN.DecryptBlock(compressedBytes, compressedSize, i);
-                                }
-                                if (Game.Type.IsNetEase() && i == 0)
-                                {
-                                    NetEaseUtils.DecryptWithHeader(compressedBytesSpan);
-                                }
-                                if ((Game.Type.IsArknightsEndfieldCB1() || Game.Type.IsArknightsEndfieldCB2()) && i == 0 && compressedBytesSpan[..32].Count((byte)0xa6) > 5)
-                                {
-                                    FairGuardUtils.Decrypt(compressedBytesSpan, Game.Type);
-                                }
-                                if (Game.Type.IsOPFP())
-                                {
-                                    OPFPUtils.Decrypt(compressedBytesSpan, reader.FullPath);
-                                }
-                                var numWrite = LZ4.Instance.Decompress(compressedBytesSpan, uncompressedBytesSpan);
-                                if (numWrite != uncompressedSize)
-                                {
-                                    throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {uncompressedSize} bytes");
-                                }
-
-                                if (Game.Type.IsHNACB1() && i == 0)
-                                {
-                                    firstBlockBytes = ArrayPool<byte>.Shared.Rent(uncompressedSize);
-                                    firstBlockSpan = firstBlockBytes.AsSpan(0, uncompressedSize);
-                                    uncompressedBytesSpan.CopyTo(firstBlockSpan);
-                                }
-
-                                blocksStream.Write(uncompressedBytesSpan);
-                            }
-                            finally
-                            {
-                                ArrayPool<byte>.Shared.Return(compressedBytes, true);
-                                ArrayPool<byte>.Shared.Return(uncompressedBytes, true);
-                            }
-                            break;
-                        }
-                    case CompressionType.Lz4Inv when Game.Type.IsArknightsEndfieldCB2():
-                        {
-                            var compressedSize = (int)blockInfo.compressedSize;
-                            var uncompressedSize = (int)blockInfo.uncompressedSize;
-
-                            var compressedBytes = ArrayPool<byte>.Shared.Rent(compressedSize);
-                            var uncompressedBytes = ArrayPool<byte>.Shared.Rent(uncompressedSize);
-
-                            var compressedBytesSpan = compressedBytes.AsSpan(0, compressedSize);
-                            var uncompressedBytesSpan = uncompressedBytes.AsSpan(0, uncompressedSize);
-
-                            try
-                            {
-                                reader.Read(compressedBytesSpan);
-                                if (i == 0 && compressedBytesSpan[..32].Count((byte)0xa6) > 5)
-                                {
-                                    FairGuardUtils.Decrypt(compressedBytesSpan, Game.Type);
-                                }
-
-                                var numWrite = LZ4Inv.Instance.Decompress(compressedBytesSpan, uncompressedBytesSpan);
-                                if (numWrite != uncompressedSize)
-                                {
-                                    throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {uncompressedSize} bytes");
-                                }
-                                blocksStream.Write(uncompressedBytesSpan);
-                            }
-                            finally
-                            {
-                                ArrayPool<byte>.Shared.Return(compressedBytes, true);
-                                ArrayPool<byte>.Shared.Return(uncompressedBytes, true);
-                            }
-                            break;
-                        }
-                    case CompressionType.Lz4Inv when Game.Type.IsArknightsEndfieldCB1():
-                        {
-                            var compressedSize = (int)blockInfo.compressedSize;
-                            var uncompressedSize = (int)blockInfo.uncompressedSize;
-
-                            var compressedBytes = ArrayPool<byte>.Shared.Rent(compressedSize);
-                            var uncompressedBytes = ArrayPool<byte>.Shared.Rent(uncompressedSize);
-
-                            var compressedBytesSpan = compressedBytes.AsSpan(0, compressedSize);
-                            var uncompressedBytesSpan = uncompressedBytes.AsSpan(0, uncompressedSize);
-
-                            try
-                            {
-                                reader.Read(compressedBytesSpan);
-                                if (i == 0 && compressedBytesSpan[..32].Count((byte)0xa6) > 5)
-                                {
-                                    FairGuardUtils.Decrypt(compressedBytesSpan, Game.Type);
-                                }
-
-                                var numWrite = LZ4Ak.Instance.Decompress(compressedBytesSpan, uncompressedBytesSpan);
-                                if (numWrite != uncompressedSize)
-                                {
-                                    throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {uncompressedSize} bytes");
-                                }
-                                blocksStream.Write(uncompressedBytesSpan);
-                            }
-                            finally
-                            {
-                                ArrayPool<byte>.Shared.Return(compressedBytes, true);
-                                ArrayPool<byte>.Shared.Return(uncompressedBytes, true);
-                            }
-                            break;
-                        }
-                    case CompressionType.Lz4Lit4 or CompressionType.Lz4Lit5 when Game.Type.IsExAstris():
-                        {
-                            var compressedSize = (int)blockInfo.compressedSize;
-                            var uncompressedSize = (int)blockInfo.uncompressedSize;
-
-                            var compressedBytes = ArrayPool<byte>.Shared.Rent(compressedSize);
-                            var uncompressedBytes = ArrayPool<byte>.Shared.Rent(uncompressedSize);
-
-                            var compressedBytesSpan = compressedBytes.AsSpan(0, compressedSize);
-                            var uncompressedBytesSpan = uncompressedBytes.AsSpan(0, uncompressedSize);
-
-                            try
-                            {
-                                reader.Read(compressedBytesSpan);
-                                var numWrite = LZ4Lit.Instance.Decompress(compressedBytesSpan, uncompressedBytesSpan);
-                                if (numWrite != uncompressedSize)
-                                {
-                                    throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {uncompressedSize} bytes");
-                                }
-                                blocksStream.Write(uncompressedBytesSpan);
-                            }
-                            finally
-                            {
-                                ArrayPool<byte>.Shared.Return(compressedBytes, true);
-                                ArrayPool<byte>.Shared.Return(uncompressedBytes, true);
-                            }
-                            break;
-                        }
-                    case CompressionType.Zstd when !Game.Type.IsMhyGroup(): //Zstd
-                        {
-                            var compressedSize = (int)blockInfo.compressedSize;
-                            var uncompressedSize = (int)blockInfo.uncompressedSize;
-
-                            var compressedBytes = ArrayPool<byte>.Shared.Rent(compressedSize);
-                            var uncompressedBytes = ArrayPool<byte>.Shared.Rent(uncompressedSize);
-
-                            try
-                            {
-                                reader.Read(compressedBytes, 0, compressedSize);
-                                using var decompressor = new Decompressor();
-                                var numWrite = decompressor.Unwrap(compressedBytes, 0, compressedSize, uncompressedBytes, 0, uncompressedSize);
-                                if (numWrite != uncompressedSize)
-                                {
-                                    throw new IOException($"Zstd decompression error, write {numWrite} bytes but expected {uncompressedSize} bytes");
-                                }
-                                blocksStream.Write(uncompressedBytes.ToArray(), 0, uncompressedSize);
-                            }
-                            catch (Exception ex)
-                            {
-                                Console.WriteLine($"Zstd decompression error:\n{ex}");
-                            }
-                            finally
-                            {
-                                ArrayPool<byte>.Shared.Return(compressedBytes, true);
-                                ArrayPool<byte>.Shared.Return(uncompressedBytes, true);
-                            }
-                            break;
-                        }
-                    case CompressionType.Lz4Lit4 or CompressionType.Lz4Lit5 when Game.Type.IsArknights():
-                        {
-                            var compressedSize = (int)blockInfo.compressedSize;
-                            var uncompressedSize = (int)blockInfo.uncompressedSize;
-
-                            var compressedBytes = ArrayPool<byte>.Shared.Rent(compressedSize);
-                            var uncompressedBytes = ArrayPool<byte>.Shared.Rent(uncompressedSize);
-
-                            var compressedBytesSpan = compressedBytes.AsSpan(0, compressedSize);
-                            var uncompressedBytesSpan = uncompressedBytes.AsSpan(0, uncompressedSize);
-
-                            try
-                            {
-                                reader.Read(compressedBytesSpan);
-                                var numWrite = LZ4Ak.Instance.Decompress(compressedBytesSpan, uncompressedBytesSpan);
-                                if (numWrite != uncompressedSize)
-                                {
-                                    throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {uncompressedSize} bytes");
-                                }
-                                blocksStream.Write(uncompressedBytesSpan);
-                            }
-                            finally
-                            {
-                                ArrayPool<byte>.Shared.Return(compressedBytes, true);
-                                ArrayPool<byte>.Shared.Return(uncompressedBytes, true);
-                            }
-                            break;
-                        }
-                    default:
-                        throw new IOException($"Unsupported compression type {compressionType}");
-                }
+                case CompressionType.None:
+                    raw.AsSpan(0, Math.Min(rawLength, destination.Length)).CopyTo(destination);
+                    break;
+                case CompressionType.Lzma:
+                    if (Game.Type.IsNetEase() && index == 0)
+                    {
+                        NetEaseUtils.DecryptWithoutHeader(raw.AsSpan(0, rawLength));
+                    }
+                    using (var compressedStream = new MemoryStream(raw, 0, rawLength))
+                    using (var decompressedStream = new MemoryStream(destination))
+                    {
+                        SevenZipHelper.StreamDecompress(compressedStream, decompressedStream, rawLength, destination.Length);
+                    }
+                    break;
+                default:
+                    {
+                        var codec = GetCodec(compressionType);
+                        // HNA CB1 XORs every block after the first with the decompressed first block.
+                        var firstBlock = index > 0 && Game.Type.IsHNACB1() ? GetDecodedBlock(0) : null;
+                        var compressed = DecryptBlock(raw, raw.AsSpan(0, rawLength), compressionType, codec, blockInfo, index, firstBlock, path);
+                        Decompress(codec, compressed, destination);
+                        break;
+                    }
             }
-            ArrayPool<byte>.Shared.Return(firstBlockBytes, true);
-            blocksStream.Position = 0;
+        }
+
+        // The per-game encryption of a block's compressed bytes. May return a slice of data (Mr0k strips its header).
+        private Span<byte> DecryptBlock(byte[] buffer, Span<byte> data, CompressionType compressionType, BlockCodec codec, StorageBlock blockInfo, int index, byte[] firstBlock, string path)
+        {
+            switch (codec)
+            {
+                case BlockCodec.Oodle:
+                    if (compressionType == CompressionType.OodleMr0k && Mr0kUtils.IsMr0k(data))
+                    {
+                        Logger.Verbose($"Block encrypted with mr0k, decrypting...");
+                        data = Mr0kUtils.Decrypt(data, (Mr0k)Game);
+                    }
+                    break;
+                case BlockCodec.Lz4:
+                    if (Game.Type.IsHNACB1())
+                    {
+                        if (index == 0)
+                        {
+                            WmvUtils.Decrypt(data);
+                        }
+                        else
+                        {
+                            for (int j = 0; j < data.Length; j++)
+                            {
+                                data[j] ^= firstBlock[j % firstBlock.Length];
+                            }
+                        }
+                    }
+                    if (compressionType == CompressionType.Lz4Mr0k && Mr0kUtils.IsMr0k(data))
+                    {
+                        Logger.Verbose($"Block encrypted with mr0k, decrypting...");
+                        data = Mr0kUtils.Decrypt(data, (Mr0k)Game);
+                    }
+                    if ((Game.IsUnityCN() || Game.Type.IsAzurPromiliaCBT2()) && ((int)blockInfo.flags & 0x100) != 0)
+                    {
+                        Logger.Verbose($"Decrypting block with UnityCN...");
+                        UnityCN.DecryptBlock(buffer, (int)blockInfo.compressedSize, index);
+                    }
+                    if (Game.Type.IsNetEase() && index == 0)
+                    {
+                        NetEaseUtils.DecryptWithHeader(data);
+                    }
+                    DecryptFairGuard(data, index);
+                    if (Game.Type.IsOPFP())
+                    {
+                        OPFPUtils.Decrypt(data, path);
+                    }
+                    break;
+                case BlockCodec.Lz4Inv:
+                case BlockCodec.Lz4Ak:
+                    DecryptFairGuard(data, index);
+                    break;
+            }
+            return data;
+        }
+
+        // Arknights Endfield CB1 / CB2 encrypt the first block when its start holds several 0xA6 bytes.
+        private void DecryptFairGuard(Span<byte> data, int index)
+        {
+            if ((Game.Type.IsArknightsEndfieldCB1() || Game.Type.IsArknightsEndfieldCB2()) && index == 0 && data[..32].Count((byte)0xa6) > 5)
+            {
+                FairGuardUtils.Decrypt(data, Game.Type);
+            }
+        }
+
+        private static void Decompress(BlockCodec codec, Span<byte> compressed, Span<byte> uncompressed)
+        {
+            int numWrite;
+            switch (codec)
+            {
+                case BlockCodec.Oodle:
+                    numWrite = OodleHelper.Decompress(compressed, uncompressed);
+                    if (numWrite != uncompressed.Length)
+                    {
+                        Logger.Warning($"Oodle decompression error, write {numWrite} bytes but expected {uncompressed.Length} bytes");
+                    }
+                    return;
+                case BlockCodec.Zstd:
+                    // left zeroed so the next blocks keep their offsets
+                    try
+                    {
+                        using var decompressor = new Decompressor();
+                        numWrite = decompressor.Unwrap(compressed, uncompressed);
+                        if (numWrite != uncompressed.Length)
+                        {
+                            throw new IOException($"Zstd decompression error, write {numWrite} bytes but expected {uncompressed.Length} bytes");
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Logger.Error("Zstd decompression error", e);
+                        uncompressed.Clear();
+                    }
+                    return;
+                default:
+                    var lz4 = codec switch
+                    {
+                        BlockCodec.Lz4Inv => LZ4Inv.Instance,
+                        BlockCodec.Lz4Ak => LZ4Ak.Instance,
+                        BlockCodec.Lz4Lit => LZ4Lit.Instance,
+                        _ => LZ4.Instance,
+                    };
+                    numWrite = lz4.Decompress(compressed, uncompressed);
+                    if (numWrite != uncompressed.Length)
+                    {
+                        throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {uncompressed.Length} bytes");
+                    }
+                    return;
+            }
         }
 
         public int[] ParseVersion()

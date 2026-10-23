@@ -516,30 +516,48 @@ namespace AnimeStudio
         public List<SubMesh> m_SubMeshes;
         private uint[] m_IndexBuffer;
         public BlendShapeData m_Shapes;
-        public Matrix4x4[] m_BindPose;
         public uint[] m_BoneNameHashes;
-        public int m_VertexCount;
-        public float[] m_Vertices;
-        public List<BoneWeights4> m_Skin;
-        public float[] m_Normals;
-        public float[] m_Colors;
-        public float[] m_UV0;
-        public float[] m_UV1;
-        public float[] m_UV2;
-        public float[] m_UV3;
-        public float[] m_UV4;
-        public float[] m_UV5;
-        public float[] m_UV6;
-        public float[] m_UV7;
-        public float[] m_Tangents;
+        public Matrix4x4[] m_BindPose { get { EnsureDecoded(); return bindPose; } }
+        public int m_VertexCount { get { EnsureDecoded(); return vertexCount; } }
+        public float[] m_Vertices { get { EnsureDecoded(); return vertices; } }
+        public List<BoneWeights4> m_Skin { get { EnsureDecoded(); return skin; } }
+        public float[] m_Normals { get { EnsureDecoded(); return normals; } }
+        public float[] m_Colors { get { EnsureDecoded(); return colors; } }
+        public float[] m_UV0 { get { EnsureDecoded(); return uv0; } }
+        public float[] m_UV1 { get { EnsureDecoded(); return uv1; } }
+        public float[] m_UV2 { get { EnsureDecoded(); return uv2; } }
+        public float[] m_UV3 { get { EnsureDecoded(); return uv3; } }
+        public float[] m_UV4 { get { EnsureDecoded(); return uv4; } }
+        public float[] m_UV5 { get { EnsureDecoded(); return uv5; } }
+        public float[] m_UV6 { get { EnsureDecoded(); return uv6; } }
+        public float[] m_UV7 { get { EnsureDecoded(); return uv7; } }
+        public float[] m_Tangents { get { EnsureDecoded(); return tangents; } }
+        public List<uint> m_Indices { get { EnsureDecoded(); return indices; } }
+
+        private Matrix4x4[] bindPose;
+        private int vertexCount;
+        private float[] vertices;
+        private List<BoneWeights4> skin;
+        private float[] normals;
+        private float[] colors;
+        private float[] uv0;
+        private float[] uv1;
+        private float[] uv2;
+        private float[] uv3;
+        private float[] uv4;
+        private float[] uv5;
+        private float[] uv6;
+        private float[] uv7;
+        private float[] tangents;
+        private List<uint> indices = new List<uint>();
+        private readonly object decodeLock = new object();
+        private volatile bool decoded;
         private VertexData m_VertexData;
         private CompressedMesh m_CompressedMesh;
         private StreamingInfo m_StreamData;
         private bool m_CollisionMeshBaked = false;
 
         public static bool HasVertexColorSkinning(SerializedType type) => type.Match("413A501B79022BF2DF389A82002FC81F");
-
-        public List<uint> m_Indices = new List<uint>();
 
         public Mesh(ObjectReader reader) : base(reader)
         {
@@ -581,7 +599,7 @@ namespace AnimeStudio
 
             if (version[0] > 4 || (version[0] == 4 && version[1] >= 3)) //4.3 and up
             {
-                m_BindPose = reader.ReadMatrixArray();
+                bindPose = reader.ReadMatrixArray();
                 m_BoneNameHashes = reader.ReadUInt32Array();
                 var m_RootBoneNameHash = reader.ReadUInt32();
             }
@@ -682,43 +700,43 @@ namespace AnimeStudio
 
             if (version[0] < 3 || (version[0] == 3 && version[1] < 5)) //3.4.2 and earlier
             {
-                m_VertexCount = reader.ReadInt32();
-                m_Vertices = reader.ReadSingleArray(m_VertexCount * 3); //Vector3
+                vertexCount = reader.ReadInt32();
+                vertices = reader.ReadSingleArray(vertexCount * 3); //Vector3
 
                 var skinNum = reader.ReadInt32();
-                m_Skin = new List<BoneWeights4>();
+                skin = new List<BoneWeights4>();
                 for (int s = 0; s < skinNum; s++)
                 {
-                    m_Skin.Add(new BoneWeights4(reader));
+                    skin.Add(new BoneWeights4(reader));
                 }
 
-                m_BindPose = reader.ReadMatrixArray();
+                bindPose = reader.ReadMatrixArray();
 
-                m_UV0 = reader.ReadSingleArray(reader.ReadInt32() * 2); //Vector2
+                uv0 = reader.ReadSingleArray(reader.ReadInt32() * 2); //Vector2
 
-                m_UV1 = reader.ReadSingleArray(reader.ReadInt32() * 2); //Vector2
+                uv1 = reader.ReadSingleArray(reader.ReadInt32() * 2); //Vector2
 
                 if (version[0] == 2 && version[1] <= 5) //2.5 and down
                 {
                     int m_TangentSpace_size = reader.ReadInt32();
-                    m_Normals = new float[m_TangentSpace_size * 3];
-                    m_Tangents = new float[m_TangentSpace_size * 4];
+                    normals = new float[m_TangentSpace_size * 3];
+                    tangents = new float[m_TangentSpace_size * 4];
                     for (int v = 0; v < m_TangentSpace_size; v++)
                     {
-                        m_Normals[v * 3] = reader.ReadSingle();
-                        m_Normals[v * 3 + 1] = reader.ReadSingle();
-                        m_Normals[v * 3 + 2] = reader.ReadSingle();
-                        m_Tangents[v * 3] = reader.ReadSingle();
-                        m_Tangents[v * 3 + 1] = reader.ReadSingle();
-                        m_Tangents[v * 3 + 2] = reader.ReadSingle();
-                        m_Tangents[v * 3 + 3] = reader.ReadSingle(); //handedness
+                        normals[v * 3] = reader.ReadSingle();
+                        normals[v * 3 + 1] = reader.ReadSingle();
+                        normals[v * 3 + 2] = reader.ReadSingle();
+                        tangents[v * 3] = reader.ReadSingle();
+                        tangents[v * 3 + 1] = reader.ReadSingle();
+                        tangents[v * 3 + 2] = reader.ReadSingle();
+                        tangents[v * 3 + 3] = reader.ReadSingle(); //handedness
                     }
                 }
                 else //2.6.0 and later
                 {
-                    m_Tangents = reader.ReadSingleArray(reader.ReadInt32() * 4); //Vector4
+                    tangents = reader.ReadSingleArray(reader.ReadInt32() * 4); //Vector4
 
-                    m_Normals = reader.ReadSingleArray(reader.ReadInt32() * 3); //Vector3
+                    normals = reader.ReadSingleArray(reader.ReadInt32() * 3); //Vector3
                 }
             }
             else
@@ -726,16 +744,16 @@ namespace AnimeStudio
                 if (version[0] < 2018 || (version[0] == 2018 && version[1] < 2)) //2018.2 down
                 {
                     var skinNum = reader.ReadInt32();
-                    m_Skin = new List<BoneWeights4>();
+                    skin = new List<BoneWeights4>();
                     for (int s = 0; s < skinNum; s++)
                     {
-                        m_Skin.Add(new BoneWeights4(reader));
+                        skin.Add(new BoneWeights4(reader));
                     }
                 }
 
                 if (version[0] == 3 || (version[0] == 4 && version[1] <= 2)) //4.2 and down
                 {
-                    m_BindPose = reader.ReadMatrixArray();
+                    bindPose = reader.ReadMatrixArray();
                 }
 
                 m_VertexData = new VertexData(reader);
@@ -751,10 +769,10 @@ namespace AnimeStudio
             if (version[0] < 3 || (version[0] == 3 && version[1] <= 4)) //3.4.2 and earlier
             {
                 int m_Colors_size = reader.ReadInt32();
-                m_Colors = new float[m_Colors_size * 4];
+                colors = new float[m_Colors_size * 4];
                 for (int v = 0; v < m_Colors_size * 4; v++)
                 {
-                    m_Colors[v] = (float)reader.ReadByte() / 0xFF;
+                    colors[v] = (float)reader.ReadByte() / 0xFF;
                 }
 
                 int m_CollisionTriangles_size = reader.ReadInt32();
@@ -854,7 +872,33 @@ namespace AnimeStudio
                 var m_BonesPerVertex = reader.ReadUInt32();
             }
 
-            ProcessData();
+        }
+
+        private void EnsureDecoded()
+        {
+            if (decoded)
+                return;
+            lock (decodeLock)
+            {
+                if (decoded)
+                    return;
+                try
+                {
+                    ProcessData();
+                }
+                catch (Exception e)
+                {
+                    Logger.Error($"Unable to decode mesh {m_Name} ({m_PathID}) in {assetsFile.fileName}", e);
+                }
+                finally
+                {
+                    if (m_VertexData != null)
+                        m_VertexData.m_DataSize = null;
+                    m_CompressedMesh = null;
+                    m_IndexBuffer = null;
+                    decoded = true;
+                }
+            }
         }
 
         private void ProcessData()
@@ -888,7 +932,7 @@ namespace AnimeStudio
 
         private void ReadVertexData()
         {
-            m_VertexCount = (int)m_VertexData.m_VertexCount;
+            vertexCount = (int)m_VertexData.m_VertexCount;
 
             for (var chn = 0; chn < m_VertexData.m_Channels.Count; chn++)
             {
@@ -906,8 +950,8 @@ namespace AnimeStudio
 
                         var vertexFormat = MeshHelper.ToVertexFormat(m_Channel.format, version);
                         var componentByteSize = (int)MeshHelper.GetFormatSize(vertexFormat);
-                        var componentBytes = new byte[m_VertexCount * m_Channel.dimension * componentByteSize];
-                        for (int v = 0; v < m_VertexCount; v++)
+                        var componentBytes = new byte[vertexCount * m_Channel.dimension * componentByteSize];
+                        for (int v = 0; v < vertexCount; v++)
                         {
                             var vertexOffset = (int)m_Stream.offset + m_Channel.offset + (int)m_Stream.stride * v;
                             for (int d = 0; d < m_Channel.dimension; d++)
@@ -948,71 +992,71 @@ namespace AnimeStudio
                             switch (chn)
                             {
                                 case 0: //kShaderChannelVertex
-                                    m_Vertices = componentsFloatArray;
+                                    vertices = componentsFloatArray;
                                     break;
                                 case 1: //kShaderChannelNormal
-                                    m_Normals = componentsFloatArray;
+                                    normals = componentsFloatArray;
                                     break;
                                 case 2: //kShaderChannelTangent
-                                    m_Tangents = componentsFloatArray;
+                                    tangents = componentsFloatArray;
                                     break;
                                 case 3: //kShaderChannelColor
-                                    m_Colors = componentsFloatArray;
+                                    colors = componentsFloatArray;
                                     break;
                                 case 4: //kShaderChannelTexCoord0
-                                    m_UV0 = componentsFloatArray;
+                                    uv0 = componentsFloatArray;
                                     break;
                                 case 5: //kShaderChannelTexCoord1
-                                    m_UV1 = componentsFloatArray;
+                                    uv1 = componentsFloatArray;
                                     break;
                                 case 6: //kShaderChannelTexCoord2
-                                    m_UV2 = componentsFloatArray;
+                                    uv2 = componentsFloatArray;
                                     break;
                                 case 7: //kShaderChannelTexCoord3
-                                    m_UV3 = componentsFloatArray;
+                                    uv3 = componentsFloatArray;
                                     break;
                                 case 8: //kShaderChannelTexCoord4
-                                    m_UV4 = componentsFloatArray;
+                                    uv4 = componentsFloatArray;
                                     break;
                                 case 9: //kShaderChannelTexCoord5
-                                    m_UV5 = componentsFloatArray;
+                                    uv5 = componentsFloatArray;
                                     break;
                                 case 10: //kShaderChannelTexCoord6
-                                    m_UV6 = componentsFloatArray;
+                                    uv6 = componentsFloatArray;
                                     break;
                                 case 11: //kShaderChannelTexCoord7
-                                    m_UV7 = componentsFloatArray;
+                                    uv7 = componentsFloatArray;
                                     break;
                                 //2018.2 and up
                                 case 12: //kShaderChannelBlendWeight
-                                    if (m_Skin == null)
+                                    if (skin == null)
                                     {
                                         InitMSkin();
                                     }
-                                    for (int i = 0; i < m_VertexCount; i++)
+                                    for (int i = 0; i < vertexCount; i++)
                                     {
                                         for (int j = 0; j < m_Channel.dimension; j++)
                                         {
-                                            m_Skin[i].weight[j] = componentsFloatArray[i * m_Channel.dimension + j];
+                                            skin[i].weight[j] = componentsFloatArray[i * m_Channel.dimension + j];
                                         }
 
-                                        m_Skin[i].weight[0] = 1.0f - m_Skin[i].weight.Sum();
+                                        skin[i].weight[0] = 1.0f - skin[i].weight.Sum();
 
                                     }
                                     break;
                                 case 13: //kShaderChannelBlendIndices
-                                    if (m_Skin == null)
+                                    if (skin == null)
                                     {
                                         InitMSkin();
                                     }
-                                    for (int i = 0; i < m_VertexCount; i++)
+                                    for (int i = 0; i < vertexCount; i++)
                                     {
                                         for (int j = 0; j < m_Channel.dimension; j++)
                                         {
-                                            m_Skin[i].boneIndex[j] = componentsIntArray[i * m_Channel.dimension + j];
+                                            skin[i].boneIndex[j] = componentsIntArray[i * m_Channel.dimension + j];
                                         }
 
-                                        m_Skin[i].weight[0] = 1.0f - m_Skin[i].weight.Sum();
+                                        skin[i].weight[0] = 1.0f - skin[i].weight.Sum();
                                     }
                                     break;
                             }
@@ -1022,35 +1066,35 @@ namespace AnimeStudio
                             switch (chn)
                             {
                                 case 0: //kShaderChannelVertex
-                                    m_Vertices = componentsFloatArray;
+                                    vertices = componentsFloatArray;
                                     break;
                                 case 1: //kShaderChannelNormal
-                                    m_Normals = componentsFloatArray;
+                                    normals = componentsFloatArray;
                                     break;
                                 case 2: //kShaderChannelColor
-                                    m_Colors = componentsFloatArray;
+                                    colors = componentsFloatArray;
                                     break;
                                 case 3: //kShaderChannelTexCoord0
-                                    m_UV0 = componentsFloatArray;
+                                    uv0 = componentsFloatArray;
                                     break;
                                 case 4: //kShaderChannelTexCoord1
-                                    m_UV1 = componentsFloatArray;
+                                    uv1 = componentsFloatArray;
                                     break;
                                 case 5:
                                     if (version[0] >= 5) //kShaderChannelTexCoord2
                                     {
-                                        m_UV2 = componentsFloatArray;
+                                        uv2 = componentsFloatArray;
                                     }
                                     else //kShaderChannelTangent
                                     {
-                                        m_Tangents = componentsFloatArray;
+                                        tangents = componentsFloatArray;
                                     }
                                     break;
                                 case 6: //kShaderChannelTexCoord3
-                                    m_UV3 = componentsFloatArray;
+                                    uv3 = componentsFloatArray;
                                     break;
                                 case 7: //kShaderChannelTangent
-                                    m_Tangents = componentsFloatArray;
+                                    tangents = componentsFloatArray;
                                     break;
                             }
                         }
@@ -1064,8 +1108,8 @@ namespace AnimeStudio
             //Vertex
             if (m_CompressedMesh.m_Vertices.m_NumItems > 0)
             {
-                m_VertexCount = (int)m_CompressedMesh.m_Vertices.m_NumItems / 3;
-                m_Vertices = m_CompressedMesh.m_Vertices.UnpackFloats(3, 3 * 4);
+                vertexCount = (int)m_CompressedMesh.m_Vertices.m_NumItems / 3;
+                vertices = m_CompressedMesh.m_Vertices.UnpackFloats(3, 3 * 4);
             }
             //UV
             if (m_CompressedMesh.m_UV.m_NumItems > 0)
@@ -1086,18 +1130,18 @@ namespace AnimeStudio
                         if ((texCoordBits & kUVChannelExists) != 0)
                         {
                             var uvDim = 1 + (int)(texCoordBits & kUVDimensionMask);
-                            var m_UV = m_CompressedMesh.m_UV.UnpackFloats(uvDim, uvDim * 4, uvSrcOffset, m_VertexCount);
+                            var m_UV = m_CompressedMesh.m_UV.UnpackFloats(uvDim, uvDim * 4, uvSrcOffset, vertexCount);
                             SetUV(uv, m_UV);
-                            uvSrcOffset += uvDim * m_VertexCount;
+                            uvSrcOffset += uvDim * vertexCount;
                         }
                     }
                 }
                 else
                 {
-                    m_UV0 = m_CompressedMesh.m_UV.UnpackFloats(2, 2 * 4, 0, m_VertexCount);
-                    if (m_CompressedMesh.m_UV.m_NumItems >= m_VertexCount * 4)
+                    uv0 = m_CompressedMesh.m_UV.UnpackFloats(2, 2 * 4, 0, vertexCount);
+                    if (m_CompressedMesh.m_UV.m_NumItems >= vertexCount * 4)
                     {
-                        m_UV1 = m_CompressedMesh.m_UV.UnpackFloats(2, 2 * 4, m_VertexCount * 2, m_VertexCount);
+                        uv1 = m_CompressedMesh.m_UV.UnpackFloats(2, 2 * 4, vertexCount * 2, vertexCount);
                     }
                 }
             }
@@ -1106,13 +1150,13 @@ namespace AnimeStudio
             {
                 if (m_CompressedMesh.m_BindPoses.m_NumItems > 0)
                 {
-                    m_BindPose = new Matrix4x4[m_CompressedMesh.m_BindPoses.m_NumItems / 16];
+                    bindPose = new Matrix4x4[m_CompressedMesh.m_BindPoses.m_NumItems / 16];
                     var m_BindPoses_Unpacked = m_CompressedMesh.m_BindPoses.UnpackFloats(16, 4 * 16);
                     var buffer = new float[16];
-                    for (int i = 0; i < m_BindPose.Length; i++)
+                    for (int i = 0; i < bindPose.Length; i++)
                     {
                         Array.Copy(m_BindPoses_Unpacked, i * 16, buffer, 0, 16);
-                        m_BindPose[i] = new Matrix4x4(buffer);
+                        bindPose[i] = new Matrix4x4(buffer);
                     }
                 }
             }
@@ -1121,7 +1165,7 @@ namespace AnimeStudio
             {
                 var normalData = m_CompressedMesh.m_Normals.UnpackFloats(2, 4 * 2);
                 var signs = m_CompressedMesh.m_NormalSigns.UnpackInts();
-                m_Normals = new float[m_CompressedMesh.m_Normals.m_NumItems / 2 * 3];
+                normals = new float[m_CompressedMesh.m_Normals.m_NumItems / 2 * 3];
                 for (int i = 0; i < m_CompressedMesh.m_Normals.m_NumItems / 2; ++i)
                 {
                     var x = normalData[i * 2 + 0];
@@ -1141,9 +1185,9 @@ namespace AnimeStudio
                     }
                     if (signs[i] == 0)
                         z = -z;
-                    m_Normals[i * 3] = x;
-                    m_Normals[i * 3 + 1] = y;
-                    m_Normals[i * 3 + 2] = z;
+                    normals[i * 3] = x;
+                    normals[i * 3 + 1] = y;
+                    normals[i * 3 + 2] = z;
                 }
             }
             //Tangent
@@ -1151,7 +1195,7 @@ namespace AnimeStudio
             {
                 var tangentData = m_CompressedMesh.m_Tangents.UnpackFloats(2, 4 * 2);
                 var signs = m_CompressedMesh.m_TangentSigns.UnpackInts();
-                m_Tangents = new float[m_CompressedMesh.m_Tangents.m_NumItems / 2 * 4];
+                tangents = new float[m_CompressedMesh.m_Tangents.m_NumItems / 2 * 4];
                 for (int i = 0; i < m_CompressedMesh.m_Tangents.m_NumItems / 2; ++i)
                 {
                     var x = tangentData[i * 2 + 0];
@@ -1172,10 +1216,10 @@ namespace AnimeStudio
                     if (signs[i * 2 + 0] == 0)
                         z = -z;
                     var w = signs[i * 2 + 1] > 0 ? 1.0f : -1.0f;
-                    m_Tangents[i * 4] = x;
-                    m_Tangents[i * 4 + 1] = y;
-                    m_Tangents[i * 4 + 2] = z;
-                    m_Tangents[i * 4 + 3] = w;
+                    tangents[i * 4] = x;
+                    tangents[i * 4 + 1] = y;
+                    tangents[i * 4 + 2] = z;
+                    tangents[i * 4 + 3] = w;
                 }
             }
             //FloatColor
@@ -1183,7 +1227,7 @@ namespace AnimeStudio
             {
                 if (m_CompressedMesh.m_FloatColors.m_NumItems > 0)
                 {
-                    m_Colors = m_CompressedMesh.m_FloatColors.UnpackFloats(1, 4);
+                    colors = m_CompressedMesh.m_FloatColors.UnpackFloats(1, 4);
                 }
             }
             //Skin
@@ -1202,8 +1246,8 @@ namespace AnimeStudio
                 for (int i = 0; i < m_CompressedMesh.m_Weights.m_NumItems; i++)
                 {
                     //read bone index and weight.
-                    m_Skin[bonePos].weight[j] = weights[i] / 31.0f;
-                    m_Skin[bonePos].boneIndex[j] = boneIndices[boneIndexPos++];
+                    skin[bonePos].weight[j] = weights[i] / 31.0f;
+                    skin[bonePos].boneIndex[j] = boneIndices[boneIndexPos++];
                     j++;
                     sum += weights[i];
 
@@ -1212,8 +1256,8 @@ namespace AnimeStudio
                     {
                         for (; j < 4; j++)
                         {
-                            m_Skin[bonePos].weight[j] = 0;
-                            m_Skin[bonePos].boneIndex[j] = 0;
+                            skin[bonePos].weight[j] = 0;
+                            skin[bonePos].boneIndex[j] = 0;
                         }
                         bonePos++;
                         j = 0;
@@ -1223,8 +1267,8 @@ namespace AnimeStudio
                     //missing bone index. continue with next vertex.
                     else if (j == 3)
                     {
-                        m_Skin[bonePos].weight[j] = (31 - sum) / 31.0f;
-                        m_Skin[bonePos].boneIndex[j] = boneIndices[boneIndexPos++];
+                        skin[bonePos].weight[j] = (31 - sum) / 31.0f;
+                        skin[bonePos].boneIndex[j] = boneIndices[boneIndexPos++];
                         bonePos++;
                         j = 0;
                         sum = 0;
@@ -1242,10 +1286,10 @@ namespace AnimeStudio
                 m_CompressedMesh.m_Colors.m_NumItems *= 4;
                 m_CompressedMesh.m_Colors.m_BitSize /= 4;
                 var tempColors = m_CompressedMesh.m_Colors.UnpackInts();
-                m_Colors = new float[m_CompressedMesh.m_Colors.m_NumItems];
+                colors = new float[m_CompressedMesh.m_Colors.m_NumItems];
                 for (int v = 0; v < m_CompressedMesh.m_Colors.m_NumItems; v++)
                 {
-                    m_Colors[v] = tempColors[v] / 255f;
+                    colors[v] = tempColors[v] / 255f;
                 }
             }
         }
@@ -1265,9 +1309,9 @@ namespace AnimeStudio
                 {
                     for (int i = 0; i < indexCount; i += 3)
                     {
-                        m_Indices.Add(m_IndexBuffer[firstIndex + i]);
-                        m_Indices.Add(m_IndexBuffer[firstIndex + i + 1]);
-                        m_Indices.Add(m_IndexBuffer[firstIndex + i + 2]);
+                        indices.Add(m_IndexBuffer[firstIndex + i]);
+                        indices.Add(m_IndexBuffer[firstIndex + i + 1]);
+                        indices.Add(m_IndexBuffer[firstIndex + i + 2]);
                     }
                 }
                 else if (version[0] < 4 || topology == GfxPrimitiveType.TriangleStrip)
@@ -1287,15 +1331,15 @@ namespace AnimeStudio
                         // do the winding flip-flop of strips :
                         if ((i & 1) == 1)
                         {
-                            m_Indices.Add(b);
-                            m_Indices.Add(a);
+                            indices.Add(b);
+                            indices.Add(a);
                         }
                         else
                         {
-                            m_Indices.Add(a);
-                            m_Indices.Add(b);
+                            indices.Add(a);
+                            indices.Add(b);
                         }
-                        m_Indices.Add(c);
+                        indices.Add(c);
                         triIndex += 3;
                     }
                     //fix indexCount
@@ -1305,12 +1349,12 @@ namespace AnimeStudio
                 {
                     for (int q = 0; q < indexCount; q += 4)
                     {
-                        m_Indices.Add(m_IndexBuffer[firstIndex + q]);
-                        m_Indices.Add(m_IndexBuffer[firstIndex + q + 1]);
-                        m_Indices.Add(m_IndexBuffer[firstIndex + q + 2]);
-                        m_Indices.Add(m_IndexBuffer[firstIndex + q]);
-                        m_Indices.Add(m_IndexBuffer[firstIndex + q + 2]);
-                        m_Indices.Add(m_IndexBuffer[firstIndex + q + 3]);
+                        indices.Add(m_IndexBuffer[firstIndex + q]);
+                        indices.Add(m_IndexBuffer[firstIndex + q + 1]);
+                        indices.Add(m_IndexBuffer[firstIndex + q + 2]);
+                        indices.Add(m_IndexBuffer[firstIndex + q]);
+                        indices.Add(m_IndexBuffer[firstIndex + q + 2]);
+                        indices.Add(m_IndexBuffer[firstIndex + q + 3]);
                     }
                     //fix indexCount
                     m_SubMesh.indexCount = indexCount / 2 * 3;
@@ -1324,10 +1368,10 @@ namespace AnimeStudio
 
         private void InitMSkin()
         {
-            m_Skin = new List<BoneWeights4>();
-            for (int i = 0; i < m_VertexCount; i++)
+            skin = new List<BoneWeights4>();
+            for (int i = 0; i < vertexCount; i++)
             {
-                m_Skin.Add(new BoneWeights4());
+                skin.Add(new BoneWeights4());
             }
         }
 
@@ -1336,28 +1380,28 @@ namespace AnimeStudio
             switch (uv)
             {
                 case 0:
-                    m_UV0 = m_UV;
+                    uv0 = m_UV;
                     break;
                 case 1:
-                    m_UV1 = m_UV;
+                    uv1 = m_UV;
                     break;
                 case 2:
-                    m_UV2 = m_UV;
+                    uv2 = m_UV;
                     break;
                 case 3:
-                    m_UV3 = m_UV;
+                    uv3 = m_UV;
                     break;
                 case 4:
-                    m_UV4 = m_UV;
+                    uv4 = m_UV;
                     break;
                 case 5:
-                    m_UV5 = m_UV;
+                    uv5 = m_UV;
                     break;
                 case 6:
-                    m_UV6 = m_UV;
+                    uv6 = m_UV;
                     break;
                 case 7:
-                    m_UV7 = m_UV;
+                    uv7 = m_UV;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -1369,21 +1413,21 @@ namespace AnimeStudio
             switch (uv)
             {
                 case 0:
-                    return m_UV0;
+                    return uv0;
                 case 1:
-                    return m_UV1;
+                    return uv1;
                 case 2:
-                    return m_UV2;
+                    return uv2;
                 case 3:
-                    return m_UV3;
+                    return uv3;
                 case 4:
-                    return m_UV4;
+                    return uv4;
                 case 5:
-                    return m_UV5;
+                    return uv5;
                 case 6:
-                    return m_UV6;
+                    return uv6;
                 case 7:
-                    return m_UV7;
+                    return uv7;
                 default:
                     throw new ArgumentOutOfRangeException();
             }

@@ -6,13 +6,15 @@ using System.Text.RegularExpressions;
 
 namespace AnimeStudio.App
 {
-    // Flat scene hierarchy. Node ids are indices into the arrays, children are linked lists.
+    // ids are indices into the arrays, children are linked lists
     public sealed class SceneGraph
     {
         private struct Node
         {
             public string Name;
-            public GameObject GameObject;
+            // null for file nodes
+            public SerializedFile File;
+            public long PathID;
             public int Parent;
             public int FirstChild;
             public int LastChild;
@@ -29,8 +31,8 @@ namespace AnimeStudio.App
         public IReadOnlyList<int> Roots => roots;
 
         public string GetName(int id) => nodes[id].Name;
-        public GameObject GetGameObject(int id) => nodes[id].GameObject;
-        public bool IsGameObject(int id) => nodes[id].GameObject != null;
+        public GameObject GetGameObject(int id) => nodes[id].File != null && nodes[id].File.TryGetObject(nodes[id].PathID, out var obj) ? obj as GameObject : null;
+        public bool IsGameObject(int id) => nodes[id].File != null;
         public bool HasModel(int id) => nodes[id].HasModel;
         public int GetParent(int id) => nodes[id].Parent;
         public int GetChildCount(int id) => nodes[id].ChildCount;
@@ -57,17 +59,18 @@ namespace AnimeStudio.App
             return id;
         }
 
-        internal int AddNode(string name, GameObject gameObject = null)
+        internal int AddNode(string name, SerializedFile file = null, long pathID = 0, bool hasModel = false)
         {
             nodes.Add(new Node
             {
                 Name = name,
-                GameObject = gameObject,
+                File = file,
+                PathID = pathID,
                 Parent = -1,
                 FirstChild = -1,
                 LastChild = -1,
                 NextSibling = -1,
-                HasModel = gameObject?.HasModel() ?? false,
+                HasModel = hasModel,
             });
             return nodes.Count - 1;
         }
@@ -125,15 +128,16 @@ namespace AnimeStudio.App
             return results;
         }
 
-        // Topmost checked GameObjects, a checked GameObject hides its descendants.
+        // a checked GameObject hides its checked descendants
         public List<GameObject> CollectCheckedGameObjects(IEnumerable<int> from)
         {
             var result = new List<GameObject>();
             void Visit(int id)
             {
-                if (nodes[id].GameObject != null && checkedNodes[id])
+                if (nodes[id].File != null && checkedNodes[id])
                 {
-                    result.Add(nodes[id].GameObject);
+                    if (GetGameObject(id) is { } gameObject)
+                        result.Add(gameObject);
                     return;
                 }
                 foreach (var child in GetChildren(id))
@@ -148,13 +152,12 @@ namespace AnimeStudio.App
 
         public void CollectSubtree(int id, List<GameObject> gameObjects)
         {
-            if (nodes[id].GameObject != null)
-                gameObjects.Add(nodes[id].GameObject);
+            if (GetGameObject(id) is { } gameObject)
+                gameObjects.Add(gameObject);
             foreach (var child in GetChildren(id))
                 CollectSubtree(child, gameObjects);
         }
 
-        // Nested name dictionaries of the animated hierarchy, as written by "Export > Scene hierarchy".
         public Dictionary<string, object> BuildHierarchyDump()
         {
             var result = new Dictionary<string, object>();
@@ -176,7 +179,7 @@ namespace AnimeStudio.App
 
         private bool HasAnimatedGameObject(int id)
         {
-            var gameObject = nodes[id].GameObject;
+            var gameObject = GetGameObject(id);
             if (gameObject?.m_Transform != null && !gameObject.m_Transform.m_Father.IsNull)
                 return gameObject.m_Animator != null;
             var first = nodes[id].FirstChild;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -19,6 +19,26 @@ namespace AnimeStudio
         public string m_AsmName;
 
         public bool Match(params string[] hashes) => hashes.Any(x => x == Convert.ToHexString(m_OldTypeHash));
+
+        internal bool SameAs(SerializedType other) => classID == other.classID && m_IsStrippedType == other.m_IsStrippedType
+            && m_ScriptTypeIndex == other.m_ScriptTypeIndex && ReferenceEquals(m_Type, other.m_Type)
+            && Same(m_ScriptID, other.m_ScriptID) && Same(m_OldTypeHash, other.m_OldTypeHash)
+            && Same(m_TypeDependencies, other.m_TypeDependencies)
+            && m_KlassName == other.m_KlassName && m_NameSpace == other.m_NameSpace && m_AsmName == other.m_AsmName;
+
+        private static bool Same<T>(T[] a, T[] b) where T : IEquatable<T> => a == null ? b == null : b != null && a.AsSpan().SequenceEqual(b);
+
+        internal int ContentHash()
+        {
+            var hash = new HashCode();
+            hash.Add(classID);
+            hash.Add(m_ScriptTypeIndex);
+            if (m_OldTypeHash != null)
+                hash.AddBytes(m_OldTypeHash);
+            if (m_ScriptID != null)
+                hash.AddBytes(m_ScriptID);
+            return hash.ToHashCode();
+        }
         public override string ToString()
         {
             var sb = new StringBuilder();
@@ -30,5 +50,14 @@ namespace AnimeStudio
             sb.Append($"AsmName: {m_AsmName}");
             return sb.ToString();
         }
+    }
+
+    internal sealed class SerializedTypeComparer : IEqualityComparer<SerializedType>
+    {
+        public static readonly SerializedTypeComparer Instance = new();
+
+        public bool Equals(SerializedType x, SerializedType y) => ReferenceEquals(x, y) || (x != null && y != null && x.SameAs(y));
+
+        public int GetHashCode(SerializedType obj) => obj.ContentHash();
     }
 }

@@ -24,9 +24,32 @@ namespace AnimeStudio.App
 
         public static bool HasLegacyMaps => !IsPortable && Directory.Exists(LegacyMapsDirectory);
 
+        // Decoded data written to disk instead of memory (MemoryPolicy): next to the executable, in the config
+        // folder when the executable's folder can't be written to (an install under Program Files).
+        public static string CacheDirectory { get; private set; } = Path.Combine(BaseDirectory, "Cache");
+
         public static void Apply()
         {
             AssetsHelper.MapsDirectory = MapsDirectory;
+            if (!CanWrite(CacheDirectory))
+                CacheDirectory = Path.Combine(ConfigDirectory, "Cache");
+            MemoryPolicy.SetCacheDirectory(CacheDirectory);
+        }
+
+        private static bool CanWrite(string directory)
+        {
+            try
+            {
+                Directory.CreateDirectory(directory);
+                var probe = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp");
+                File.WriteAllBytes(probe, Array.Empty<byte>());
+                File.Delete(probe);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         public static string FindMapFile(string fileName)

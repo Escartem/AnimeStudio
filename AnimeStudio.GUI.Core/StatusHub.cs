@@ -6,14 +6,14 @@ namespace AnimeStudio.GUI.Core
 {
     public readonly record struct LogEntry(DateTime Time, LoggerEvent Level, string Message);
 
-    // Workers write the latest status/progress here without blocking. The UI polls on a timer,
-    // so a million progress reports cost a million field writes, not a million dispatcher calls.
-    public sealed class StatusHub : IProgress<int>
+    // workers write here without blocking and the UI polls it, instead of one dispatcher call per report
+    public sealed class StatusHub : IProgress<int>, IProgress<(int Current, int Total)>
     {
         private const int MaxLogEntries = 20000;
 
         private string status = string.Empty;
         private int progress;
+        private long overall;
         private int version;
         private int logCount;
 
@@ -24,6 +24,14 @@ namespace AnimeStudio.GUI.Core
         public string Status => Volatile.Read(ref status);
         public int ProgressValue => Volatile.Read(ref progress);
         public int Version => Volatile.Read(ref version);
+        public (int Current, int Total) Overall
+        {
+            get
+            {
+                var value = Interlocked.Read(ref overall);
+                return ((int)(value >> 32), (int)value);
+            }
+        }
 
         public void SetStatus(string text)
         {
@@ -34,6 +42,13 @@ namespace AnimeStudio.GUI.Core
         public void Report(int value)
         {
             Volatile.Write(ref progress, Math.Clamp(value, 0, 100));
+            Interlocked.Increment(ref version);
+        }
+
+        public void Report((int Current, int Total) value)
+        {
+            // in one field, so the UI never mixes two reports
+            Interlocked.Exchange(ref overall, ((long)value.Current << 32) | (uint)value.Total);
             Interlocked.Increment(ref version);
         }
 

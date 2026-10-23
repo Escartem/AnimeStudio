@@ -29,6 +29,7 @@ namespace AnimeStudio
             }
         }
         public long AbsolutePosition => _baseStream.Position;
+        public Stream BaseStream => _baseStream;
         public long Remaining => Length - Position;
 
         public override long Length => _baseStream.Length - _offset;

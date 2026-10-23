@@ -33,6 +33,7 @@ namespace AnimeStudio.GUI.Core
             AppPaths.Apply();
             Settings = SettingsStore.Load();
             Progress.Default = Status;
+            Progress.Overall = Status;
             Previews = new PreviewService(Context, () => Settings);
             Exports = new ExportService(Context, () => Settings.ToExportConfig(), Status.SetStatus);
             Maps = new MapsService(this);
@@ -66,6 +67,13 @@ namespace AnimeStudio.GUI.Core
         {
             Settings.ApplyToCore();
             AssetsManager.ResolveDependencies = Settings.ResolveDependencies;
+            MemoryPolicy.Apply(Settings.MemoryStrategy);
+        }
+
+        public static void OpenCacheDirectory()
+        {
+            Directory.CreateDirectory(MemoryPolicy.CacheDirectory);
+            Shell.OpenFolder(MemoryPolicy.CacheDirectory);
         }
 
         public void ReplaceSettings(StudioSettings settings)
@@ -92,19 +100,35 @@ namespace AnimeStudio.GUI.Core
             AssetsHelper.tokenSource.Cancel();
         }
 
+        // The same synchronously, for the WinForms GUI.
         public void Reset()
         {
-            AssetsManager.Clear();
-            Context.AssemblyLoader.Clear();
             Catalog = AssetCatalog.Empty;
             Previews.ClearCache();
+            AssetsManager.Clear();
+            Context.AssemblyLoader.Clear();
+            AssetsManager.ReleaseMemory();
+        }
+
+        // a big load takes a few seconds to free, so it's done in the background
+        public async Task ResetAsync()
+        {
+            Catalog = AssetCatalog.Empty;
+            Previews.ClearCache();
+            Status.SetStatus("Releasing loaded files...");
+            await Task.Run(() =>
+            {
+                AssetsManager.Clear();
+                Context.AssemblyLoader.Clear();
+                Status.SetStatus("Freeing memory...");
+                AssetsManager.ReleaseMemory();
+            });
         }
 
         public void SetGame(Game game)
         {
             Settings.SelectedGame = GameManager.GetGameIndex(game);
             SaveSettings();
-            Reset();
             Context.Game = game;
             Logger.Info($"Target Game is {game.Name}");
             Context.ApplyUnityCNKey(game.Type == GameType.UnityCNCustomKey ? Settings.LastUnityCNKey : null);
@@ -136,14 +160,20 @@ namespace AnimeStudio.GUI.Core
             return total;
         });
 
-        public static string CheckMemory(long totalSize)
+        public static string CheckMemory(long totalSize, MemoryStrategy strategy)
         {
-            // Measured average of RAM used per byte of input over several games.
-            var estimated = (long)(totalSize * 8.5);
+            // follows the object count more than the size, from 0.25x (all of GI) to 2.5x (HSR bundles) with Balanced
+            var estimated = strategy switch
+            {
+                MemoryStrategy.Disk => 256L * 1024 * 1024 + (long)(totalSize * 0.2),
+                MemoryStrategy.Ram => 512L * 1024 * 1024 + (long)(totalSize * 0.4) + BlockCache.Capacity,
+                _ => 512L * 1024 * 1024 + (long)(totalSize * 0.4),
+            };
             var free = MemoryInfo.GetAvailablePhysicalMemory();
             if (free == null || estimated <= (long)free.Value)
                 return null;
-            return $"You are trying to load {FormatBytes(totalSize)} of data, which will make the tool use approximately {FormatBytes(estimated)} of ram, but you have {FormatBytes(free.Value)} left, continue ?";
+            var hint = strategy == MemoryStrategy.Disk ? string.Empty : " (Options > General > Memory usage > Minimum RAM uses less)";
+            return $"You are trying to load {FormatBytes(totalSize)} of data, which will make the tool use approximately {FormatBytes(estimated)} of ram{hint}, but you have {FormatBytes(free.Value)} left, continue ?";
         }
 
         public static string FormatBytes(double bytes)
@@ -157,7 +187,9 @@ namespace AnimeStudio.GUI.Core
 
         public async Task<LoadResult> LoadAsync(string[] paths, List<AssetFilterDataItem> filter = null)
         {
-            Reset();
+            await ResetAsync();
+            MemoryPolicy.Apply(Settings.MemoryStrategy);
+            Logger.Info($"Loading with memory usage {MemoryPolicy.Strategy}");
             var token = BeginOperation();
             AssetsManager.SpecifyUnityVersion = UnityVersion;
             AssetsManager.Game = Game;
@@ -221,10 +253,9 @@ namespace AnimeStudio.GUI.Core
             var title = $"{productName} - {files[0].unityVersion} - {files[0].m_TargetPlatform}";
 
             var summary = $"Finished loading {files.Count} files with {catalog.Rows.Count} exportable assets";
-            var declared = files.Sum(x => x.m_Objects.Count);
-            var read = files.Sum(x => x.Objects.Count);
-            if (declared != read)
-                summary += $" and {declared - read} assets failed to read";
+            var failed = files.Sum(x => x.FailedObjectCount);
+            if (failed > 0)
+                summary += $" and {failed} assets failed to read";
             return new LoadResult(title, files.Count, catalog.Rows.Count, summary);
         }
 

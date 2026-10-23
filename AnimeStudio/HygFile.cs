@@ -8,13 +8,9 @@ using System.Threading.Tasks;
 
 namespace AnimeStudio
 {
-    public class HygFile
+    public class HygFile : ArchiveFile
     {
-        private List<BundleFile.StorageBlock> m_BlocksInfo;
-        private List<BundleFile.Node> m_DirectoryInfo;
 
-        public BundleFile.Header m_Header;
-        public List<StreamFile> fileList;
         public long Offset;
 
         public HygFile(FileReader reader, string path) {
@@ -53,9 +49,7 @@ namespace AnimeStudio
 
             ReadBlocksInfoAndDirectory(reader);
             reader.AlignStream(16);
-            using var blocksStream = CreateBlocksStream(path);
-            ReadBlocks(reader, blocksStream);
-            ReadFiles(blocksStream, path);
+            ReadBlocks(reader);
         }
 
         private void ReadBlocksInfoAndDirectory(FileReader reader)
@@ -138,105 +132,49 @@ namespace AnimeStudio
             }
         }
 
-        private Stream CreateBlocksStream(string path)
+        protected override int RawBlockSize(int index)
         {
-            Stream blocksStream;
-            var uncompressedSizeSum = (int)m_BlocksInfo.Sum(x => x.uncompressedSize);
-            Logger.Verbose($"Total size of decompressed blocks: 0x{uncompressedSizeSum:X8}");
-            if (uncompressedSizeSum >= int.MaxValue)
-                blocksStream = new FileStream(path + ".temp", FileMode.Create, FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose);
-            else
-                blocksStream = new MemoryStream(uncompressedSizeSum);
-            return blocksStream;
+            var blockInfo = m_BlocksInfo[index];
+            return (CompressionType)blockInfo.flags == CompressionType.None ? (int)blockInfo.uncompressedSize : (int)blockInfo.compressedSize;
         }
 
-        private void ReadBlocks(FileReader reader, Stream blocksStream)
+        protected internal override bool ParallelDecode => true;
+
+        protected internal override void DecodeBlock(int index, byte[] raw, int rawLength, byte[] destination)
         {
-            foreach (var blockInfo in m_BlocksInfo)
+            var blockInfo = m_BlocksInfo[index];
+            var compressionType = (CompressionType)blockInfo.flags; // no mask
+            var compressed = raw.AsSpan(0, rawLength);
+            switch (compressionType)
             {
-                var compressionType = (CompressionType)(blockInfo.flags); // no mask
-                Logger.Verbose($"Block compression type {compressionType}");
-
-                switch (compressionType)
-                {
-                    case CompressionType.None: //None
+                case CompressionType.None:
+                    compressed[..Math.Min(rawLength, destination.Length)].CopyTo(destination);
+                    break;
+                case CompressionType.Lz4Mr0k: // uses this flag despite not being that
+                case CompressionType.Lz4:
+                case CompressionType.Lz4HC:
+                    try
+                    {
+                        // only flag=5 blocks are encrypted
+                        if ((int)blockInfo.flags == 5)
                         {
-                            var size = (int)blockInfo.uncompressedSize;
-                            var buffer = reader.ReadBytes(size);
-                            blocksStream.Write(buffer);
-                            break;
+                            HygUtils.Decrypt(compressed, (ulong)rawLength, (ulong)destination.Length);
                         }
-                    case CompressionType.Lz4Mr0k: // uses this flag despite not being that
-                    case CompressionType.Lz4: //LZ4
-                    case CompressionType.Lz4HC: //LZ4HC
+                        var numWrite = LZ4.Instance.Decompress(compressed, destination);
+                        if (numWrite != destination.Length)
                         {
-                            var compressedSize = (int)blockInfo.compressedSize;
-                            var uncompressedSize = (int)blockInfo.uncompressedSize;
-
-                            var compressedBytes = ArrayPool<byte>.Shared.Rent(compressedSize);
-                            var uncompressedBytes = ArrayPool<byte>.Shared.Rent(uncompressedSize);
-
-                            var compressedBytesSpan = compressedBytes.AsSpan(0, compressedSize);
-                            var uncompressedBytesSpan = uncompressedBytes.AsSpan(0, uncompressedSize);
-
-                            try
-                            {
-                                reader.Read(compressedBytesSpan);
-                                
-                                // only flag=5 blocks are encrypted
-                                if ((int)blockInfo.flags == 5)
-                                {
-                                    HygUtils.Decrypt(compressedBytesSpan, (ulong)compressedSize, (ulong)uncompressedSize);
-                                }
-
-                                var numWrite = LZ4.Instance.Decompress(compressedBytesSpan, uncompressedBytesSpan);
-                                if (numWrite != uncompressedSize)
-                                {
-                                    Logger.Warning($"Lz4 decompression error, write {numWrite} bytes but expected {uncompressedSize} bytes");
-                                }
-                            }
-                            catch (Exception e)
-                            {
-                                Logger.Error($"Lz4 decompression error {e.Message}");
-                            }
-                            finally
-                            {
-                                blocksStream.Write(uncompressedBytesSpan);
-                                ArrayPool<byte>.Shared.Return(compressedBytes, true);
-                                ArrayPool<byte>.Shared.Return(uncompressedBytes, true);
-                            }
-                            break;
+                            Logger.Warning($"Lz4 decompression error, write {numWrite} bytes but expected {destination.Length} bytes");
                         }
-                    default:
-                        throw new IOException($"Unsupported compression type {compressionType}");
-                }
+                    }
+                    catch (Exception e)
+                    {
+                        Logger.Error($"Lz4 decompression error {e.Message}");
+                    }
+                    break;
+                default:
+                    throw new IOException($"Unsupported compression type {compressionType}");
             }
         }
 
-        private void ReadFiles(Stream blocksStream, string path)
-        {
-            Logger.Verbose($"Writing files from blocks stream...");
-
-            fileList = new List<StreamFile>();
-            for (int i = 0; i < m_DirectoryInfo.Count; i++)
-            {
-                var node = m_DirectoryInfo[i];
-                var file = new StreamFile();
-                fileList.Add(file);
-                file.path = node.path;
-                file.fileName = Path.GetFileName(node.path);
-                if (node.size >= int.MaxValue)
-                {
-                    var extractPath = path + "_unpacked" + Path.DirectorySeparatorChar;
-                    Directory.CreateDirectory(extractPath);
-                    file.stream = new FileStream(extractPath + file.fileName, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite);
-                }
-                else
-                    file.stream = new MemoryStream((int)node.size);
-                blocksStream.Position = node.offset;
-                blocksStream.CopyTo(file.stream, node.size);
-                file.stream.Position = 0;
-            }
-        }
     }
 }

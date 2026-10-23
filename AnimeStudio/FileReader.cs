@@ -26,6 +26,13 @@ namespace AnimeStudio
 
         public FileReader(string path) : this(path, File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) { }
 
+        public FileReader(string path, Stream stream, FileType fileType) : base(stream, EndianType.BigEndian, false)
+        {
+            FullPath = Path.GetFullPath(path);
+            FileName = Path.GetFileName(path);
+            FileType = fileType;
+        }
+
         public FileReader(string path, Stream stream, bool leaveOpen = false) : base(stream, EndianType.BigEndian, leaveOpen)
         {
             FullPath = Path.GetFullPath(path);

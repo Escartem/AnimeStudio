@@ -9,6 +9,9 @@ namespace AnimeStudio
 
         private long Index => AbsolutePosition - _offset;
 
+        public long DataOffset => _offset;
+        public byte[] XorPad => _xorpad;
+
         public XORStream(Stream stream, long offset, byte[] xorpad) : base(stream, offset)
         {
             _xorpad = xorpad;
@@ -21,7 +24,7 @@ namespace AnimeStudio
             var read = base.Read(buffer, offset, count);
             if (pos >= 0)
             {
-                for (int i = offset; i < count; i++)
+                for (int i = offset; i < offset + read; i++)
                 {
                     buffer[i] ^= _xorpad[pos++ % _xorpad.Length];
                 }

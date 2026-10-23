@@ -202,6 +202,10 @@
                         Background="{DynamicResource AppPanelBrush}" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
                     <StackPanel Spacing="8">
                         <TextBlock Text="{Binding BusyTitle}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Spacing="4" IsVisible="{Binding HasOverall}">
+                            <TextBlock Text="{Binding OverallText}" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                            <ProgressBar Minimum="0" Maximum="{Binding OverallTotal}" Value="{Binding OverallValue}" Height="4" />
+                        </StackPanel>
                         <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource AppSubtleForegroundBrush}" TextTrimming="CharacterEllipsis" />
                         <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding !IsBusy}" Height="4" />
                         <Grid ColumnDefinitions="Auto,*,Auto">

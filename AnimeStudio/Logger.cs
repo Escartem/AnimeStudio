@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
+using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace AnimeStudio
@@ -46,23 +46,29 @@ namespace AnimeStudio
             }
         }
 
-        public static void Verbose(string message)
+        public static bool IsVerbose => (Flags & LoggerEvent.Verbose) != 0 && !Silent;
+
+        public static void Verbose(string message, [CallerFilePath] string callerFile = "")
         {
-            if (!Flags.HasFlag(LoggerEvent.Verbose) || Silent)
+            if (!IsVerbose)
                 return;
 
-            try
+            // walking the stack is slow
+            var caller = Path.GetFileNameWithoutExtension(callerFile);
+            if (!string.IsNullOrEmpty(caller))
             {
-                var callerMethod = new StackTrace().GetFrame(1).GetMethod();
-                var callerMethodClass = callerMethod.ReflectedType.Name;
-                if (!string.IsNullOrEmpty(callerMethodClass))
-                {
-                    message = $"[{callerMethodClass}] {message}";
-                }
+                message = $"[{caller}] {message}";
             }
-            catch (Exception) { }
             if (FileLogging) File.Log(LoggerEvent.Verbose, message);
             Default.Log(LoggerEvent.Verbose, message);
+        }
+
+        // Verbose($"...") binds here, the string isn't built when verbose is off
+        public static void Verbose(ref VerboseMessage message,[CallerFilePath] string callerFile = "")
+        {
+            if (!IsVerbose)
+                return;
+            Verbose(message.ToStringAndClear(), callerFile);
         }
         public static void Debug(string message)
         {
@@ -110,5 +116,26 @@ namespace AnimeStudio
             if (FileLogging) File.Log(LoggerEvent.Error, message);
             Default.Log(LoggerEvent.Error, message);
         }
+    }
+    [InterpolatedStringHandler]
+    public ref struct VerboseMessage
+    {
+        private DefaultInterpolatedStringHandler builder;
+        private readonly bool enabled;
+
+        public VerboseMessage(int literalLength, int formattedCount, out bool shouldAppend)
+        {
+            enabled = shouldAppend = Logger.IsVerbose;
+            builder = enabled ? new DefaultInterpolatedStringHandler(literalLength, formattedCount) : default;
+        }
+
+        public void AppendLiteral(string value) => builder.AppendLiteral(value);
+        public void AppendFormatted<T>(T value) => builder.AppendFormatted(value);
+        public void AppendFormatted<T>(T value, string format) => builder.AppendFormatted(value, format);
+        public void AppendFormatted<T>(T value, int alignment) => builder.AppendFormatted(value, alignment);
+        public void AppendFormatted<T>(T value, int alignment, string format) => builder.AppendFormatted(value, alignment, format);
+        public void AppendFormatted(string value) => builder.AppendFormatted(value);
+
+        public string ToStringAndClear() => enabled ? builder.ToStringAndClear() : string.Empty;
     }
 }

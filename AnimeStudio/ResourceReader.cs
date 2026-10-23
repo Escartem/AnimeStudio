@@ -34,7 +34,7 @@ namespace AnimeStudio
             if (needSearch)
             {
                 var resourceFileName = Path.GetFileName(path);
-                if (assetsFile.assetsManager.resourceFileReaders.TryGetValue(resourceFileName, out reader))
+                if (assetsFile.assetsManager.TryGetResourceReader(resourceFileName, out reader))
                 {
                     needSearch = false;
                     return reader;
@@ -53,7 +53,11 @@ namespace AnimeStudio
                 {
                     needSearch = false;
                     reader = new BinaryReader(File.OpenRead(resourceFilePath));
-                    assetsFile.assetsManager.resourceFileReaders.TryAdd(resourceFileName, reader);
+                    if (!assetsFile.assetsManager.AddResourceReader(resourceFileName, reader))
+                    {
+                        reader.Dispose();
+                        assetsFile.assetsManager.TryGetResourceReader(resourceFileName, out reader);
+                    }
                     return reader;
                 }
                 throw new FileNotFoundException($"Can't find the resource file {resourceFileName}");

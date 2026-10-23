@@ -11,7 +11,11 @@ namespace AnimeStudio
         [JsonIgnore]
         public SerializedFile assetsFile;
         [JsonIgnore]
-        public ObjectReader reader;
+        public ObjectInfo info;
+        // Recreated on demand, keeping one per loaded object takes gigabytes.
+        [JsonIgnore]
+        public ObjectReader reader => _reader ??= assetsFile.CreateObjectReader(info);
+        private ObjectReader _reader;
         [JsonIgnore]
         public long m_PathID;
         [JsonIgnore]
@@ -31,9 +35,10 @@ namespace AnimeStudio
 
         public Object(ObjectReader reader)
         {
-            this.reader = reader;
+            _reader = reader;
             reader.Reset();
             assetsFile = reader.assetsFile;
+            info = reader.info;
             type = reader.type;
             m_PathID = reader.m_PathID;
             version = reader.version;
@@ -50,6 +55,8 @@ namespace AnimeStudio
             }
         }
 
+        public void ReleaseReader() => _reader = null;
+
         public string GetHash(bool overrides = false)
         {
             if (type == ClassIDType.Texture2D && overrides)
@@ -61,22 +68,18 @@ namespace AnimeStudio
                 return hash;
             }
 
-            return ComputeRawHash().ToString("x");
+            return ComputeRawHash(reader).ToString("x");
         }
 
-        /// <summary>
-        /// Stream object bytes through xxHash without allocating a full raw-data buffer.
-        /// Avoids multi-GB LOH pressure when building asset maps over large games (e.g. HSR).
-        /// </summary>
-        private ulong ComputeRawHash()
+        internal static ulong ComputeRawHash(ObjectReader reader)
         {
-            Logger.Verbose($"Hashing raw bytes of the object with {m_PathID} in file {assetsFile.fileName}...");
+            Logger.Verbose($"Hashing raw bytes of the object with {reader.m_PathID} in file {reader.assetsFile.fileName}...");
             long pos = reader.Position;
             reader.Reset();
 
             var hasher = new XXH64();
-            int remaining = (int)byteSize;
-            // 64KB chunks keep peak temporary memory flat regardless of object size.
+            int remaining = (int)reader.byteSize;
+            // in chunks, some objects are over 100MB
             byte[] buffer = ArrayPool<byte>.Shared.Rent(0x10000);
             try
             {

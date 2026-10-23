@@ -9,14 +9,10 @@ using static AnimeStudio.CryptoHelper;
 
 namespace AnimeStudio
 {
-    public class MhyFile
+    public class MhyFile : ArchiveFile
     {
         private string signature;
-        private List<BundleFile.StorageBlock> m_BlocksInfo;
-        private List<BundleFile.Node> m_DirectoryInfo;
 
-        public BundleFile.Header m_Header;
-        public List<StreamFile> fileList;
         public Mhy mhy;
 
         public long Offset;
@@ -75,9 +71,12 @@ namespace AnimeStudio
             };
             Logger.Verbose($"Header: {m_Header}");
             ReadBlocksInfoAndDirectory(reader);
-            using var blocksStream = CreateBlocksStream(reader.FullPath);
-            ReadBlocks(reader, blocksStream);
-            ReadFiles(blocksStream, reader.FullPath);
+            var tooSmall = m_BlocksInfo.FindIndex(x => x.compressedSize < 0x10);
+            if (tooSmall >= 0)
+            {
+                throw new Exception($"Wrong compressed length: {m_BlocksInfo[tooSmall].compressedSize}");
+            }
+            ReadBlocks(reader);
             m_Header.size = 8 + m_Header.compressedBlocksInfoSize + m_BlocksInfo.Sum(x => x.compressedSize);
             while (reader.PeekChar() == '\0')
             {
@@ -156,66 +155,31 @@ namespace AnimeStudio
             }    
         }
 
-        private Stream CreateBlocksStream(string path)
-        {
-            Stream blocksStream;
-            var uncompressedSizeSum = (int)m_BlocksInfo.Sum(x => x.uncompressedSize);
-            Logger.Verbose($"Total size of decompressed blocks: 0x{uncompressedSizeSum:X8}");
-            if (uncompressedSizeSum >= int.MaxValue)
-                blocksStream = new FileStream(path + ".temp", FileMode.Create, FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose);
-            else
-                blocksStream = new MemoryStream(uncompressedSizeSum);
-            return blocksStream;
-        }
+        protected internal override bool ParallelDecode => true;
 
-        private void ReadBlocks(EndianBinaryReader reader, Stream blocksStream)
+        protected internal override void DecodeBlock(int index, byte[] raw, int rawLength, byte[] destination)
         {
-            foreach (var blockInfo in m_BlocksInfo)
+            var compressed = raw.AsSpan(0, rawLength);
+            int offset;
+            if (signature == "mhy0")
             {
-                var compressedSize = (int)blockInfo.compressedSize;
-                var uncompressedSize = (int)blockInfo.uncompressedSize;
-                if (compressedSize < 0x10)
-                {
-                    throw new Exception($"Wrong compressed length: {compressedSize}");
-                }
+                DescrambleEntry(compressed);
+                offset = 12;
+            }
+            else
+            {
+                DescrambleEntry2(compressed);
+                offset = 28;
+            }
 
-                var compressedBytes = ArrayPool<byte>.Shared.Rent(compressedSize);
-                var uncompressedBytes = ArrayPool<byte>.Shared.Rent(uncompressedSize);
-                reader.Read(compressedBytes, 0, compressedSize);
-                try
-                {
-                    var compressedBytesSpan = compressedBytes.AsSpan(0, compressedSize);
-                    var uncompressedBytesSpan = uncompressedBytes.AsSpan(0, uncompressedSize);
-                    
-                    int offset = 0;
-                    if (signature == "mhy0")
-                    {
-                        DescrambleEntry(compressedBytesSpan);
-                        offset = 12;
-                    }
-                    else
-                    {
-                        DescrambleEntry2(compressedBytesSpan);
-                        offset = 28;
-                    }
-
-                    Logger.Verbose($"Descrambled block signature {Convert.ToHexString(compressedBytes, 0, 4)}");
-                    int num = offset;
-                    int numWrite = Decompress(compressedBytesSpan.Slice(num, compressedBytesSpan.Length - num), uncompressedBytesSpan);
-                    if (numWrite != uncompressedSize)
-                    {
-                        throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {uncompressedSize} bytes");
-                    }
-
-                    blocksStream.Write(uncompressedBytesSpan);
-                }
-                finally
-                {
-                    ArrayPool<byte>.Shared.Return(compressedBytes, true);
-                    ArrayPool<byte>.Shared.Return(uncompressedBytes, true);
-                }
+            Logger.Verbose($"Descrambled block signature {Convert.ToHexString(raw, 0, 4)}");
+            int numWrite = Decompress(compressed[offset..], destination);
+            if (numWrite != destination.Length)
+            {
+                throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {destination.Length} bytes");
             }
         }
+
         private int Decompress(Span<byte> compressed, Span<byte> decompressed)
         {
             try
@@ -228,32 +192,6 @@ namespace AnimeStudio
             {
                 Logger.Error($"Decompression failed: {ex.Message}");
                 throw;
-            }
-        }
-
-        private void ReadFiles(Stream blocksStream, string path)
-        {
-            Logger.Verbose($"Writing files from blocks stream...");
-
-            fileList = new List<StreamFile>();
-            for (int i = 0; i < m_DirectoryInfo.Count; i++)
-            {
-                var node = m_DirectoryInfo[i];
-                var file = new StreamFile();
-                fileList.Add(file);
-                file.path = node.path;
-                file.fileName = Path.GetFileName(node.path);
-                if (node.size >= int.MaxValue)
-                {
-                    var extractPath = path + "_unpacked" + Path.DirectorySeparatorChar;
-                    Directory.CreateDirectory(extractPath);
-                    file.stream = new FileStream(extractPath + file.fileName, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite);
-                }
-                else
-                    file.stream = new MemoryStream((int)node.size);
-                blocksStream.Position = node.offset;
-                blocksStream.CopyTo(file.stream, node.size);
-                file.stream.Position = 0;
             }
         }
 

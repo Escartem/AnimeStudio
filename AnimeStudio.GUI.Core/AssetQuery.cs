@@ -21,7 +21,7 @@ namespace AnimeStudio.GUI.Core
 
     public readonly record struct AssetSort(AssetColumn Column, bool Descending);
 
-    // Filtering and sorting run on index arrays off the UI thread, the source rows are never reordered.
+    // runs on index arrays off the UI thread, the rows are never reordered
     public static class AssetQuery
     {
         public static Regex CreateRegex(string search)
@@ -56,8 +56,7 @@ namespace AnimeStudio.GUI.Core
             return indices;
         }
 
-        // Matches the old "Filter models only": other types stay, GameObjects/Animators without a model go.
-        private static bool IsModel(AssetRow row) => row.Asset switch
+        private static bool IsModel(AssetRow row) => row.Type is not (ClassIDType.GameObject or ClassIDType.Animator) || row.Asset switch
         {
             GameObject m_GameObject => m_GameObject.HasModel(),
             Animator m_Animator => m_Animator.m_GameObject.TryGet(out var gameObject) && gameObject.HasModel(),
@@ -76,7 +75,7 @@ namespace AnimeStudio.GUI.Core
                 _ => (a, b) => string.Compare(rows[a].Name, rows[b].Name, StringComparison.OrdinalIgnoreCase),
             };
             token.ThrowIfCancellationRequested();
-            // Index tiebreak keeps the sort stable.
+            // keeps the sort stable
             if (sort.Descending)
                 Array.Sort(indices, (a, b) => { var c = compare(b, a); return c != 0 ? c : a.CompareTo(b); });
             else

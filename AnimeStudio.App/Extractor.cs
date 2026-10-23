@@ -55,51 +55,40 @@ namespace AnimeStudio.App
             switch (reader.FileType)
             {
                 case FileType.BundleFile:
-                    return ExtractBundleFile(reader, savePath);
+                case FileType.Blb3File:
+                case FileType.VFSFile:
+                    return ExtractArchive(reader, savePath);
                 case FileType.WebFile:
                     return ExtractWebDataFile(reader, savePath);
                 case FileType.BlkFile:
                     return ExtractBlkFile(reader, savePath);
                 case FileType.BlockFile:
                     return ExtractBlockFile(reader, savePath);
-                case FileType.Blb3File:
-                    return ExtractBlb3File(reader, savePath);
-                case FileType.VFSFile:
-                    return ExtractVFSFile(reader, savePath);
                 default:
                     reader.Dispose();
                     return 0;
             }
         }
 
-        private int ExtractBlb3File(FileReader reader, string savePath)
+        private int ExtractArchive(FileReader reader, string savePath)
         {
             status($"Decompressing {reader.FileName} ...");
             try
             {
-                var file = new Blb3File(reader, reader.FullPath);
-                reader.Dispose();
+                using var file = ArchiveFile.Open(reader, game);
                 return ExtractStreamFiles(Unpacked(savePath, reader), file.fileList);
             }
             catch (InvalidCastException)
             {
-                LogMismatch(nameof(Mr0k));
+                LogMismatch(ArchiveFile.ExpectedGameClass(reader.FileType));
             }
-            return 0;
-        }
-
-        private int ExtractBundleFile(FileReader reader, string savePath)
-        {
-            status($"Decompressing {reader.FileName} ...");
-            try
+            catch (Exception e)
             {
-                var file = new BundleFile(reader, game);
+                Logger.Error($"Error while reading {reader.FullPath}", e);
+            }
+            finally
+            {
                 reader.Dispose();
-                return ExtractStreamFiles(Unpacked(savePath, reader), file.fileList);
-            }
-            catch (InvalidCastException)
-            {
-                LogMismatch(nameof(Mr0k));
             }
             return 0;
         }
@@ -114,86 +103,45 @@ namespace AnimeStudio.App
 
         private int ExtractBlkFile(FileReader reader, string savePath)
         {
-            int total = 0;
             status($"Decompressing {reader.FileName} ...");
             try
             {
                 using var stream = BlkUtils.Decrypt(reader, (Blk)game);
-                do
-                {
-                    stream.Offset = stream.AbsolutePosition;
-                    var dummyPath = Path.Combine(reader.FullPath, stream.AbsolutePosition.ToString("X8"));
-                    var subReader = new FileReader(dummyPath, stream, true);
-                    var subSavePath = Unpacked(savePath, reader);
-                    switch (subReader.FileType)
-                    {
-                        case FileType.BundleFile:
-                            total += ExtractBundleFile(subReader, subSavePath);
-                            break;
-                        case FileType.MhyFile:
-                            total += ExtractMhyFile(subReader, subSavePath);
-                            break;
-                    }
-                } while (stream.Remaining > 0);
+                return ExtractChained(reader, stream, savePath);
             }
             catch (InvalidCastException)
             {
                 LogMismatch(nameof(Blk));
+                return 0;
             }
-            return total;
         }
 
         private int ExtractBlockFile(FileReader reader, string savePath)
         {
-            int total = 0;
             status($"Decompressing {reader.FileName} ...");
             using var stream = new OffsetStream(reader.BaseStream, 0);
-            do
+            return ExtractChained(reader, stream, savePath);
+        }
+
+        // containers stored back to back, each starts where the previous one ended
+        private int ExtractChained(FileReader reader, OffsetStream stream, string savePath)
+        {
+            var total = 0;
+            var subSavePath = Unpacked(savePath, reader);
+            while (stream.Remaining > 0)
             {
-                stream.Offset = stream.AbsolutePosition;
-                var subSavePath = Unpacked(savePath, reader);
-                var dummyPath = Path.Combine(reader.FullPath, stream.AbsolutePosition.ToString("X8"));
-                var subReader = new FileReader(dummyPath, stream, true);
-                total += subReader.FileType switch
+                var start = stream.AbsolutePosition;
+                stream.Offset = start;
+                var dummyPath = Path.Combine(reader.FullPath, start.ToString("X8"));
+                total += ExtractArchive(new FileReader(dummyPath, stream, true), subSavePath);
+                // an unknown container doesn't move the stream
+                if (stream.AbsolutePosition <= start)
                 {
-                    FileType.Blb3File => ExtractBlb3File(subReader, subSavePath),
-                    FileType.VFSFile => ExtractVFSFile(subReader, subSavePath),
-                    _ => ExtractBundleFile(subReader, subSavePath),
-                };
-            } while (stream.Remaining > 0);
+                    Logger.Warning($"Stopped reading {reader.FileName} at 0x{start:X8}, no known container there");
+                    break;
+                }
+            }
             return total;
-        }
-
-        private int ExtractVFSFile(FileReader reader, string savePath)
-        {
-            status($"Decompressing {reader.FileName} ...");
-            try
-            {
-                var file = new VFSFile(reader, reader.FullPath, game.Type);
-                reader.Dispose();
-                return ExtractStreamFiles(Unpacked(savePath, reader), file.fileList);
-            }
-            catch (Exception e)
-            {
-                Logger.Error($"Error while reading VFS file {reader.FullPath}", e);
-            }
-            return 0;
-        }
-
-        private int ExtractMhyFile(FileReader reader, string savePath)
-        {
-            status($"Decompressing {reader.FileName} ...");
-            try
-            {
-                var file = new MhyFile(reader, (Mhy)game);
-                reader.Dispose();
-                return ExtractStreamFiles(Unpacked(savePath, reader), file.fileList);
-            }
-            catch (InvalidCastException)
-            {
-                LogMismatch(nameof(Mhy));
-            }
-            return 0;
         }
 
         private void LogMismatch(string expected)

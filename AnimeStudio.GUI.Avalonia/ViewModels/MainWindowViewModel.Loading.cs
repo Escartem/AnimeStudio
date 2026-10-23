@@ -43,7 +43,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         {
             Session.Status.SetStatus("Computing load size...");
             var totalSize = await StudioSession.GetTotalSizeAsync(paths);
-            var warning = StudioSession.CheckMemory(totalSize);
+            var warning = StudioSession.CheckMemory(totalSize, Settings.MemoryStrategy);
             if (warning != null && !await Dialogs.ConfirmAsync("Warning", warning))
             {
                 Session.Status.SetStatus("Loading cancelled");
@@ -52,8 +52,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
 
             await RunBusyAsync(paths.Length == 1 ? $"Loading {Path.GetFileName(paths[0].TrimEnd('/', '\\'))}" : $"Loading {paths.Length} files", async () =>
             {
-                ResetView();
-                var result = await Session.LoadAsync(paths, filter);
+                var load = Session.LoadAsync(paths, filter);
+                ClearViews();
+                var result = await load;
                 Title = result.Title != null ? $"{BaseTitle} - {result.Title}" : BaseTitle;
                 AssetList.OnCatalogChanged();
                 SceneHierarchy.OnCatalogChanged();
@@ -62,10 +63,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             });
         }
 
-        private void ResetView()
+        private void ClearViews()
         {
             Title = BaseTitle;
-            Session.Reset();
             AssetList.OnCatalogChanged();
             SceneHierarchy.OnCatalogChanged();
             AssetClasses.OnCatalogChanged();
@@ -73,12 +73,22 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             Dump.Clear();
         }
 
-        [RelayCommand]
-        private void Reset()
+        public async Task ResetViewAsync()
         {
-            ResetView();
-            AssetsHelper.Clear();
-            AssetBrowser.Clear();
+            var reset = Session.ResetAsync();
+            ClearViews();
+            await reset;
+        }
+
+        [RelayCommand]
+        private async Task Reset()
+        {
+            await RunBusyAsync("Resetting", async () =>
+            {
+                await ResetViewAsync();
+                AssetsHelper.Clear();
+                AssetBrowser.Clear();
+            });
             Session.Status.SetStatus("Reset successfully !!");
         }
 
@@ -113,11 +123,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             Session.Status.SetStatus($"Finished extracting {count} files.");
         }
 
-        public void OnGameChanged()
-        {
-            ResetView();
-            Title = BaseTitle;
-        }
+        public Task OnGameChangedAsync() => RunBusyAsync("Resetting", ResetViewAsync);
 
         public async void GoToSceneHierarchy(AssetRow row)
         {

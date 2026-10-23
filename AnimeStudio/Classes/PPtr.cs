@@ -53,12 +53,10 @@ namespace AnimeStudio
 
                 if (index == -2)
                 {
-                    var m_External = assetsFile.m_Externals[m_FileID - 1];
-                    var name = m_External.fileName;
+                    var name = assetsFile.m_Externals[m_FileID - 1].fileName;
                     if (!assetsFileIndexCache.TryGetValue(name, out index))
                     {
-                        index = assetsFileList.FindIndex(x => x.fileName.Equals(name, StringComparison.OrdinalIgnoreCase));
-                        assetsFileIndexCache.Add(name, index);
+                        index = -1;
                     }
                 }
 
@@ -72,39 +70,35 @@ namespace AnimeStudio
             return false;
         }
 
-        public bool TryGet(out T result)
+        public bool TryGet(out T result) => TryGet<T>(out result);
+
+        public bool TryGet<T2>(out T2 result) where T2 : Object
         {
-            if (TryGetAssetsFile(out var sourceFile))
+            if (TryGetAssetsFile(out var sourceFile) && sourceFile.TryGetObject(m_PathID, out var obj) && obj is T2 variable)
             {
-                if (sourceFile.ObjectsDic.TryGetValue(m_PathID, out var obj))
-                {
-                    if (obj is T variable)
-                    {
-                        result = variable;
-                        return true;
-                    }
-                }
+                result = variable;
+                return true;
             }
 
             result = null;
             return false;
         }
 
-        public bool TryGet<T2>(out T2 result) where T2 : Object
+        public bool Exists()
         {
-            if (TryGetAssetsFile(out var sourceFile))
-            {
-                if (sourceFile.ObjectsDic.TryGetValue(m_PathID, out var obj))
-                {
-                    if (obj is T2 variable)
-                    {
-                        result = variable;
-                        return true;
-                    }
-                }
-            }
+            if (!TryGetInfo(out _, out var info))
+                return false;
+            if (info.summary != null)
+                return typeof(T).IsAssignableFrom(info.summary.ParsedType);
+            return TryGet(out _);
+        }
 
-            result = null;
+        public bool TryGetInfo(out SerializedFile file, out ObjectInfo info)
+        {
+            if (TryGetAssetsFile(out file) && file.TryGetInfo(m_PathID, out info))
+                return true;
+            file = null;
+            info = null;
             return false;
         }
 
@@ -132,14 +126,9 @@ namespace AnimeStudio
                 }
             }
 
-            var assetsManager = assetsFile.assetsManager;
-            var assetsFileList = assetsManager.assetsFileList;
-            var assetsFileIndexCache = assetsManager.assetsFileIndexCache;
-
-            if (!assetsFileIndexCache.TryGetValue(name, out index))
+            if (!assetsFile.assetsManager.assetsFileIndexCache.TryGetValue(name, out index))
             {
-                index = assetsFileList.FindIndex(x => x.fileName.Equals(name, StringComparison.OrdinalIgnoreCase));
-                assetsFileIndexCache.Add(name, index);
+                index = -1;
             }
 
             m_PathID = m_Object.m_PathID;

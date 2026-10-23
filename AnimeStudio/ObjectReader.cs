@@ -6,6 +6,7 @@ namespace AnimeStudio
     public class ObjectReader : EndianBinaryReader
     {
         public SerializedFile assetsFile;
+        public ObjectInfo info;
         public Game Game;
         public long m_PathID;
         public long byteStart;
@@ -21,6 +22,7 @@ namespace AnimeStudio
         public ObjectReader(EndianBinaryReader reader, SerializedFile assetsFile, ObjectInfo objectInfo, Game game) : base(reader.BaseStream, reader.Endian)
         {
             this.assetsFile = assetsFile;
+            info = objectInfo;
             Game = game;
             m_PathID = objectInfo.m_PathID;
             byteStart = objectInfo.byteStart;
@@ -31,8 +33,8 @@ namespace AnimeStudio
             }
             else
             {
+                // Already logged by SerializedFile, readers are recreated on demand.
                 type = ClassIDType.UnknownType;
-                Logger.Warning($"Unknown ClassIDType {objectInfo.classID} for object with PathID {m_PathID} in file {assetsFile.fileName}");
             }
             serializedType = objectInfo.serializedType;
             platform = assetsFile.m_TargetPlatform;
@@ -51,16 +53,24 @@ namespace AnimeStudio
             return base.Read(buffer, index, count);
         }
 
+        public override byte[] ReadBytes(int count)
+        {
+            if (count > Remaining)
+            {
+                throw new EndOfStreamException("Unable to read beyond the end of the stream.");
+            }
+            return base.ReadBytes(count);
+        }
+
         public void Reset()
         {
             Logger.Verbose($"Resetting reader position to object offset 0x{byteStart:X8}...");
             Position = byteStart;
         }
 
-        public int BytesLeft()
-        {
-            return (int)(byteSize - (Position - byteStart));
-        }
+        public override long Remaining => byteStart + byteSize - Position;
+
+        public int BytesLeft() => (int)Remaining;
 
         public Vector3 ReadVector3()
         {
@@ -98,12 +108,12 @@ namespace AnimeStudio
             {
                 length = ReadInt32();
             }
-            return ReadArray(ReadVector3, length);
+            return ReadArray(ReadVector3, length, 12);
         }
 
         public XForm[] ReadXFormArray()
         {
-            return ReadArray(ReadXForm, ReadInt32());
+            return ReadArray(ReadXForm, ReadInt32(), 40);
         }
     }
 }

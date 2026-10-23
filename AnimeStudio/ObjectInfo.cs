@@ -13,6 +13,8 @@ namespace AnimeStudio
 
         public long m_PathID;
         public SerializedType serializedType;
+        // Set at load for objects that aren't kept.
+        public ObjectSummary summary;
 
         public override string ToString()
         {

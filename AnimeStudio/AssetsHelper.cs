@@ -199,15 +199,10 @@ namespace AnimeStudio
             }
         }
 
-        /// <summary>
-        /// Walk input files and invoke <paramref name="process"/> each time a bundle has been
-        /// loaded. For multi-bundle blocks (HSR ENCR .block) this fires once per inner bundle
-        /// so callers can flush map entries and release streams before the next bundle loads.
-        /// </summary>
+        // process runs once per bundle, a HSR .block has over a hundred.
         private static void ForEachLoadedBundle(string[] files, Action<string> process)
         {
             var path = Path.GetDirectoryName(Path.GetFullPath(files[0]));
-            // Merge splits once for the whole batch — not once per file inside AssetsManager.LoadFiles.
             ImportHelper.MergeSplitAssets(path);
             var toReadFile = ImportHelper.ProcessingSplitFiles(files.ToList());
 
@@ -219,10 +214,7 @@ namespace AnimeStudio
 
                 assetsManager.AfterBundleLoaded = () =>
                 {
-                    // Always run for any loaded content. Resource-only bundles previously
-                    // skipped this path, so their streams (and the shared decompressed
-                    // block buffer they pin via zero-copy views) accumulated across every
-                    // ENCR in a multi-bundle HSR .block — the OOM after ~file 3580.
+                    // Bundles with only resources have to be released too.
                     if (assetsManager.assetsFileList.Count == 0
                         && assetsManager.ResourceFileCount == 0)
                     {
@@ -233,16 +225,9 @@ namespace AnimeStudio
                     {
                         process(file);
                     }
-                    // Free CAB/resource streams before the next bundle in this block loads.
-                    // Keep assetsFileListHash so duplicate CAB names in later bundles are skipped.
                     assetsManager.ClearLoadedAssets();
-                    // Drop interned Container/Source strings from the bundle we just flushed.
-                    // A single HSR .block can contain 100+ ENCRs; without this the cache grows
-                    // for the entire outer file and pins multi-GB of unique path strings.
                     StringCache.Clear();
-                    // Multi-bundle HSR blocks decompress LOH buffers per ENCR. Without an
-                    // explicit gen-2 collection those buffers stay alive until a later GC,
-                    // and private bytes climb by tens of MB × hundreds of ENCRs (OOM).
+                    // Decompressed blocks are large objects, they stay until a gen 2 collection.
                     GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false, compacting: false);
                 };
 
@@ -255,7 +240,7 @@ namespace AnimeStudio
                     assetsManager.AfterBundleLoaded = null;
                 }
 
-                // Non-bundle assets files never trip AfterBundleLoaded — process once here.
+                // AfterBundleLoaded isn't called for files outside bundles.
                 if (!processedViaCallback && assetsManager.assetsFileList.Count > 0)
                 {
                     process(file);
@@ -269,13 +254,8 @@ namespace AnimeStudio
                 Progress.Report(i + 1, filesList.Count);
                 assetsManager.Clear();
 
-                // Drop interned Source/Container strings from already-flushed entries so the
-                // cache cannot grow without bound across multi-thousand-file HSR dumps.
                 StringCache.Clear();
 
-                // Large multi-bundle blocks (HSR .block) allocate many LOH streams per file.
-                // A periodic gen-2 collection keeps the working set from ratcheting up across
-                // thousands of files until the OS OOM-kills the process.
                 if ((i + 1) % 32 == 0)
                 {
                     GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false, compacting: false);
@@ -382,8 +362,7 @@ namespace AnimeStudio
             }
         } 
 
-        // Genshin needs every entry in memory so containers can be rewritten after the scan, and JSON
-        // is serialized in one go. Everything else streams to disk so peak RAM stays flat on HSR-sized builds.
+        // Entries are written as they come, except for Genshin (containers are changed after the scan) and JSON.
         private sealed class AssetMapWriter : IDisposable
         {
             private readonly MapBuildRequest request;
@@ -407,7 +386,8 @@ namespace AnimeStudio
                 Directory.CreateDirectory(request.AssetMapDirectory);
                 if (types.HasFlag(ExportListType.MessagePack))
                 {
-                    tempEntriesPath = Path.Combine(Path.GetTempPath(), $"animestudio-map-{Guid.NewGuid():N}.tmp");
+                    Directory.CreateDirectory(MemoryPolicy.CacheDirectory);
+                    tempEntriesPath = Path.Combine(MemoryPolicy.CacheDirectory, $"map-{Guid.NewGuid():N}.tmp");
                     tempEntries = new FileStream(tempEntriesPath, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 64, FileOptions.SequentialScan);
                 }
                 if (types.HasFlag(ExportListType.XML))
@@ -468,7 +448,7 @@ namespace AnimeStudio
                     tempEntries.Dispose();
                     tempEntries = null;
 
-                    // [GameType, AssetEntries[]] written uncompressed, the Lz4BlockArray reader still accepts it.
+                    // [GameType, AssetEntries[]], uncompressed. The Lz4BlockArray reader accepts it.
                     var mapPath = Path.Combine(request.AssetMapDirectory, $"{request.AssetMapName}.map");
                     using var output = new FileStream(mapPath, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 64);
                     var header = new ArrayBufferWriter<byte>(16);
@@ -534,7 +514,9 @@ namespace AnimeStudio
             var matches = new List<AssetEntry>();
             var containers = new List<(PPtr<Object>, string)>();
             var mihoyoBinDataNames = new List<(PPtr<Object>, string)>();
-            var objectAssetItemDic = new Dictionary<Object, AssetEntry>();
+            // To resolve references without keeping the objects.
+            var entriesByLocation = new Dictionary<(SerializedFile, long), AssetEntry>();
+            var gameObjectNames = new Dictionary<(SerializedFile, long), string>();
             var animators = new List<(PPtr<Object>, AssetEntry)>();
             foreach (var assetsFile in assetsManager.assetsFileList)
             {
@@ -547,8 +529,7 @@ namespace AnimeStudio
                     }
                     var objectReader = new ObjectReader(assetsFile.reader, assetsFile, objInfo, assetsManager.Game);
                     var obj = new Object(objectReader);
-                    // Keep a stable reference for hashing — some branches below set obj = null
-                    // (AssetBundle / IndexObject) while the entry may still be exportable.
+                    // obj can be set to null below.
                     var hashSource = obj;
                     var asset = new AssetEntry()
                     {
@@ -592,16 +573,14 @@ namespace AnimeStudio
                                 var gameObject = new GameObject(objectReader);
                                 obj = gameObject;
                                 asset.Name = gameObject.m_Name;
+                                gameObjectNames[(assetsFile, objInfo.m_PathID)] = gameObject.m_Name;
                                 exportable = ClassIDType.GameObject.CanExport();
                                 break;
                             case ClassIDType.Shader when ClassIDType.Shader.CanParse():
                                 asset.Name = objectReader.ReadAlignedString();
                                 if (string.IsNullOrEmpty(asset.Name))
                                 {
-                                    // Do NOT run full SerializedShader parsing during map builds.
-                                    // HSR ships individual shaders >100MB; the nested parse allocates
-                                    // multi-GB of temporary structures and is what OOMs map builds
-                                    // around multi-bundle blocks (e.g. after file ~3580).
+                                    // The name is in the parsed form, but some HSR shaders are over 100MB and take GBs to parse.
                                     asset.Name = $"Shader #{objectReader.m_PathID}";
                                 }
 
@@ -672,14 +651,11 @@ namespace AnimeStudio
                     }
                     if (obj != null)
                     {
-                        objectAssetItemDic.Add(obj, asset);
-                        assetsFile.AddObject(obj);
+                        entriesByLocation.TryAdd((assetsFile, objInfo.m_PathID), asset);
                     }
                     if (exportable)
                     {
-                        // Hash only exportable entries. Skip multi-dozen-MB blobs (large HSR
-                        // shaders/meshes): streaming hash is correct but pointless for map
-                        // identity when the raw payload dwarfs the rest of the entry.
+                        // The size is enough to tell big objects apart.
                         const uint largeHashSkip = 16u * 1024 * 1024;
                         asset.Hash = hashSource.byteSize >= largeHashSkip
                             ? $"size:{hashSource.byteSize:x}"
@@ -690,16 +666,15 @@ namespace AnimeStudio
             }
             foreach ((var pptr, var asset) in animators)
             {
-                if (pptr.TryGet<GameObject>(out var gameObject))
+                if (pptr.TryGetInfo(out var targetFile, out var info) && gameObjectNames.TryGetValue((targetFile, info.m_PathID), out var gameObjectName))
                 {
-                    asset.Name = gameObject.m_Name;
+                    asset.Name = gameObjectName;
                 }
             }
             foreach ((var pptr, var name) in mihoyoBinDataNames)
             {
-                if (pptr.TryGet<MiHoYoBinData>(out var miHoYoBinData))
+                if (pptr.TryGetInfo(out var targetFile, out var info) && entriesByLocation.TryGetValue((targetFile, info.m_PathID), out var asset) && asset.Type == ClassIDType.MiHoYoBinData)
                 {
-                    var asset = objectAssetItemDic[miHoYoBinData];
                     if (int.TryParse(name, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hash))
                     {
                         asset.Name = name;
@@ -710,9 +685,9 @@ namespace AnimeStudio
             }
             foreach ((var pptr, var container) in containers)
             {
-                if (pptr.TryGet(out var obj))
+                if (pptr.TryGetInfo(out var targetFile, out var info) && entriesByLocation.TryGetValue((targetFile, info.m_PathID), out var entry))
                 {
-                    objectAssetItemDic[obj].Container = container;
+                    entry.Container = container;
                 }
             }
 

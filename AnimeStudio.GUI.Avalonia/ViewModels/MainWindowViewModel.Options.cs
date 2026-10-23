@@ -90,7 +90,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 Console.Clear();
         }
 
-        public void ResetFromBrowser() => ResetView();
+        public Task ResetFromBrowserAsync() => ResetViewAsync();
 
         #region Maps
         public bool BuildCabMap { get => Settings.BuildCabMap; set => Set(() => Settings.BuildCabMap = value); }
@@ -113,7 +113,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [RelayCommand]
         private async Task SelectCabMap(MapEntry entry)
         {
-            ResetView();
+            await RunBusyAsync("Resetting", ResetViewAsync);
             if (string.IsNullOrEmpty(entry.Value))
             {
                 AssetsHelper.Clear();

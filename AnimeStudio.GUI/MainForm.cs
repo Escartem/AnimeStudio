@@ -279,7 +279,7 @@ namespace AnimeStudio.GUI
         {
             SetStatus("Computing load size...");
             var totalSize = await StudioSession.GetTotalSizeAsync(paths);
-            var warning = StudioSession.CheckMemory(totalSize);
+            var warning = StudioSession.CheckMemory(totalSize, Settings.MemoryStrategy);
             if (warning != null && MessageBox.Show(warning, "Warning", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
             {
                 SetStatus("Loading cancelled");
