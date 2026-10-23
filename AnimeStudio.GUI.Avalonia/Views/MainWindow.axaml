@@ -73,6 +73,17 @@
                         <MenuItem Header="Dark" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeDark, Mode=TwoWay}" />
                         <MenuItem Header="Light" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeLight, Mode=TwoWay}" />
                     </MenuItem>
+                    <MenuItem Icon="{StaticResource CodiconDatabase}" Header="Memory usage">
+                        <MenuItem Header="Applies to the next load" IsEnabled="False" />
+                        <MenuItem Header="Maximum RAM (fastest)" ToggleType="Radio" GroupName="memory" IsChecked="{Binding MemoryRam, Mode=TwoWay}"
+                                  ToolTip.Tip="Keeps decoded data and every asset opened in memory, nothing is read twice." />
+                        <MenuItem Header="Balanced" ToggleType="Radio" GroupName="memory" IsChecked="{Binding MemoryBalanced, Mode=TwoWay}"
+                                  ToolTip.Tip="Keeps the scene and the asset list in memory, assets are read from the game files when opened." />
+                        <MenuItem Header="Minimum RAM (uses disk)" ToggleType="Radio" GroupName="memory" IsChecked="{Binding MemoryDisk, Mode=TwoWay}"
+                                  ToolTip.Tip="Keeps only the asset list and the tree: scene objects and object tables are read again from the game files, large blocks are decoded to the cache folder. Opening assets is slower." />
+                        <Separator />
+                        <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Open cache folder" Command="{Binding OpenCacheFolderCommand}" />
+                    </MenuItem>
                 </MenuItem>
                 <MenuItem Icon="{StaticResource CodiconEllipsis}" Header="Misc.">
                     <MenuItem Header="Advanced" IsEnabled="False" />

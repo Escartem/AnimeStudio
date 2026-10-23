@@ -75,6 +75,24 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public bool ThemeDark { get => Settings.Theme == GuiColorTheme.Dark; set { if (value) SetTheme(GuiColorTheme.Dark); } }
         public bool ThemeLight { get => Settings.Theme == GuiColorTheme.Light; set { if (value) SetTheme(GuiColorTheme.Light); } }
 
+        public bool MemoryRam { get => Settings.MemoryStrategy == MemoryStrategy.Ram; set { if (value) SetMemoryStrategy(MemoryStrategy.Ram); } }
+        public bool MemoryBalanced { get => Settings.MemoryStrategy == MemoryStrategy.Balanced; set { if (value) SetMemoryStrategy(MemoryStrategy.Balanced); } }
+        public bool MemoryDisk { get => Settings.MemoryStrategy == MemoryStrategy.Disk; set { if (value) SetMemoryStrategy(MemoryStrategy.Disk); } }
+
+        private void SetMemoryStrategy(MemoryStrategy strategy)
+        {
+            Set(() => Settings.MemoryStrategy = strategy, Session.ApplySettings);
+            OnPropertyChanged(nameof(MemoryRam));
+            OnPropertyChanged(nameof(MemoryBalanced));
+            OnPropertyChanged(nameof(MemoryDisk));
+            Logger.Info($"Memory usage set to {strategy} and saved, cache folder {MemoryPolicy.CacheDirectory}");
+            if (Session.AssetsManager.assetsFileList.Count > 0)
+                Session.Status.SetStatus($"Memory usage set to {strategy}, it fully applies to the next load");
+        }
+
+        [RelayCommand]
+        private void OpenCacheFolder() => StudioSession.OpenCacheDirectory();
+
         private void SetTheme(GuiColorTheme theme)
         {
             Set(() => Settings.Theme = theme, () => App.ApplyTheme(theme));
