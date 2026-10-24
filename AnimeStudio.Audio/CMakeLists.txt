@@ -1,9 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(AnimeStudio.Audio C)
 
-# vgmstream is compiled from its sources and ogg/vorbis are built statically, so the output is one
-# self-contained library on every platform: AnimeStudio.Audio.dll / libAnimeStudio.Audio.so / .dylib
-
 include(FetchContent)
 
 set(CMAKE_C_STANDARD 11)
@@ -28,7 +25,14 @@ FetchContent_Declare(vorbis
     GIT_REPOSITORY https://github.com/xiph/vorbis.git
     GIT_TAG v1.3.7
     GIT_SHALLOW ON)
-FetchContent_MakeAvailable(ogg vorbis)
+set(BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(BUILD_LIBOUT123 OFF CACHE BOOL "" FORCE)
+set(NETWORK OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(mpg123
+    URL https://www.mpg123.de/download/mpg123-1.32.10.tar.bz2
+    URL_HASH SHA256=87b2c17fe0c979d3ef38eeceff6362b35b28ac8589fbf1854b5be75c9ab6557c
+    SOURCE_SUBDIR ports/cmake)
+FetchContent_MakeAvailable(ogg vorbis mpg123)
 
 set(VGM_DIR ${CMAKE_CURRENT_SOURCE_DIR}/vgmstream)
 file(GLOB VGM_SOURCES
@@ -49,14 +53,16 @@ if(WIN32)
     target_sources(AnimeStudio.Audio PRIVATE src/AnimeStudio.Audio.rc)
 endif()
 
+# mpg123's own header, vgmstream has an older copy in ext_includes.
 target_include_directories(AnimeStudio.Audio PRIVATE
+    ${mpg123_SOURCE_DIR}/src/include
     ${VGM_DIR}
     ${VGM_DIR}/src
     ${VGM_DIR}/ext_includes
     ${CMAKE_CURRENT_SOURCE_DIR}/miniaudio)
 
-target_compile_definitions(AnimeStudio.Audio PRIVATE VGM_USE_VORBIS AS_AUDIO_EXPORT)
-target_link_libraries(AnimeStudio.Audio PRIVATE vorbisfile vorbis ogg)
+target_compile_definitions(AnimeStudio.Audio PRIVATE VGM_USE_VORBIS VGM_USE_MPEG AS_AUDIO_EXPORT)
+target_link_libraries(AnimeStudio.Audio PRIVATE vorbisfile vorbis ogg libmpg123)
 
 if(MSVC)
     target_compile_definitions(AnimeStudio.Audio PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE)

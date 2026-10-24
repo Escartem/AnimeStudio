@@ -35,7 +35,7 @@
     <NMakeReBuildCommandLine>powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item -Recurse -Force '$(ProjectDir)build' -ErrorAction SilentlyContinue; &amp; '$(ProjectDir)build.ps1'"</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item -Recurse -Force '$(ProjectDir)build' -ErrorAction SilentlyContinue"</NMakeCleanCommandLine>
     <NMakeOutput>$(ProjectDir)build\Release\AnimeStudio.Audio.dll</NMakeOutput>
-    <NMakePreprocessorDefinitions>VGM_USE_VORBIS;AS_AUDIO_EXPORT;_WIN32</NMakePreprocessorDefinitions>
+    <NMakePreprocessorDefinitions>VGM_USE_VORBIS;VGM_USE_MPEG;AS_AUDIO_EXPORT;_WIN32</NMakePreprocessorDefinitions>
     <NMakeIncludeSearchPath>$(ProjectDir)vgmstream;$(ProjectDir)vgmstream\src;$(ProjectDir)vgmstream\ext_includes;$(ProjectDir)miniaudio;$(ProjectDir)build\_deps\ogg-src\include;$(ProjectDir)build\_deps\vorbis-src\include</NMakeIncludeSearchPath>
   </PropertyGroup>
   <ItemGroup>

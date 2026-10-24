@@ -105,6 +105,7 @@ namespace AnimeStudio
                     case AudioCompressionFormat.PCM:
                     case AudioCompressionFormat.Vorbis:
                     case AudioCompressionFormat.ADPCM:
+                    case AudioCompressionFormat.MP3:
                     case AudioCompressionFormat.PSMVAG:
                     case AudioCompressionFormat.HEVAG:
                     case AudioCompressionFormat.GCADPCM:
