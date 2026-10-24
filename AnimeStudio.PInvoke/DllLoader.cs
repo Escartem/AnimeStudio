@@ -7,8 +7,14 @@ namespace AnimeStudio.PInvoke
 {
     public static class DllLoader
     {
+        // checked by NativeProbing, never loaded from here
+        public static Func<string, bool> IsVerified { get; set; }
+
         public static void PreloadDll(string dllName, bool archSpecific = true)
         {
+            if (IsVerified?.Invoke(dllName) == true)
+                return;
+
             var dllDir = GetDirectedDllDirectory(archSpecific);
 
             // Not using OperatingSystem.Platform.

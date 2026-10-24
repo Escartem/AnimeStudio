@@ -15,6 +15,19 @@
 		</ContentWithTargetPath>
 	</ItemGroup>
 
+	<!-- SHA-256 of our native libraries, checked by NativeProbing before loading them. -->
+	<Target Name="HashNatives" BeforeTargets="GetAssemblyAttributes">
+		<ItemGroup>
+			<_OwnNative Include="$(NativeLibrariesDir)AnimeStudio.*.dll;$(NativeLibrariesDir)libAnimeStudio.*.so;$(NativeLibrariesDir)libAnimeStudio.*.dylib" />
+		</ItemGroup>
+		<GetFileHash Files="@(_OwnNative)" Algorithm="SHA256" HashEncoding="hex">
+			<Output TaskParameter="Items" ItemName="_OwnNativeHash" />
+		</GetFileHash>
+		<ItemGroup>
+			<AssemblyMetadata Include="AnimeStudio.Native:%(_OwnNativeHash.Filename)%(_OwnNativeHash.Extension)" Value="%(_OwnNativeHash.FileHash)" />
+		</ItemGroup>
+	</Target>
+
 	<!-- About 100MB of SkiaSharp and HarfBuzz symbols. -->
 	<Target Name="DropNativePdbs" AfterTargets="ResolvePackageAssets">
 		<ItemGroup>
