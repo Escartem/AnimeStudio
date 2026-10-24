@@ -132,19 +132,14 @@ namespace AnimeStudio.App
         public List<GameObject> CollectCheckedGameObjects(IEnumerable<int> from)
         {
             var result = new List<GameObject>();
-            void Visit(int id)
-            {
-                if (nodes[id].File != null && checkedNodes[id])
-                {
-                    if (GetGameObject(id) is { } gameObject)
-                        result.Add(gameObject);
-                    return;
-                }
-                foreach (var child in GetChildren(id))
-                    Visit(child);
-            }
             foreach (var id in from)
-                Visit(id);
+            {
+                foreach (var node in PreOrder(id, x => !(nodes[x].File != null && checkedNodes[x])))
+                {
+                    if (nodes[node].File != null && checkedNodes[node] && GetGameObject(node) is { } gameObject)
+                        result.Add(gameObject);
+                }
+            }
             return result;
         }
 
@@ -152,10 +147,29 @@ namespace AnimeStudio.App
 
         public void CollectSubtree(int id, List<GameObject> gameObjects)
         {
-            if (GetGameObject(id) is { } gameObject)
-                gameObjects.Add(gameObject);
-            foreach (var child in GetChildren(id))
-                CollectSubtree(child, gameObjects);
+            foreach (var node in PreOrder(id, _ => true))
+            {
+                if (GetGameObject(node) is { } gameObject)
+                    gameObjects.Add(gameObject);
+            }
+        }
+
+        private IEnumerable<int> PreOrder(int id, Func<int, bool> descend)
+        {
+            var stack = new Stack<int>();
+            stack.Push(id);
+            var children = new List<int>();
+            while (stack.Count > 0)
+            {
+                var node = stack.Pop();
+                yield return node;
+                if (!descend(node))
+                    continue;
+                children.Clear();
+                children.AddRange(GetChildren(node));
+                for (var i = children.Count - 1; i >= 0; i--)
+                    stack.Push(children[i]);
+            }
         }
 
         public Dictionary<string, object> BuildHierarchyDump()
@@ -179,11 +193,13 @@ namespace AnimeStudio.App
 
         private bool HasAnimatedGameObject(int id)
         {
-            var gameObject = GetGameObject(id);
-            if (gameObject?.m_Transform != null && !gameObject.m_Transform.m_Father.IsNull)
-                return gameObject.m_Animator != null;
-            var first = nodes[id].FirstChild;
-            return first != -1 && HasAnimatedGameObject(first);
+            for (; id != -1; id = nodes[id].FirstChild)
+            {
+                var gameObject = GetGameObject(id);
+                if (gameObject?.m_Transform != null && !gameObject.m_Transform.m_Father.IsNull)
+                    return gameObject.m_Animator != null;
+            }
+            return false;
         }
     }
 }

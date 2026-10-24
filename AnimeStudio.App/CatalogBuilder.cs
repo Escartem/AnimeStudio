@@ -385,21 +385,53 @@ namespace AnimeStudio.App
                 return HasMesh(transformFile, transform);
             }
 
-            private bool HasMesh(SerializedFile file, in SceneObject transform)
+            private sealed class Visit
             {
-                var key = (file, transform.PathID);
-                if (hasMesh.TryGetValue(key, out var known))
-                    return known;
-                hasMesh[key] = false;
-                return hasMesh[key] = ComputeHasMesh(file, transform);
+                public (SerializedFile, long) Key;
+                public SerializedFile File;
+                public List<FileRef> Children;
+                public int Next;
+                public bool Result;
             }
 
-            private bool ComputeHasMesh(SerializedFile file, in SceneObject transform)
+            // iterative, hierarchies can be thousands of transforms deep
+            private bool HasMesh(SerializedFile file, in SceneObject transform)
             {
+                if (hasMesh.TryGetValue((file, transform.PathID), out var known))
+                    return known;
+                var stack = new Stack<Visit>();
+                if (Enter(file, transform) is { } root)
+                    stack.Push(root);
+                while (stack.Count > 0)
+                {
+                    var visit = stack.Peek();
+                    if (visit.Next < visit.Children.Count)
+                    {
+                        if (TryGet(visit.File, visit.Children[visit.Next++], out var childFile, out var child) && child.IsTransform)
+                        {
+                            if (hasMesh.TryGetValue((childFile, child.PathID), out known))
+                                visit.Result |= known;
+                            else if (Enter(childFile, child) is { } next)
+                                stack.Push(next);
+                        }
+                        continue;
+                    }
+                    stack.Pop();
+                    hasMesh[visit.Key] = visit.Result;
+                    if (stack.Count > 0)
+                        stack.Peek().Result |= visit.Result;
+                }
+                return hasMesh[(file, transform.PathID)];
+            }
+
+            private Visit Enter(SerializedFile file, in SceneObject transform)
+            {
+                var key = (file, transform.PathID);
+                hasMesh[key] = false;
                 if (!TryGet(file, transform.GameObject, out var gameObjectFile, out var gameObject) || gameObject.Type != ClassIDType.GameObject)
                 {
                     Logger.Warning(Unverified);
-                    return false;
+                    return null;
                 }
                 var result = false;
                 if (TryGetComponent(gameObjectFile, gameObject, x => x.Type == ClassIDType.MeshRenderer, out var rendererFile, out var renderer))
@@ -408,7 +440,7 @@ namespace AnimeStudio.App
                     if (!TryGet(rendererFile, renderer.GameObject, out var ownerFile, out var owner) || owner.Type != ClassIDType.GameObject)
                     {
                         Logger.Warning(Unverified);
-                        return false;
+                        return null;
                     }
                     result |= TryGetComponent(ownerFile, owner, x => x.Type == ClassIDType.MeshFilter, out var filterFile, out var filter)
                         && filter.Target.In<Mesh>(filterFile).Exists();
@@ -418,12 +450,7 @@ namespace AnimeStudio.App
 
                 var children = new List<FileRef>();
                 file.TryGetSceneObject(transform.PathID, out _, children);
-                foreach (var reference in children)
-                {
-                    if (TryGet(file, reference, out var childFile, out var child) && child.IsTransform)
-                        result |= HasMesh(childFile, child);
-                }
-                return result;
+                return new Visit { Key = key, File = file, Children = children, Result = result };
             }
         }
 
