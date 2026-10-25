@@ -334,7 +334,7 @@ namespace AnimeStudio
                 reader.AlignStream();
                 hasAdditionalNormals = reader.ReadBoolean();
             }
-            if (!reader.Game.Type.IsLoveAndDeepspace() && version[0] > 4 || (version[0] == 4 && version[1] >= 3)) //4.3 and up
+            if (!reader.Game.Type.IsLoveAndDeepspace() && (version[0] > 4 || (version[0] == 4 && version[1] >= 3))) //4.3 and up
             {
                 reader.AlignStream();
             }

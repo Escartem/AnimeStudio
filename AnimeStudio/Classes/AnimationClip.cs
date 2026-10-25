@@ -828,7 +828,7 @@ namespace AnimeStudio
 
             if (version[0] > 5 || (version[0] == 5 && version[1] >= 2))//5.2 and up
             {
-                m_TDoFArray = reader.ReadVector3Array();
+                m_TDoFArray = reader.ReadMecanimVector3Array();
             }
         }
 

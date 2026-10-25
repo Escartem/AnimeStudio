@@ -18,8 +18,6 @@ namespace AnimeStudio
         public string m_NameSpace;
         public string m_AsmName;
 
-        public bool Match(params string[] hashes) => hashes.Any(x => x == Convert.ToHexString(m_OldTypeHash));
-
         internal bool SameAs(SerializedType other) => classID == other.classID && m_IsStrippedType == other.m_IsStrippedType
             && m_ScriptTypeIndex == other.m_ScriptTypeIndex && ReferenceEquals(m_Type, other.m_Type)
             && Same(m_ScriptID, other.m_ScriptID) && Same(m_OldTypeHash, other.m_OldTypeHash)
@@ -59,5 +57,17 @@ namespace AnimeStudio
         public bool Equals(SerializedType x, SerializedType y) => ReferenceEquals(x, y) || (x != null && y != null && x.SameAs(y));
 
         public int GetHashCode(SerializedType obj) => obj.ContentHash();
+    }
+
+    public static class SerializedTypeExtensions
+    {
+        // Files without type info (Unity 4 players) match nothing.
+        public static bool Match(this SerializedType type, params string[] hashes)
+        {
+            if (type?.m_OldTypeHash == null)
+                return false;
+            var hash = Convert.ToHexString(type.m_OldTypeHash);
+            return hashes.Contains(hash);
+        }
     }
 }

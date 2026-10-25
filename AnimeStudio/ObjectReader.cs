@@ -72,11 +72,14 @@ namespace AnimeStudio
 
         public int BytesLeft() => (int)Remaining;
 
-        public Vector3 ReadVector3()
+        public Vector3 ReadVector3() => new Vector3(ReadSingle(), ReadSingle(), ReadSingle());
+
+        // Mecanim float3 are stored as float4 before 5.4, other Vector3 never are.
+        public Vector3 ReadMecanimVector3()
         {
             if (version[0] > 5 || (version[0] == 5 && version[1] >= 4))
             {
-                return new Vector3(ReadSingle(), ReadSingle(), ReadSingle());
+                return ReadVector3();
             }
             else
             {
@@ -86,9 +89,9 @@ namespace AnimeStudio
 
         public XForm ReadXForm()
         {
-            var t = ReadVector3();
+            var t = ReadMecanimVector3();
             var q = ReadQuaternion();
-            var s = ReadVector3();
+            var s = ReadMecanimVector3();
 
             return new XForm(t, q, s);
         }
@@ -109,6 +112,11 @@ namespace AnimeStudio
                 length = ReadInt32();
             }
             return ReadArray(ReadVector3, length, 12);
+        }
+
+        public Vector3[] ReadMecanimVector3Array()
+        {
+            return ReadArray(ReadMecanimVector3, ReadInt32(), 12);
         }
 
         public XForm[] ReadXFormArray()
