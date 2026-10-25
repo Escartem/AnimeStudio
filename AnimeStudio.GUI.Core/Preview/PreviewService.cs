@@ -38,7 +38,7 @@ namespace AnimeStudio.GUI.Core.Preview
                 }
                 catch (Exception e)
                 {
-                    Logger.Error($"Preview {row.Type}:{row.Name} error\r\n{e.Message}\r\n{e.StackTrace}");
+                    Logger.Error($"Preview {row.Type}:{row.Name} error, file {row.SourceFile?.originalPath ?? row.SourceFile?.fullName ?? row.ExternalPath}, PathID {row.PathID}", e);
                     return new NoPreview();
                 }
             }, token).ConfigureAwait(false);
@@ -52,8 +52,10 @@ namespace AnimeStudio.GUI.Core.Preview
         {
             if (row.IsVirtual)
                 return Task.FromResult(row.VirtualContent ?? row.InfoText ?? row.ExternalPath);
-            return AssetIo.RunAsync(() => Dump(row.Asset), token);
+            return AssetIo.RunAsync(() => row.Asset is { } asset ? Dump(asset) : Unreadable, token);
         }
+
+        private const string Unreadable = "Unable to read this asset, see the log for the error.";
 
         public string Dump(Object obj)
         {
@@ -66,8 +68,11 @@ namespace AnimeStudio.GUI.Core.Preview
         private PreviewResult Create(AssetRow row)
         {
             var enableModelPreview = settings().EnableModelPreview;
-            switch (row.Asset)
+            var asset = row.Asset;
+            switch (asset)
             {
+                case null:
+                    return new NoPreview { Status = Unreadable };
                 case GameObject m_GameObject when enableModelPreview:
                     return Model(new ModelConverter(m_GameObject, ModelOptions(), Array.Empty<AnimationClip>()));
                 case Animator m_Animator when enableModelPreview:
@@ -105,9 +110,9 @@ namespace AnimeStudio.GUI.Core.Preview
                 case MiHoYoBinData m_MiHoYoBinData:
                     return new TextPreview(m_MiHoYoBinData.AsString) { Status = "Can be exported/previewed as JSON if data is a valid JSON (check XOR)." };
                 case NapAssetBundleIndexAsset:
-                    return new TextPreview(Dump(row.Asset));
+                    return new TextPreview(Dump(asset));
                 default:
-                    var str = row.Asset.Dump();
+                    var str = asset.Dump();
                     return str != null ? new TextPreview(str) : new NoPreview();
             }
         }
