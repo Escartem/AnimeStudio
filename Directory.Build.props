@@ -9,6 +9,7 @@
     <AssemblyVersion>$(AnimeStudioVersion)</AssemblyVersion>
     <FileVersion>$(AnimeStudioVersion)</FileVersion>
     <InformationalVersion>$(AnimeStudioVersion)</InformationalVersion>
+    <DebugType>embedded</DebugType>
   </PropertyGroup>
 
 </Project>

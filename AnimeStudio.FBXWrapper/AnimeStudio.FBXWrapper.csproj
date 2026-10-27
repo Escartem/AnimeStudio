@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Copyright>Copyright © Perfare 2018-2022; Copyright © hozuki 2020</Copyright>
-    <DebugType>embedded</DebugType>
   </PropertyGroup>
 
   <ItemGroup>

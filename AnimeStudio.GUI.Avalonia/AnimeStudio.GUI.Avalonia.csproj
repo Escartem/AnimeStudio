@@ -9,7 +9,6 @@
 		<ApplicationIcon>Assets\as.ico</ApplicationIcon>
 		<RootNamespace>AnimeStudio.GUI.Avalonia</RootNamespace>
 		<AssemblyName>AnimeStudio.GUI.Avalonia</AssemblyName>
-		<DebugType>embedded</DebugType>
 		<Copyright>Copyright © Escartem 2024-2026; Copyright © yarik0chka 2024-2025; Copyright © Hashblen 2024-2025; Copyright © Razmoth 2022-2024; Copyright © Perfare 2018-2022</Copyright>
 	</PropertyGroup>
 
