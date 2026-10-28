@@ -30,6 +30,9 @@ namespace AnimeStudio.App
         public IReadOnlyList<ClassStructureGroup> Classes { get; }
         public string ProductName { get; }
 
+        public NameTree Names => names ??= new NameTree(Scene);
+        private NameTree names;
+
         public AssetCatalog(List<AssetRow> rows, SceneGraph scene, IReadOnlyList<ClassStructureGroup> classes, string productName)
         {
             Rows = rows;

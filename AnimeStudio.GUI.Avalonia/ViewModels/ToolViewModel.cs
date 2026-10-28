@@ -8,6 +8,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
     public static class ToolIds
     {
         public const string SceneHierarchy = "SceneHierarchy";
+        public const string NameHierarchy = "NameHierarchy";
         public const string AssetList = "AssetList";
         public const string AssetClasses = "AssetClasses";
         public const string Preview = "Preview";

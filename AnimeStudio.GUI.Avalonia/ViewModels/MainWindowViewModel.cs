@@ -24,6 +24,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public IReadOnlyList<ToolViewModel> Tools { get; }
 
         public SceneHierarchyViewModel SceneHierarchy { get; }
+        public SceneHierarchyViewModel NameHierarchy { get; }
         public AssetListViewModel AssetList { get; }
         public AssetClassesViewModel AssetClasses { get; }
         public PreviewViewModel Preview { get; }
@@ -97,7 +98,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             AppLogger.ShowConsole(Settings.EnableConsole);
             App.ApplyTheme(Settings.Theme);
 
-            SceneHierarchy = new SceneHierarchyViewModel(session);
+            SceneHierarchy = new SceneHierarchyViewModel(session, ToolIds.SceneHierarchy, "Scene Hierarchy", x => x.Scene);
+            NameHierarchy = new SceneHierarchyViewModel(session, ToolIds.NameHierarchy, "GameObjects", x => x.Names);
             AssetList = new AssetListViewModel(session);
             AssetClasses = new AssetClassesViewModel(session);
             Preview = new PreviewViewModel(session);
@@ -108,7 +110,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             Game = new GameViewModel(session);
             UnityCNKeys = new UnityCNKeysViewModel(session);
             About = new AboutViewModel(session);
-            Tools = new ToolViewModel[] { SceneHierarchy, AssetList, AssetClasses, Preview, Dump, Log, AssetBrowser, ExportOptions, Game, UnityCNKeys, About };
+            Tools = new ToolViewModel[] { SceneHierarchy, NameHierarchy, AssetList, AssetClasses, Preview, Dump, Log, AssetBrowser, ExportOptions, Game, UnityCNKeys, About };
 
             foreach (var tool in Tools)
                 tool.Shell = this;

@@ -231,7 +231,12 @@ namespace AnimeStudio.GUI.Core
             {
                 var builder = new CatalogBuilder(Context, Settings.ToCatalogOptions(), Status.SetStatus);
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, AssetsManager.tokenSource.Token);
-                catalog = await Task.Run(() => builder.Build(linked.Token), linked.Token);
+                catalog = await Task.Run(() =>
+                {
+                    var built = builder.Build(linked.Token);
+                    _ = built.Names;
+                    return built;
+                }, linked.Token);
             }
             catch (OperationCanceledException)
             {

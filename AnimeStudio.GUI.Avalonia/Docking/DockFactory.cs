@@ -32,7 +32,7 @@ namespace AnimeStudio.GUI.Avalonia.Docking
                     Proportion = 0.8,
                     Children =
                     {
-                        new DockLayoutState { Proportion = 0.55, Tools = { ToolIds.SceneHierarchy, ToolIds.AssetList }, ActiveTool = ToolIds.AssetList },
+                        new DockLayoutState { Proportion = 0.55, Tools = { ToolIds.SceneHierarchy, ToolIds.NameHierarchy, ToolIds.AssetList }, ActiveTool = ToolIds.AssetList },
                         new DockLayoutState { Proportion = 0.45, Tools = { ToolIds.Preview, ToolIds.Dump }, ActiveTool = ToolIds.Preview },
                     },
                 },
@@ -214,7 +214,8 @@ namespace AnimeStudio.GUI.Avalonia.Docking
                 return;
             }
 
-            var target = FindToolDock(root, tools[ToolIds.Preview]) ?? FindToolDock(root, null);
+            var target = (id == ToolIds.NameHierarchy ? FindToolDock(root, tools[ToolIds.SceneHierarchy]) : null)
+                ?? FindToolDock(root, tools[ToolIds.Preview]) ?? FindToolDock(root, null);
             if (target == null)
                 return;
             AddDockable(target, tool);

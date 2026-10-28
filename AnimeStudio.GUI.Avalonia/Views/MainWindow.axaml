@@ -176,6 +176,7 @@
 
             <MenuItem Header="_View">
                 <MenuItem Icon="{StaticResource CodiconTypeHierarchy}" Header="Scene Hierarchy" Command="{Binding ShowToolCommand}" CommandParameter="SceneHierarchy" />
+                <MenuItem Icon="{StaticResource CodiconListTree}" Header="GameObjects by name" Command="{Binding ShowToolCommand}" CommandParameter="NameHierarchy" />
                 <MenuItem Icon="{StaticResource CodiconListFlat}" Header="Asset List" Command="{Binding ShowToolCommand}" CommandParameter="AssetList" />
                 <MenuItem Icon="{StaticResource CodiconSymbolClass}" Header="Asset Classes" Command="{Binding ShowToolCommand}" CommandParameter="AssetClasses" />
                 <MenuItem Icon="{StaticResource CodiconPreview}" Header="Preview" Command="{Binding ShowToolCommand}" CommandParameter="Preview" />

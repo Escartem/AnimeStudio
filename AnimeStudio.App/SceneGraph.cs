@@ -6,8 +6,22 @@ using System.Text.RegularExpressions;
 
 namespace AnimeStudio.App
 {
+    public interface ISceneTree
+    {
+        IReadOnlyList<int> Roots { get; }
+        string GetName(int id);
+        bool HasModel(int id);
+        int GetParent(int id);
+        int GetChildCount(int id);
+        IEnumerable<int> GetChildren(int id);
+        bool IsChecked(int id);
+        void SetChecked(int id, bool value);
+        int GetRoot(int id);
+        List<int> Search(Regex regex);
+    }
+
     // ids are indices into the arrays, children are linked lists
-    public sealed class SceneGraph
+    public sealed class SceneGraph : ISceneTree
     {
         private struct Node
         {

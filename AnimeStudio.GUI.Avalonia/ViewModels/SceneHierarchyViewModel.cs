@@ -11,7 +11,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
 {
     public sealed partial class SceneNodeItem : ObservableObject
     {
-        private readonly SceneGraph scene;
+        private readonly ISceneTree scene;
         private readonly SceneHierarchyViewModel owner;
 
         public int Id { get; }
@@ -23,7 +23,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
 
         [ObservableProperty] private bool isExpanded;
 
-        public SceneNodeItem(SceneGraph scene, SceneHierarchyViewModel owner, int id, int depth)
+        public SceneNodeItem(ISceneTree scene, SceneHierarchyViewModel owner, int id, int depth)
         {
             this.scene = scene;
             this.owner = owner;
@@ -51,6 +51,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
     public partial class SceneHierarchyViewModel : ToolViewModel
     {
         private readonly StudioSession session;
+        private readonly Func<AssetCatalog, ISceneTree> tree;
         private List<int> searchResults = new();
         private int nextResult;
 
@@ -59,12 +60,13 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [ObservableProperty] private string searchText = string.Empty;
         [ObservableProperty] private SceneNodeItem selectedItem;
 
-        public SceneHierarchyViewModel(StudioSession session) : base(ToolIds.SceneHierarchy, "Scene Hierarchy")
+        public SceneHierarchyViewModel(StudioSession session, string id, string title, Func<AssetCatalog, ISceneTree> tree) : base(id, title)
         {
             this.session = session;
+            this.tree = tree;
         }
 
-        private SceneGraph Scene => session.Catalog.Scene;
+        private ISceneTree Scene => tree(session.Catalog);
 
         public void OnCatalogChanged()
         {

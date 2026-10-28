@@ -58,6 +58,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 Title = result.Title != null ? $"{BaseTitle} - {result.Title}" : BaseTitle;
                 AssetList.OnCatalogChanged();
                 SceneHierarchy.OnCatalogChanged();
+                NameHierarchy.OnCatalogChanged();
                 AssetClasses.OnCatalogChanged();
                 Session.Status.SetStatus(result.Summary);
             });
@@ -68,6 +69,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             Title = BaseTitle;
             AssetList.OnCatalogChanged();
             SceneHierarchy.OnCatalogChanged();
+            NameHierarchy.OnCatalogChanged();
             AssetClasses.OnCatalogChanged();
             Preview.Clear();
             Dump.Clear();
