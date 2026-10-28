@@ -9,6 +9,7 @@ namespace AnimeStudio.GUI.Avalonia
         [STAThread]
         public static void Main(string[] args)
         {
+            Services.CrashHandler.Install();
             AnimeStudio.App.NativeProbing.Install();
             // Invariant numbers everywhere (0.25, not 0,25), like the rest of the tool.
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = new CultureInfo("en-US");

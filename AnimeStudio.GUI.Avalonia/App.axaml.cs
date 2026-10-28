@@ -14,6 +14,7 @@ namespace AnimeStudio.GUI.Avalonia
 
         public override void OnFrameworkInitializationCompleted()
         {
+            Services.CrashHandler.InstallDispatcher();
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 var window = new MainWindow();

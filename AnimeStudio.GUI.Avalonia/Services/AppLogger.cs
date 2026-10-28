@@ -28,6 +28,7 @@ namespace AnimeStudio.GUI.Avalonia.Services
         public void Log(LoggerEvent loggerEvent, string message)
         {
             hub.Log(loggerEvent, message);
+            CrashHandler.Record(loggerEvent, message);
             if (consoleEnabled())
                 console.Log(loggerEvent, message);
         }
