@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using AnimeStudio.GUI.Avalonia.Services;
 using AnimeStudio.GUI.Avalonia.ViewModels;
 
 namespace AnimeStudio.GUI.Avalonia.Views
@@ -49,6 +50,27 @@ namespace AnimeStudio.GUI.Avalonia.Views
                 LogList.SelectAll();
                 e.Handled = true;
             }
+        }
+
+        private void OnLineDoubleTapped(object sender, TappedEventArgs e)
+        {
+            if ((e.Source as Control)?.DataContext is LogLine line)
+                ShowDetails(line);
+        }
+
+        private void OnShowDetails(object sender, RoutedEventArgs e)
+        {
+            if (LogList.SelectedItem is LogLine line)
+                ShowDetails(line);
+        }
+
+        private void ShowDetails(LogLine line)
+        {
+            var window = new ReportWindow($"Log {line.Level}", $"{line.Time} [{line.Level}]", line.Message);
+            if (TopLevel.GetTopLevel(this) is Window owner)
+                window.ShowDialog(owner);
+            else
+                window.Show();
         }
 
         private void OnCopy(object sender, RoutedEventArgs e) => CopySelected();

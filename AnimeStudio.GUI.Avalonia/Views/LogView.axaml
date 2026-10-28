@@ -13,9 +13,10 @@
             </StackPanel>
         </Border>
         <ListBox x:Name="LogList" ItemsSource="{Binding Lines}" SelectionMode="Multiple" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="12"
-                 Background="{DynamicResource AppEditorBrush}">
+                 Background="{DynamicResource AppEditorBrush}" DoubleTapped="OnLineDoubleTapped">
             <ListBox.ContextMenu>
                 <ContextMenu>
+                    <MenuItem Header="Show details" Click="OnShowDetails" />
                     <MenuItem Header="Copy" InputGesture="Ctrl+C" Click="OnCopy" />
                     <MenuItem Header="Copy all" Click="OnCopyAll" />
                     <Separator />
@@ -52,7 +53,7 @@
                                Classes.debug="{Binding IsDebug}" Classes.verbose="{Binding IsVerbose}" TextTrimming="CharacterEllipsis">
                         <Run Text="{Binding Time}" Foreground="{DynamicResource AppLogTimeBrush}" />
                         <Run Text="  " />
-                        <Run Text="{Binding Message}" />
+                        <Run Text="{Binding Summary}" />
                     </TextBlock>
                 </DataTemplate>
             </ListBox.ItemTemplate>

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using AnimeStudio.GUI.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -12,6 +13,23 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public bool IsWarning => Event == LoggerEvent.Warning;
         public bool IsDebug => Event == LoggerEvent.Debug;
         public bool IsVerbose => Event == LoggerEvent.Verbose;
+
+        public string Summary { get; } = Summarize(Message);
+
+        private static string Summarize(string message)
+        {
+            var text = message.TrimEnd();
+            var newline = text.IndexOf('\n');
+            if (newline < 0)
+                return text;
+            var more = 0;
+            foreach (var c in text.AsSpan(newline))
+            {
+                if (c == '\n')
+                    more++;
+            }
+            return $"{text[..newline].TrimEnd('\r')}  [+{more} lines]";
+        }
     }
 
     public partial class LogViewModel : ToolViewModel
