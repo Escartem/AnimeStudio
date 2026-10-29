@@ -45,6 +45,10 @@
                 <MenuItem Icon="{StaticResource CodiconFile}" Header="Load file" Command="{Binding LoadFileCommand}" />
                 <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load folder" Command="{Binding LoadFolderCommand}" />
                 <Separator />
+                <MenuItem Icon="{StaticResource CodiconDatabase}" Header="Save state" Command="{Binding SaveStateCommand}"
+                          ToolTip.Tip="Saves what is loaded (asset list, scene, files) to a file that opens again in a moment, without loading the game files" />
+                <MenuItem Icon="{StaticResource CodiconRefresh}" Header="Load state" Command="{Binding LoadStateCommand}" />
+                <Separator />
                 <MenuItem Icon="{StaticResource CodiconFileZip}" Header="Extract file" Command="{Binding ExtractFileCommand}" />
                 <MenuItem Icon="{StaticResource CodiconArchive}" Header="Extract folder" Command="{Binding ExtractFolderCommand}" />
                 <Separator />
@@ -65,6 +69,8 @@
                     <MenuItem Header="Allow duplicates" ToggleType="CheckBox" IsChecked="{Binding AllowDuplicates, Mode=TwoWay}" />
                     <MenuItem Header="Use bundle container name" ToggleType="CheckBox" IsChecked="{Binding UseBundleContainerName, Mode=TwoWay}" />
                     <MenuItem Header="Skip container recovery" ToggleType="CheckBox" IsChecked="{Binding SkipContainer, Mode=TwoWay}" />
+                    <MenuItem Header="Restore last session at start" ToggleType="CheckBox" IsChecked="{Binding RestoreLastState, Mode=TwoWay}"
+                              ToolTip.Tip="Saves what is loaded after each load and opens it again at the next start, without loading the game files. Reset clears it." />
                 </MenuItem>
                 <MenuItem Icon="{StaticResource CodiconSettingsGear}" Header="General">
                     <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />

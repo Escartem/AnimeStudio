@@ -22,6 +22,9 @@ namespace AnimeStudio.GUI.Core
         public ExportService Exports { get; }
         public MapsService Maps { get; }
         public string UnityVersion { get; set; } = string.Empty;
+        public string Title { get; private set; }
+
+        public static string LastStatePath => Path.Combine(AppPaths.ConfigDirectory, "last" + SessionState.Extension);
 
         private CancellationTokenSource operation = new CancellationTokenSource();
 
@@ -104,6 +107,7 @@ namespace AnimeStudio.GUI.Core
         public void Reset()
         {
             Catalog = AssetCatalog.Empty;
+            Title = null;
             Previews.ClearCache();
             AssetsManager.Clear();
             Context.AssemblyLoader.Clear();
@@ -114,6 +118,7 @@ namespace AnimeStudio.GUI.Core
         public async Task ResetAsync()
         {
             Catalog = AssetCatalog.Empty;
+            Title = null;
             Previews.ClearCache();
             Status.SetStatus("Releasing loaded files...");
             await Task.Run(() =>
@@ -256,6 +261,7 @@ namespace AnimeStudio.GUI.Core
                     : "no productName";
             }
             var title = $"{productName} - {files[0].unityVersion} - {files[0].m_TargetPlatform}";
+            Title = title;
 
             var summary = $"Finished loading {files.Count} files with {catalog.Rows.Count} exportable assets";
             var failed = files.Sum(x => x.FailedObjectCount);
@@ -263,6 +269,65 @@ namespace AnimeStudio.GUI.Core
                 summary += $" and {failed} assets failed to read";
             return new LoadResult(title, files.Count, catalog.Rows.Count, summary);
         }
+
+        #region Saved state
+        public string CannotSaveStateReason()
+        {
+            if (AssetsManager.assetsFileList.Count == 0)
+                return "Nothing is loaded";
+            return SessionState.CanSave(Game, out var reason) ? null : reason;
+        }
+
+        public Task SaveStateAsync(string path)
+        {
+            var catalog = Catalog;
+            var title = Title;
+            return Task.Run(() => AssetIo.Run(() => SessionState.Save(path, Context, catalog, title)));
+        }
+
+        public static Task<SessionState.Header> ReadStateAsync(string path) => Task.Run(() =>
+        {
+            var header = SessionState.ReadHeader(path);
+            if (FindGame(header) == null)
+                throw new InvalidDataException($"The state was saved for {header.GameName}, which isn't in the game list anymore");
+            var changed = header.ChangedSources();
+            if (changed.Count > 0)
+            {
+                var first = string.Join(Environment.NewLine, changed.Take(5));
+                throw new InvalidDataException($"{changed.Count} of the {header.Sources.Count} game files changed or are gone since the state was saved, load the files again.{Environment.NewLine}{Environment.NewLine}{first}{(changed.Count > 5 ? Environment.NewLine + "..." : "")}");
+            }
+            return header;
+        });
+
+        private static Game FindGame(SessionState.Header header) =>
+            GameManager.GetGames().FirstOrDefault(x => x.Type == header.GameType && x.Name == header.GameName) ?? GameManager.GetGame(header.GameType);
+
+        public async Task<LoadResult> RestoreStateAsync(string path, SessionState.Header header)
+        {
+            var game = FindGame(header);
+            if (game != Game)
+                SetGame(game);
+            await ResetAsync();
+            MemoryPolicy.Apply(Settings.MemoryStrategy);
+            var token = BeginOperation();
+            AssetsManager.Game = Game;
+            AssetsManager.SpecifyUnityVersion = UnityVersion;
+            AssetsManager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
+
+            var catalog = await Task.Run(() =>
+            {
+                var restored = SessionState.Restore(path, Context);
+                _ = restored.Names;
+                return restored;
+            }, token);
+            AssetsManager.ReleaseParkedObjectTables();
+            Catalog = catalog;
+            Title = header.Title.Length > 0 ? header.Title : null;
+            var saved = header.Saved.ToLocalTime();
+            return new LoadResult(Title, AssetsManager.assetsFileList.Count, catalog.Rows.Count,
+                $"Restored {catalog.Rows.Count} exportable assets from {AssetsManager.assetsFileList.Count} files, saved {saved:yyyy-MM-dd HH:mm}");
+        }
+        #endregion
 
         public Task<int> ExtractAsync(string[] files, string folder, string savePath)
         {

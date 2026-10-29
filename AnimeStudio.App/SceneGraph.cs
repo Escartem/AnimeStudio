@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
@@ -105,6 +106,55 @@ namespace AnimeStudio.App
         internal void AddRoot(int id) => roots.Add(id);
 
         internal void Seal() => checkedNodes = new BitArray(nodes.Count);
+
+        internal void Write(BinaryWriter writer, Func<SerializedFile, int> fileIndex)
+        {
+            writer.Write(nodes.Count);
+            foreach (var node in nodes)
+            {
+                writer.Write(node.Name ?? string.Empty);
+                writer.Write(node.File != null ? fileIndex(node.File) : -1);
+                writer.Write(node.PathID);
+                writer.Write(node.Parent);
+                writer.Write(node.FirstChild);
+                writer.Write(node.LastChild);
+                writer.Write(node.NextSibling);
+                writer.Write(node.ChildCount);
+                writer.Write(node.HasModel);
+            }
+            writer.Write(roots.Count);
+            foreach (var root in roots)
+                writer.Write(root);
+        }
+
+        internal static SceneGraph Read(BinaryReader reader, IReadOnlyList<SerializedFile> files)
+        {
+            var scene = new SceneGraph();
+            var count = reader.ReadInt32();
+            scene.nodes.Capacity = count;
+            for (var i = 0; i < count; i++)
+            {
+                var name = reader.ReadString();
+                var file = reader.ReadInt32();
+                scene.nodes.Add(new Node
+                {
+                    Name = name,
+                    File = file >= 0 ? files[file] : null,
+                    PathID = reader.ReadInt64(),
+                    Parent = reader.ReadInt32(),
+                    FirstChild = reader.ReadInt32(),
+                    LastChild = reader.ReadInt32(),
+                    NextSibling = reader.ReadInt32(),
+                    ChildCount = reader.ReadInt32(),
+                    HasModel = reader.ReadBoolean(),
+                });
+            }
+            count = reader.ReadInt32();
+            for (var i = 0; i < count; i++)
+                scene.roots.Add(reader.ReadInt32());
+            scene.Seal();
+            return scene;
+        }
 
         // Same as the old TreeView behaviour: checking a node checks its whole subtree.
         public void SetChecked(int id, bool value)

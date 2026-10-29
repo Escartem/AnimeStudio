@@ -39,6 +39,21 @@ namespace AnimeStudio
         private readonly Dictionary<string, ArchiveRange> resourceSources = new Dictionary<string, ArchiveRange>(StringComparer.OrdinalIgnoreCase);
         // The others are parked.
         internal readonly OpenFileList OpenFiles = new OpenFileList();
+
+        // The path LoadFile was given.
+        [ThreadStatic]
+        private static string loadingSource;
+        // Source of each resource file, for saved states.
+        private readonly Dictionary<string, string> resourceOrigins = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // Sprite atlas links of a restored state.
+        private Dictionary<(SerializedFile File, long PathID), (SerializedFile File, long PathID)> spriteAtlases;
+        // Files found so far in each source of a restored state.
+        private readonly Dictionary<string, Dictionary<string, Located>> locatedSources = new Dictionary<string, Dictionary<string, Located>>(StringComparer.OrdinalIgnoreCase);
+        // Set by LocateSource, files are recorded instead of loaded.
+        [ThreadStatic]
+        private static Dictionary<string, Located> locating;
+
+        internal readonly record struct Located(ArchiveRange? Range, FileReader Reader);
         // MemoryStrategy.Disk only.
         internal DiskCache DiskCache;
         internal readonly SpilledFileList SpilledFiles = new SpilledFileList();
@@ -340,13 +355,19 @@ namespace AnimeStudio
         internal bool AddResourceReader(string name, BinaryReader reader)
         {
             lock (resourceFileReaders)
+            {
+                if (loadingSource != null)
+                    resourceOrigins.TryAdd(name, loadingSource);
                 return resourceFileReaders.TryAdd(name, reader);
+            }
         }
 
         private void AddResourceSource(string name, ArchiveRange range)
         {
             lock (resourceFileReaders)
             {
+                if (loadingSource != null)
+                    resourceOrigins.TryAdd(name, loadingSource);
                 if (!resourceFileReaders.ContainsKey(name))
                     resourceSources.TryAdd(name, range);
             }
@@ -373,17 +394,26 @@ namespace AnimeStudio
 
         private void LoadFile(string fullName)
         {
-            if (Game?.Type == GameType.AFKJourney && AFKJourneyUtils.IsLpakPath(fullName))
+            var previousSource = loadingSource;
+            loadingSource = fullName;
+            try
             {
-                if (LoadAfkJourneyLpakFile(fullName))
+                if (Game?.Type == GameType.AFKJourney && AFKJourneyUtils.IsLpakPath(fullName))
                 {
-                    return;
+                    if (LoadAfkJourneyLpakFile(fullName))
+                    {
+                        return;
+                    }
                 }
-            }
 
-            var reader = new FileReader(fullName);
-            reader = reader.PreProcessing(Game);
-            LoadFile(reader);
+                var reader = new FileReader(fullName);
+                reader = reader.PreProcessing(Game);
+                LoadFile(reader);
+            }
+            finally
+            {
+                loadingSource = previousSource;
+            }
         }
 
         private bool LoadAfkJourneyLpakFile(string fullName)
@@ -499,12 +529,18 @@ namespace AnimeStudio
 
         private void LoadAssetsFile(FileReader reader)
         {
+            if (locating != null)
+            {
+                Record(reader);
+                return;
+            }
             if (!IsAssetsFileLoaded(reader.FileName))
             {
                 Logger.Info($"Loading {reader.FullPath}");
                 try
                 {
                     var assetsFile = new SerializedFile(reader, this);
+                    assetsFile.SourcePath = loadingSource;
                     CheckStrippedVersion(assetsFile);
                     AddAssetsFile(assetsFile);
                     ReadObjects(assetsFile);
@@ -563,6 +599,11 @@ namespace AnimeStudio
 
         private void LoadAssetsFromMemory(FileReader reader, string originalPath, string unityVersion = null, long originalOffset = 0)
         {
+            if (locating != null)
+            {
+                Record(reader);
+                return;
+            }
             unityVersion = ResolveUnityVersionHint(originalPath, unityVersion);
             Logger.Verbose($"Loading asset file {reader.FileName} with version {unityVersion} from {originalPath} at offset 0x{originalOffset:X8}");
             if (!IsAssetsFileLoaded(reader.FileName))
@@ -570,6 +611,7 @@ namespace AnimeStudio
                 try
                 {
                     var assetsFile = new SerializedFile(reader, this);
+                    assetsFile.SourcePath = loadingSource;
                     assetsFile.originalPath = originalPath;
                     assetsFile.offset = originalOffset;
                     if (!string.IsNullOrEmpty(unityVersion) && (assetsFile.header.m_Version < SerializedFileFormatVersion.Unknown_7 || assetsFile.IsVersionStripped || assetsFile.unityVersion == "0.0.0"))
@@ -914,6 +956,169 @@ namespace AnimeStudio
         // Opens the resource file on first use.
         internal bool TryGetResourceReader(string name, out BinaryReader reader)
         {
+            if (TryGetRegisteredResource(name, out reader))
+                return true;
+            // Restored states register their resources once the source is located.
+            string source;
+            lock (resourceFileReaders)
+            {
+                if (spriteAtlases == null || !resourceOrigins.TryGetValue(name, out source))
+                    return false;
+            }
+            LocateSource(source);
+            return TryGetRegisteredResource(name, out reader);
+        }
+
+        #region Saved state
+        public void WriteState(BinaryWriter writer)
+        {
+            writer.Write(assetsFileList.Count);
+            foreach (var assetsFile in assetsFileList)
+                assetsFile.WriteState(writer);
+
+            lock (resourceFileReaders)
+            {
+                writer.Write(resourceOrigins.Count);
+                foreach (var (name, source) in resourceOrigins)
+                {
+                    writer.Write(name);
+                    writer.Write(source);
+                }
+            }
+
+            var links = new Dictionary<(SerializedFile File, long PathID), (SerializedFile File, long PathID)>();
+            if (spriteAtlases != null)
+            {
+                foreach (var (sprite, atlas) in spriteAtlases)
+                    links[sprite] = atlas;
+            }
+            foreach (var assetsFile in assetsFileList)
+            {
+                foreach (var obj in assetsFile.KeptObjects)
+                {
+                    if (obj is Sprite m_Sprite && m_Sprite.m_SpriteAtlas is { IsNull: false } atlas && atlas.TryGetInfo(out var atlasFile, out var atlasInfo))
+                        links[(assetsFile, m_Sprite.m_PathID)] = (atlasFile, atlasInfo.m_PathID);
+                }
+            }
+            writer.Write(links.Count);
+            foreach (var (sprite, atlas) in links)
+            {
+                writer.Write(assetsFileIndexCache[sprite.File.fileName]);
+                writer.Write(sprite.PathID);
+                writer.Write(assetsFileIndexCache[atlas.File.fileName]);
+                writer.Write(atlas.PathID);
+            }
+        }
+
+        // Needs an empty manager with Game set.
+        public void ReadState(BinaryReader reader)
+        {
+            var count = reader.ReadInt32();
+            for (int i = 0; i < count; i++)
+            {
+                var assetsFile = SerializedFile.ReadState(reader, this);
+                assetsFileList.Add(assetsFile);
+                assetsFileIndexCache[assetsFile.fileName] = i;
+            }
+
+            count = reader.ReadInt32();
+            lock (resourceFileReaders)
+            {
+                for (int i = 0; i < count; i++)
+                    resourceOrigins[reader.ReadString()] = reader.ReadString();
+            }
+
+            count = reader.ReadInt32();
+            spriteAtlases = new Dictionary<(SerializedFile, long), (SerializedFile, long)>(count);
+            for (int i = 0; i < count; i++)
+            {
+                var sprite = (assetsFileList[reader.ReadInt32()], reader.ReadInt64());
+                spriteAtlases[sprite] = (assetsFileList[reader.ReadInt32()], reader.ReadInt64());
+            }
+        }
+
+        public IReadOnlyCollection<string> SourcePaths()
+        {
+            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var assetsFile in assetsFileList)
+                paths.Add(assetsFile.SourcePath ?? assetsFile.fullName);
+            lock (resourceFileReaders)
+                paths.UnionWith(resourceOrigins.Values);
+            return paths;
+        }
+
+        internal void RestoreSpriteAtlas(Sprite m_Sprite)
+        {
+            if (spriteAtlases == null || !spriteAtlases.TryGetValue((m_Sprite.assetsFile, m_Sprite.m_PathID), out var atlas))
+                return;
+            if (atlas.File.TryGetObject(atlas.PathID, out var obj) && obj is SpriteAtlas m_SpriteAtlas)
+            {
+                m_Sprite.m_SpriteAtlas ??= new PPtr<SpriteAtlas>(0, 0, m_Sprite.assetsFile);
+                m_Sprite.m_SpriteAtlas.Set(m_SpriteAtlas);
+            }
+        }
+
+        // Reads the container headers only, no objects.
+        internal Located Locate(SerializedFile assetsFile)
+        {
+            var files = LocateSource(assetsFile.SourcePath);
+            lock (locatedSources)
+            {
+                if (!files.Remove(assetsFile.fileName, out var found))
+                    throw new FileNotFoundException($"{assetsFile.fileName} is no longer in {assetsFile.SourcePath}, the saved state is out of date");
+                return found;
+            }
+        }
+
+        private Dictionary<string, Located> LocateSource(string source)
+        {
+            lock (locatedSources)
+            {
+                if (locatedSources.TryGetValue(source, out var files))
+                    return files;
+                if (!File.Exists(source))
+                    throw new FileNotFoundException($"{source} was moved or deleted since the state was saved", source);
+                Logger.Verbose($"Opening {source} again for the saved state");
+                files = new Dictionary<string, Located>(StringComparer.OrdinalIgnoreCase);
+                var muted = Progress.Muted;
+                Progress.Muted = true;
+                locating = files;
+                try
+                {
+                    LoadFile(source);
+                }
+                finally
+                {
+                    locating = null;
+                    Progress.Muted = muted;
+                }
+                locatedSources.Add(source, files);
+                return files;
+            }
+        }
+
+        // The first file of a name wins, as in a load.
+        private void Record(FileReader reader)
+        {
+            if (locating.ContainsKey(reader.FileName))
+            {
+                reader.Dispose();
+                return;
+            }
+            if (reader.BaseStream is ArchiveStream archiveStream)
+            {
+                locating.Add(reader.FileName, new Located(archiveStream.Range, null));
+                reader.Dispose();
+            }
+            else
+            {
+                locating.Add(reader.FileName, new Located(null, reader));
+            }
+        }
+        #endregion
+
+        private bool TryGetRegisteredResource(string name, out BinaryReader reader)
+        {
             lock (resourceFileReaders)
             {
                 if (resourceFileReaders.TryGetValue(name, out reader))
@@ -967,6 +1172,17 @@ namespace AnimeStudio
             }
             resourceFileReaders.Clear();
             resourceSources.Clear();
+            resourceOrigins.Clear();
+            spriteAtlases = null;
+            lock (locatedSources)
+            {
+                foreach (var files in locatedSources.Values)
+                {
+                    foreach (var located in files.Values)
+                        located.Reader?.Dispose();
+                }
+                locatedSources.Clear();
+            }
 
             foreach (var archive in archives)
             {

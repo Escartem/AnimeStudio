@@ -48,6 +48,16 @@ namespace AnimeStudio.App
             FullSize = info.byteSize;
         }
 
+        internal AssetRow(SerializedFile file, ClassIDType type, long pathID, string name, long fullSize, string hash)
+        {
+            Name = name;
+            SourceFile = file;
+            Type = type;
+            PathID = pathID;
+            FullSize = fullSize;
+            this.hash = hash;
+        }
+
         public AssetRow(string name, ClassIDType type, string externalPath, long fullSize, string container = "")
         {
             Name = name;

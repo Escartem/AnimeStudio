@@ -41,6 +41,12 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
 
         public async Task LoadPathsAsync(List<AssetFilterDataItem> filter, params string[] paths)
         {
+            if (paths.Length == 1 && paths[0].EndsWith(SessionState.Extension, System.StringComparison.OrdinalIgnoreCase) && File.Exists(paths[0]))
+            {
+                await LoadStateFileAsync(paths[0]);
+                return;
+            }
+
             Session.Status.SetStatus("Computing load size...");
             var totalSize = await StudioSession.GetTotalSizeAsync(paths);
             var warning = StudioSession.CheckMemory(totalSize, Settings.MemoryStrategy);
@@ -54,15 +60,119 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             {
                 var load = Session.LoadAsync(paths, filter);
                 ClearViews();
-                var result = await load;
-                Title = result.Title != null ? $"{BaseTitle} - {result.Title}" : BaseTitle;
-                AssetList.OnCatalogChanged();
-                SceneHierarchy.OnCatalogChanged();
-                NameHierarchy.OnCatalogChanged();
-                AssetClasses.OnCatalogChanged();
-                Session.Status.SetStatus(result.Summary);
+                ShowLoaded(await load);
+                await SaveLastStateAsync();
             });
         }
+
+        private void ShowLoaded(LoadResult result)
+        {
+            Title = result.Title != null ? $"{BaseTitle} - {result.Title}" : BaseTitle;
+            AssetList.OnCatalogChanged();
+            SceneHierarchy.OnCatalogChanged();
+            NameHierarchy.OnCatalogChanged();
+            AssetClasses.OnCatalogChanged();
+            Session.Status.SetStatus(result.Summary);
+        }
+
+        #region Saved state
+        [RelayCommand]
+        private async Task SaveState()
+        {
+            if (Session.CannotSaveStateReason() is { } reason)
+            {
+                await Dialogs.ShowMessageAsync("Save state", reason);
+                return;
+            }
+            var path = await Dialogs.PickSaveFileAsync("Save state", "state" + SessionState.Extension, saveDirectory,
+                new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
+            if (path == null)
+                return;
+            await RunBusyAsync("Saving state", async () =>
+            {
+                try
+                {
+                    await Session.SaveStateAsync(path);
+                    Session.Status.SetStatus($"State saved to {path}");
+                }
+                catch (System.Exception e)
+                {
+                    Logger.Error("Unable to save the state", e);
+                    Session.Status.SetStatus("Unable to save the state, see the Log");
+                }
+            });
+        }
+
+        [RelayCommand]
+        private async Task LoadState()
+        {
+            var files = await Dialogs.PickFilesAsync("Load state", false, saveDirectory, new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
+            if (files != null)
+                await LoadStateFileAsync(files[0]);
+        }
+
+        public async Task LoadStateFileAsync(string path, bool quiet = false)
+        {
+            await RunBusyAsync($"Restoring {Path.GetFileName(path)}", async () =>
+            {
+                Session.Status.SetStatus("Reading the state...");
+                SessionState.Header header;
+                try
+                {
+                    header = await StudioSession.ReadStateAsync(path);
+                }
+                catch (System.Exception e) when (e is InvalidDataException or IOException or System.UnauthorizedAccessException)
+                {
+                    Session.Status.SetStatus(quiet ? "The last session could not be restored, see the Log" : "The state could not be restored");
+                    if (quiet)
+                        Logger.Warning($"The last session could not be restored: {e.Message}");
+                    else
+                        await Dialogs.ShowMessageAsync("Load state", e.Message);
+                    return;
+                }
+
+                var restore = Session.RestoreStateAsync(path, header);
+                ClearViews();
+                ShowLoaded(await restore);
+                Game.Refresh();
+            });
+        }
+
+        private async Task SaveLastStateAsync()
+        {
+            if (!Settings.RestoreLastState || Session.CannotSaveStateReason() != null)
+                return;
+            var summary = Session.Status.Status;
+            Session.Status.SetStatus("Saving the session for the next start...");
+            try
+            {
+                await Session.SaveStateAsync(StudioSession.LastStatePath);
+            }
+            catch (System.Exception e)
+            {
+                Logger.Warning($"Unable to save the session for the next start: {e.Message}");
+            }
+            Session.Status.SetStatus(summary);
+        }
+
+        private static void DeleteLastState()
+        {
+            try
+            {
+                File.Delete(StudioSession.LastStatePath);
+            }
+            catch (System.Exception e) when (e is IOException or System.UnauthorizedAccessException)
+            {
+                Logger.Warning($"Unable to delete the saved session: {e.Message}");
+            }
+        }
+
+        public async Task OnOpenedAsync()
+        {
+            if (Settings.RestoreLastState && File.Exists(StudioSession.LastStatePath))
+                await LoadStateFileAsync(StudioSession.LastStatePath, quiet: true);
+        }
+        #endregion
 
         private void ClearViews()
         {
@@ -90,6 +200,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 await ResetViewAsync();
                 AssetsHelper.Clear();
                 AssetBrowser.Clear();
+                DeleteLastState();
             });
             Session.Status.SetStatus("Reset successfully !!");
         }

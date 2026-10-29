@@ -50,6 +50,10 @@ namespace AnimeStudio
         // Where to reopen from, null when the file never parks.
         internal ArchiveRange? reopen;
         internal LinkedListNode<SerializedFile> openNode;
+        // The path given to AssetsManager.
+        public string SourcePath;
+        // Comes from a saved state, located in SourcePath on first use.
+        internal bool Restored;
 
         public SerializedFile(FileReader reader, AssetsManager assetsManager)
         {
@@ -63,6 +67,61 @@ namespace AnimeStudio
             else
                 fullNamePath = reader.FullPath;
             ReadMetadata(reader, reopening: false);
+        }
+
+        private SerializedFile(AssetsManager assetsManager)
+        {
+            this.assetsManager = assetsManager;
+            game = assetsManager.Game;
+            header = new SerializedFileHeader();
+            Restored = true;
+        }
+
+        internal void WriteState(BinaryWriter writer)
+        {
+            writer.Write(SourcePath ?? fullName);
+            writer.Write(fullName);
+            writer.Write(fileName);
+            writer.Write(originalPath != null);
+            if (originalPath != null)
+                writer.Write(originalPath);
+            writer.Write(offset);
+            writer.Write(unityVersion ?? string.Empty);
+            writer.Write((int)m_TargetPlatform);
+            var externals = m_Externals ?? new List<FileIdentifier>();
+            writer.Write(externals.Count);
+            foreach (var external in externals)
+            {
+                writer.Write(external.fileName ?? string.Empty);
+                writer.Write(external.guid.ToByteArray());
+                writer.Write(external.type);
+            }
+        }
+
+        internal static SerializedFile ReadState(BinaryReader reader, AssetsManager assetsManager)
+        {
+            var file = new SerializedFile(assetsManager);
+            file.SourcePath = assetsManager.Intern(reader.ReadString());
+            file.fullNamePath = reader.ReadString();
+            file.fileName = assetsManager.Intern(reader.ReadString());
+            file.originalPath = reader.ReadBoolean() ? assetsManager.Intern(reader.ReadString()) : null;
+            file.offset = reader.ReadInt64();
+            var version = reader.ReadString();
+            if (version.Length > 0)
+                file.SetVersion(assetsManager.Intern(version));
+            file.m_TargetPlatform = (BuildTarget)reader.ReadInt32();
+            var count = reader.ReadInt32();
+            file.m_Externals = new List<FileIdentifier>(count);
+            for (int i = 0; i < count; i++)
+            {
+                file.m_Externals.Add(new FileIdentifier
+                {
+                    fileName = assetsManager.Intern(reader.ReadString()),
+                    guid = new Guid(reader.ReadBytes(16)),
+                    type = reader.ReadInt32(),
+                });
+            }
+            return file;
         }
 
         // Reopening a parked file keeps its ObjectInfos, version and externals and gives the infos their types back.
@@ -563,7 +622,18 @@ namespace AnimeStudio
             {
                 if (openReader != null)
                     return;
-                var reader = new FileReader(fullName, reopen.Value.Open(), FileType.AssetsFile);
+                FileReader reader;
+                if (reopen == null && Restored)
+                {
+                    var located = assetsManager.Locate(this);
+                    reopen = located.Range;
+                    reader = located.Range.HasValue ? new FileReader(fullName, located.Range.Value.Open(), FileType.AssetsFile) : located.Reader;
+                    reader.Position = 0;
+                }
+                else
+                {
+                    reader = new FileReader(fullName, reopen.Value.Open(), FileType.AssetsFile);
+                }
                 ReadMetadata(reader, reopening: true);
                 openReader = reader;
             }
@@ -1025,7 +1095,7 @@ namespace AnimeStudio
         {
             if (TryGetKept(pathID, out obj))
                 return true;
-            if (!TryGetInfo(pathID, out var info) || ObjectFactory.IsAlwaysKept(TypeOf(info)))
+            if (!TryGetInfo(pathID, out var info) || (!Restored && ObjectFactory.IsAlwaysKept(TypeOf(info))))
             {
                 // A kept type missing here failed to parse.
                 obj = null;
@@ -1055,6 +1125,9 @@ namespace AnimeStudio
             // Outside the lock, the components can be in other files.
             if (obj is GameObject m_GameObject)
                 m_GameObject.LinkComponents();
+            // Atlas links made by ProcessAssets.
+            else if (Restored && obj is Sprite m_Sprite)
+                assetsManager.RestoreSpriteAtlas(m_Sprite);
             return true;
         }
 
@@ -1109,7 +1182,7 @@ namespace AnimeStudio
         {
             if (TryGetKept(info.m_PathID, out var obj))
                 return obj;
-            if (ObjectFactory.IsAlwaysKept(TypeOf(info)))
+            if (!Restored && ObjectFactory.IsAlwaysKept(TypeOf(info)))
                 return null;
             lock (gate)
             {

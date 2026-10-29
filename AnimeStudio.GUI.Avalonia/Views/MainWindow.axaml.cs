@@ -73,6 +73,7 @@ namespace AnimeStudio.GUI.Avalonia.Views
             Height = state.Height;
             if (state.Maximized)
                 WindowState = global::Avalonia.Controls.WindowState.Maximized;
+            _ = ViewModel.OnOpenedAsync();
         }
 
         protected override void OnClosing(WindowClosingEventArgs e)

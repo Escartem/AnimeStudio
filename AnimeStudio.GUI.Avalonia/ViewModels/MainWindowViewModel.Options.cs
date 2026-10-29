@@ -67,6 +67,17 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public bool AllowDuplicates { get => Settings.AllowDuplicates; set => Set(() => Settings.AllowDuplicates = value); }
         public bool UseBundleContainerName { get => Settings.UseBundleContainerName; set => Set(() => Settings.UseBundleContainerName = value); }
         public bool SkipContainer { get => Settings.SkipContainer; set => Set(() => Settings.SkipContainer = value); }
+        public bool RestoreLastState
+        {
+            get => Settings.RestoreLastState;
+            set => Set(() => Settings.RestoreLastState = value, () =>
+            {
+                if (!value)
+                    DeleteLastState();
+                else if (!IsWorking)
+                    _ = RunBusyAsync("Saving the session", SaveLastStateAsync);
+            });
+        }
         public bool EnableConsole { get => Settings.EnableConsole; set => Set(() => Settings.EnableConsole = value, () => AppLogger.ShowConsole(value)); }
         public bool EnableFileLogging { get => Settings.EnableFileLogging; set => Set(() => Settings.EnableFileLogging = value, () => Logger.FileLogging = value); }
         public bool ShowErrorMessages { get => Settings.ShowErrorMessages; set => Set(() => Settings.ShowErrorMessages = value); }
@@ -293,6 +304,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             Session.Status.SetStatus("Reading the asset index...");
             var updated = await Session.LoadAssetIndexAsync(path);
             AssetList.RefreshVisible();
+            if (updated > 0)
+                await SaveLastStateAsync();
             var total = Session.Catalog.Rows.Count;
             Session.Status.SetStatus(total == 0
                 ? $"Asset index {name} loaded, it names the containers of Genshin Impact files when they are loaded"
