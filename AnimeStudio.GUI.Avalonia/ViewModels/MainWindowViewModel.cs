@@ -114,6 +114,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
 
             foreach (var tool in Tools)
                 tool.Shell = this;
+            SceneHierarchy.ChecksChanged += NameHierarchy.RefreshAllChecks;
+            NameHierarchy.ChecksChanged += SceneHierarchy.RefreshAllChecks;
             AssetList.RowSelected += row =>
             {
                 Preview.Show(row);

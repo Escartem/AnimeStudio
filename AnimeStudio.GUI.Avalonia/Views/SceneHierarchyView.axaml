@@ -7,9 +7,19 @@
              x:DataType="vm:SceneHierarchyViewModel">
     <DockPanel>
         <Border DockPanel.Dock="Top" Classes="toolbar">
-            <TextBox x:Name="Search" PlaceholderText="Search (Enter: next, Shift: all, Alt: root, Ctrl: check)" Text="{Binding SearchText}" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Margin="4,0,0,0" Padding="4" Command="{Binding UncheckAllCommand}" ToolTip.Tip="Uncheck all">
+                    <PathIcon Data="{StaticResource CodiconClearAll}" Width="14" Height="14" />
+                </Button>
+                <TextBox x:Name="Search" PlaceholderText="Search (Enter: next, Shift: all, Alt: root, Ctrl: check)" Text="{Binding SearchText}" />
+            </DockPanel>
         </Border>
         <ListBox x:Name="Tree" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
+            <ListBox.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Icon="{StaticResource CodiconClearAll}" Header="Uncheck all" Command="{Binding UncheckAllCommand}" />
+                </ContextMenu>
+            </ListBox.ContextMenu>
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="2,0" />

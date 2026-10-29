@@ -6,6 +6,7 @@ using AnimeStudio.App;
 using AnimeStudio.GUI.Avalonia.Collections;
 using AnimeStudio.GUI.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AnimeStudio.GUI.Avalonia.ViewModels
 {
@@ -106,12 +107,29 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             }
         }
 
+        public event Action ChecksChanged;
+
         internal void RefreshChecks(SceneNodeItem item)
         {
             var index = Items.IndexOf(item);
             item.RaiseChecked();
             for (var i = index + 1; i >= 1 && i < Items.Count && Items[i].Depth > item.Depth; i++)
                 Items[i].RaiseChecked();
+            ChecksChanged?.Invoke();
+        }
+
+        public void RefreshAllChecks()
+        {
+            foreach (var item in Items)
+                item.RaiseChecked();
+        }
+
+        [RelayCommand]
+        private void UncheckAll()
+        {
+            Scene.ClearChecks();
+            RefreshAllChecks();
+            ChecksChanged?.Invoke();
         }
 
         public SceneNodeItem Reveal(int id)

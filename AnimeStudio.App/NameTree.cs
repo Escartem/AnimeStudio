@@ -123,6 +123,12 @@ namespace AnimeStudio.App
             }
         }
 
+        public void ClearChecks()
+        {
+            checkedFolders.SetAll(false);
+            scene.ClearChecks();
+        }
+
         public List<int> Search(Regex regex)
         {
             var results = new List<int>();

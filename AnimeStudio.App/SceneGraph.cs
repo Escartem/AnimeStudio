@@ -17,6 +17,7 @@ namespace AnimeStudio.App
         IEnumerable<int> GetChildren(int id);
         bool IsChecked(int id);
         void SetChecked(int id, bool value);
+        void ClearChecks();
         int GetRoot(int id);
         List<int> Search(Regex regex);
     }
