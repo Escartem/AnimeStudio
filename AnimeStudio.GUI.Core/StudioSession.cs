@@ -358,14 +358,15 @@ namespace AnimeStudio.GUI.Core
         public Task ComputeHashesAsync(IReadOnlyList<AssetRow> rows, CancellationToken token) => Task.Run(() =>
         {
             Progress.Reset();
-            for (var i = 0; i < rows.Count; i++)
+            var done = 0;
+            var options = new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = ExportService.ExportThreads };
+            Parallel.For(0, rows.Count, options, i =>
             {
-                token.ThrowIfCancellationRequested();
                 var row = rows[i];
-                if (!row.HasHash)
-                    AssetIo.Run(() => _ = row.Hash, token);
-                Progress.Report(i + 1, rows.Count);
-            }
+                if (!row.HasHash && !row.IsVirtual)
+                    AssetIo.Shared(() => _ = row.Hash, token);
+                Progress.Report(Interlocked.Increment(ref done), rows.Count);
+            });
         }, token);
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -16,9 +17,7 @@ namespace AnimeStudio.App
         private readonly Func<ExportConfig> config;
         private readonly Action<string> status;
 
-        // CLI groups container-less assets by type when exporting by container, the GUI leaves them at the root.
         public bool ContainerFallbackToType { get; init; }
-        // Shared across calls when set, the owner saves it.
         public MonoStringScraper Scraper { get; init; }
 
         public ExportService(StudioContext context, Func<ExportConfig> config, Action<string> status = null)
@@ -27,6 +26,8 @@ namespace AnimeStudio.App
             this.config = config;
             this.status = status ?? Logger.Info;
         }
+
+        public static int ExportThreads = Environment.ProcessorCount;
 
         public Task<int> ExportAssetsAsync(string savePath, IReadOnlyList<AssetRow> assets, ExportType exportType, CancellationToken token)
             => Run(() => ExportAssets(savePath, assets, exportType, token));
@@ -39,17 +40,40 @@ namespace AnimeStudio.App
             var exported = 0;
             var processed = 0;
             Progress.Reset();
-            try
+
+            // assets with the same file name go to one worker in list order, so duplicates always get the same number
+            var exportPaths = new string[total];
+            var groups = new List<List<int>>();
+            var byName = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < total; i++)
             {
-                foreach (var asset in assets)
+                exportPaths[i] = GetExportPath(savePath, assets[i], cfg.GroupOption) + Path.DirectorySeparatorChar;
+                var key = exportPaths[i] + AssetExporter.FixFileName(assets[i].Name ?? string.Empty);
+                if (!byName.TryGetValue(key, out var group))
+                {
+                    byName.Add(key, group = new List<int>(1));
+                    groups.Add(group);
+                }
+                group.Add(i);
+            }
+            // exclusive ones would keep stopping the shared ones, they go last
+            var shared = groups.Where(group => group.All(i => AssetIo.IsShareable(assets[i].Type))).ToList();
+            var exclusive = groups.Where(group => !group.All(i => AssetIo.IsShareable(assets[i].Type))).ToList();
+            var options = new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = ExportThreads };
+            var culture = Thread.CurrentThread.CurrentCulture;
+            void ExportGroup(List<int> group)
+            {
+                Thread.CurrentThread.CurrentCulture = culture;
+                foreach (var i in group)
                 {
                     token.ThrowIfCancellationRequested();
-                    var exportPath = GetExportPath(savePath, asset, cfg.GroupOption) + Path.DirectorySeparatorChar;
-                    status($"[{exported}/{total}] Exporting {asset.TypeString}: {asset.Name}");
+                    var asset = assets[i];
+                    var exportPath = exportPaths[i];
+                    status($"[{Volatile.Read(ref exported)}/{total}] Exporting {asset.TypeString}: {asset.Name}");
                     try
                     {
-                        if (AssetIo.Run(() => exporter.Export(asset, exportPath, exportType), token))
-                            exported++;
+                        if (AssetIo.For(asset.Type, () => exporter.Export(asset, exportPath, exportType), token))
+                            Interlocked.Increment(ref exported);
                     }
                     catch (OperationCanceledException)
                     {
@@ -59,8 +83,14 @@ namespace AnimeStudio.App
                     {
                         Logger.Error($"Export {asset.Type}:{asset.Name} error\r\n{ex.Message}\r\n{ex.StackTrace}");
                     }
-                    Progress.Report(++processed, total);
+                    Progress.Report(Interlocked.Increment(ref processed), total);
                 }
+            }
+            try
+            {
+                Parallel.ForEach(Partitioner.Create(shared, loadBalance: true), options, ExportGroup);
+                foreach (var group in exclusive)
+                    ExportGroup(group);
             }
             catch (OperationCanceledException)
             {
@@ -138,7 +168,6 @@ namespace AnimeStudio.App
             OpenAfter(savePath, assets.Count > 0);
         });
 
-        // One FBX per top-level object of each file, objects without any mesh are skipped.
         public Task ExportSplitObjectsAsync(string savePath, SceneGraph scene, CancellationToken token) => Run(() =>
         {
             var exporter = new AssetExporter(context, config());
@@ -260,7 +289,6 @@ namespace AnimeStudio.App
             OpenAfter(Path.GetDirectoryName(exportPath), true);
         });
 
-        // One merged FBX per checked root node.
         public Task ExportNodesAsync(string exportPath, SceneGraph scene, IReadOnlyList<int> roots, IReadOnlyList<AssetRow> animations, CancellationToken token) => Run(() =>
         {
             var exporter = new AssetExporter(context, config());
