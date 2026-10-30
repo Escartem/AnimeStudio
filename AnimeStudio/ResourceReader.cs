@@ -71,23 +71,30 @@ namespace AnimeStudio
         public byte[] GetData()
         {
             var binaryReader = GetReader();
-            binaryReader.BaseStream.Position = offset;
-            return binaryReader.ReadBytes((int)size);
+            lock (binaryReader)
+            {
+                binaryReader.BaseStream.Position = offset;
+                return binaryReader.ReadBytes((int)size);
+            }
         }
 
         public void GetData(byte[] buff)
         {
             var binaryReader = GetReader();
-            binaryReader.BaseStream.Position = offset;
-            binaryReader.Read(buff, 0, (int)size);
+            lock (binaryReader)
+            {
+                binaryReader.BaseStream.Position = offset;
+                binaryReader.Read(buff, 0, (int)size);
+            }
         }
 
         public void WriteData(string path)
         {
             var binaryReader = GetReader();
-            binaryReader.BaseStream.Position = offset;
-            using (var writer = File.OpenWrite(path))
+            using var writer = File.OpenWrite(path);
+            lock (binaryReader)
             {
+                binaryReader.BaseStream.Position = offset;
                 binaryReader.BaseStream.CopyTo(writer, size);
             }
         }

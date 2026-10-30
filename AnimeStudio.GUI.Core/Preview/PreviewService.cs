@@ -29,7 +29,7 @@ namespace AnimeStudio.GUI.Core.Preview
             if (cache.TryGet(row, out var cached))
                 return cached;
 
-            var result = await AssetIo.RunAsync(() =>
+            var result = await AssetIo.ForAsync(row.Type, () =>
             {
                 token.ThrowIfCancellationRequested();
                 try
@@ -52,7 +52,7 @@ namespace AnimeStudio.GUI.Core.Preview
         {
             if (row.IsVirtual)
                 return Task.FromResult(row.VirtualContent ?? row.InfoText ?? row.ExternalPath);
-            return AssetIo.RunAsync(() => row.Asset is { } asset ? Dump(asset) : Unreadable, token);
+            return AssetIo.ForAsync(row.Type, () => row.Asset is { } asset ? Dump(asset) : Unreadable, token);
         }
 
         private const string Unreadable = "Unable to read this asset, see the log for the error.";

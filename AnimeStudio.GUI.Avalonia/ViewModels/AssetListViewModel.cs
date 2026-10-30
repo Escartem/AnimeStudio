@@ -236,7 +236,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 }
                 try
                 {
-                    AssetIo.Run(() => _ = row.Hash);
+                    AssetIo.Shared(() => _ = row.Hash);
                     lock (hashed)
                         hashed.Add(row);
                 }

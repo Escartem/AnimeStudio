@@ -808,8 +808,13 @@ namespace AnimeStudio
             lock (gate)
             {
                 var fileReader = reader;
-                fileReader.Position = info.byteStart;
-                var entry = assetsManager.DiskCache.Append(fileReader.ReadBytes((int)info.byteSize));
+                byte[] bytes;
+                lock (fileReader.BaseStream)
+                {
+                    fileReader.Position = info.byteStart;
+                    bytes = fileReader.ReadBytes((int)info.byteSize);
+                }
+                var entry = assetsManager.DiskCache.Append(bytes);
                 var count = cachedBytesIDs?.Length ?? 0;
                 Array.Resize(ref cachedBytesIDs, count + 1);
                 Array.Resize(ref cachedBytes, count + 1);
