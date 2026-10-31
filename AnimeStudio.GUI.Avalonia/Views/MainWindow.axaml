@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:AnimeStudio.GUI.Avalonia.ViewModels"
+        xmlns:v="using:AnimeStudio.GUI.Avalonia.Views"
         xmlns:dock="using:Dock.Avalonia.Controls"
         x:Class="AnimeStudio.GUI.Avalonia.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -10,6 +11,14 @@
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="26"
         DragDrop.AllowDrop="True">
+    <Window.Styles>
+        <!-- The default width makes the task list scroll sideways. -->
+        <Style Selector="FlyoutPresenter.tasks">
+            <Setter Property="MaxWidth" Value="640" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+    </Window.Styles>
 
     <Window.Resources>
         <ControlTheme x:Key="TypeFilterItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:TypeFilterItem">
@@ -155,7 +164,7 @@
 
             <MenuItem Header="Filter _Type" ItemsSource="{Binding AssetList.TypeFilters}" ItemContainerTheme="{StaticResource TypeFilterItem}" />
 
-            <MenuItem Header="_Maps" IsEnabled="{Binding !IsMapsBusy}">
+            <MenuItem Header="_Maps">
                 <MenuItem Header="Build maps" IsEnabled="False" />
                 <MenuItem Icon="{StaticResource CodiconTools}" Header="Build..." Command="{Binding BuildMapsCommand}" />
                 <MenuItem Icon="{StaticResource CodiconOutput}" Header="Outputs">
@@ -200,37 +209,52 @@
         </Menu>
 
         <Border DockPanel.Dock="Bottom" Classes="statusbar">
-            <Grid ColumnDefinitions="*,Auto,220" Margin="8,0">
+            <Grid ColumnDefinitions="*,Auto,Auto" Margin="8,0,0,0">
                 <TextBlock Grid.Column="0" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 <Button Grid.Column="1" Command="{Binding ShowErrorsCommand}" IsVisible="{Binding HasErrors}" Margin="8,0" ToolTip.Tip="Show the Log">
                     <TextBlock>
                         <Run Text="&#x26A0; " /><Run Text="{Binding ErrorCount}" /><Run Text=" errors" />
                     </TextBlock>
                 </Button>
-                <ProgressBar Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding Progress}" Height="6" VerticalAlignment="Center" IsVisible="{Binding IsBusy}" />
+                <Button Grid.Column="2" ToolTip.Tip="Tasks" HorizontalContentAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource CodiconListSelection}" Width="12" Height="12" Foreground="White" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Tasks.HasActive}">
+                            <TextBlock Text="{Binding Tasks.Primary.Title}" MaxWidth="240" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <ProgressBar Width="110" Height="5" MinHeight="5" Minimum="0" Maximum="100" Value="{Binding Tasks.Primary.Progress}"
+                                         IsIndeterminate="{Binding Tasks.Primary.IsIndeterminate}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Tasks.MoreText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="TopEdgeAlignedRight" ShowMode="Transient" FlyoutPresenterClasses="tasks">
+                            <v:TaskListView x:Name="TaskList" />
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
             </Grid>
         </Border>
 
         <Panel>
             <dock:DockControl x:Name="DockControl" Layout="{Binding Layout}" Factory="{Binding Factory}" InitializeLayout="False" />
 
-            <!-- Long operations: dims the panels and shows what is running, how far it is and how to stop it. -->
+            <!-- Covers the panels while what is loaded gets replaced. The menus stay usable, new tasks are queued. -->
             <Border Background="#80000000" IsVisible="{Binding IsWorking}">
                 <Border HorizontalAlignment="Center" VerticalAlignment="Center" Width="440" Padding="16,12"
                         Background="{DynamicResource AppPanelBrush}" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="{Binding BusyTitle}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <StackPanel Spacing="4" IsVisible="{Binding HasOverall}">
-                            <TextBlock Text="{Binding OverallText}" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
-                            <ProgressBar Minimum="0" Maximum="{Binding OverallTotal}" Value="{Binding OverallValue}" Height="4" />
+                        <TextBlock Text="{Binding Tasks.Modal.Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Spacing="4" IsVisible="{Binding Tasks.Modal.HasOverall}">
+                            <TextBlock Text="{Binding Tasks.Modal.OverallText}" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                            <ProgressBar Minimum="0" Maximum="{Binding Tasks.Modal.OverallTotal}" Value="{Binding Tasks.Modal.OverallValue}" Height="4" />
                         </StackPanel>
-                        <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource AppSubtleForegroundBrush}" TextTrimming="CharacterEllipsis" />
-                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding !IsBusy}" Height="4" />
+                        <TextBlock Text="{Binding Tasks.Modal.Detail}" Foreground="{DynamicResource AppSubtleForegroundBrush}" TextTrimming="CharacterEllipsis" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Tasks.Modal.Progress}" IsIndeterminate="{Binding Tasks.Modal.IsIndeterminate}" Height="4" />
                         <Grid ColumnDefinitions="Auto,*,Auto">
-                            <TextBlock Text="{Binding BusyElapsed}" VerticalAlignment="Center" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
-                            <TextBlock Grid.Column="1" Text="{Binding Progress, StringFormat={}{0}%}" IsVisible="{Binding IsBusy}" Margin="8,0"
+                            <TextBlock Text="{Binding Tasks.Modal.ElapsedText}" VerticalAlignment="Center" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Tasks.Modal.StateText}" Margin="8,0"
                                        VerticalAlignment="Center" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
-                            <Button Grid.Column="2" Content="Abort" Command="{Binding AbortCommand}" />
+                            <Button Grid.Column="2" Content="Cancel" Command="{Binding Tasks.Modal.CancelCommand}" />
                         </Grid>
                     </StackPanel>
                 </Border>

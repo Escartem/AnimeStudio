@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using AnimeStudio.App;
 using AnimeStudio.GUI.Avalonia.Services;
 using AnimeStudio.GUI.Core;
+using AnimeStudio.GUI.Core.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using static AnimeStudio.AssetsManager;
@@ -47,8 +48,14 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 return;
             }
 
-            Session.Status.SetStatus("Computing load size...");
-            var totalSize = await StudioSession.GetTotalSizeAsync(paths);
+            var name = paths.Length == 1 ? Path.GetFileName(paths[0].TrimEnd('/', '\\')) : $"{paths.Length} files";
+            // before it is queued, so nothing is cancelled if the user says no
+            long totalSize = 0;
+            await RunTaskAsync(TaskKind.Measure, $"Measuring {name}", async task =>
+            {
+                Session.Status.SetStatus("Computing load size...");
+                totalSize = await StudioSession.GetTotalSizeAsync(paths, task.Token);
+            });
             var warning = StudioSession.CheckMemory(totalSize, Settings.MemoryStrategy);
             if (warning != null && !await Dialogs.ConfirmAsync("Warning", warning))
             {
@@ -56,12 +63,13 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 return;
             }
 
-            await RunBusyAsync(paths.Length == 1 ? $"Loading {Path.GetFileName(paths[0].TrimEnd('/', '\\'))}" : $"Loading {paths.Length} files", async () =>
+            await RunTaskAsync(TaskKind.Load, $"Loading {name}", async task =>
             {
-                var load = Session.LoadAsync(paths, filter);
+                var load = Session.LoadAsync(paths, filter, task.Token);
                 ClearViews();
                 ShowLoaded(await load);
-                await SaveLastStateAsync();
+                if (!task.IsCancellationRequested)
+                    await SaveLastStateAsync();
             });
         }
 
@@ -88,7 +96,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
             if (path == null)
                 return;
-            await RunBusyAsync("Saving state", async () =>
+            await RunTaskAsync(TaskKind.SaveState, $"Saving state to {Path.GetFileName(path)}", async _ =>
             {
                 try
                 {
@@ -113,7 +121,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
 
         public async Task LoadStateFileAsync(string path, bool quiet = false)
         {
-            await RunBusyAsync($"Restoring {Path.GetFileName(path)}", async () =>
+            await RunTaskAsync(TaskKind.RestoreState, $"Restoring {Path.GetFileName(path)}", async task =>
             {
                 Session.Status.SetStatus("Reading the state...");
                 SessionState.Header header;
@@ -131,7 +139,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                     return;
                 }
 
-                var restore = Session.RestoreStateAsync(path, header);
+                var restore = Session.RestoreStateAsync(path, header, task.Token);
                 ClearViews();
                 ShowLoaded(await restore);
                 Game.Refresh();
@@ -195,7 +203,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [RelayCommand]
         private async Task Reset()
         {
-            await RunBusyAsync("Resetting", async () =>
+            await RunTaskAsync(TaskKind.Reset, "Resetting", async _ =>
             {
                 await ResetViewAsync();
                 AssetsHelper.Clear();
@@ -206,7 +214,11 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         }
 
         [RelayCommand]
-        private void Abort() => Session.Abort();
+        private void Abort()
+        {
+            Tasks.Queue.CancelAll();
+            Session.Abort();
+        }
 
         [RelayCommand]
         private async Task ExtractFile()
@@ -218,7 +230,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             if (savePath == null)
                 return;
             var count = 0;
-            await RunBusyAsync("Extracting files", async () => count = await Session.ExtractAsync(files, null, savePath));
+            await RunTaskAsync(TaskKind.Extract, $"Extracting {(files.Length == 1 ? Path.GetFileName(files[0]) : $"{files.Length} files")}",
+                async task => count = await Session.ExtractAsync(files, null, savePath, task.Token));
             Session.Status.SetStatus($"Finished extracting {count} files.");
         }
 
@@ -232,11 +245,12 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             if (savePath == null)
                 return;
             var count = 0;
-            await RunBusyAsync("Extracting folder", async () => count = await Session.ExtractAsync(null, folder, savePath));
+            await RunTaskAsync(TaskKind.Extract, $"Extracting {Path.GetFileName(folder.TrimEnd('/', '\\'))}",
+                async task => count = await Session.ExtractAsync(null, folder, savePath, task.Token));
             Session.Status.SetStatus($"Finished extracting {count} files.");
         }
 
-        public Task OnGameChangedAsync() => RunBusyAsync("Resetting", ResetViewAsync);
+        public Task OnGameChangedAsync() => RunTaskAsync(TaskKind.Unload, "Unloading for the new game", _ => ResetViewAsync());
 
         public async void GoToSceneHierarchy(AssetRow row)
         {

@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using AnimeStudio.GUI.Avalonia.Docking;
 using AnimeStudio.GUI.Avalonia.Services;
 using AnimeStudio.GUI.Core;
+using AnimeStudio.GUI.Core.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dock.Model.Controls;
@@ -41,46 +42,33 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [ObservableProperty] private IRootDock layout;
         [ObservableProperty] private string title = BaseTitle;
         [ObservableProperty] private string statusText = ReadyText;
-        [ObservableProperty, NotifyPropertyChangedFor(nameof(IsBusy))] private int progress;
-
-        public bool IsBusy => Progress > 0 && Progress < 100;
-
-        // Files of a multi-file load, above the bar of the current step. Hidden for a single item.
-        [ObservableProperty, NotifyPropertyChangedFor(nameof(HasOverall))] private int overallTotal;
-        [ObservableProperty] private int overallValue;
-        [ObservableProperty] private string overallText;
-
-        public bool HasOverall => OverallTotal > 1;
         [ObservableProperty, NotifyPropertyChangedFor(nameof(HasErrors))] private int errorCount;
 
         public bool HasErrors => ErrorCount > 0;
 
-        // Title of the long operation shown over the panels, null when idle.
-        [ObservableProperty, NotifyPropertyChangedFor(nameof(IsWorking))] private string busyTitle;
-        [ObservableProperty] private string busyElapsed;
-        private System.Diagnostics.Stopwatch busyClock;
+        public TasksViewModel Tasks { get; }
 
-        public bool IsWorking => BusyTitle != null;
+        public bool IsWorking => Tasks.HasModal;
 
-        public async Task RunBusyAsync(string title, Func<Task> work)
+        // work started inside a task is part of it, completes when the task ends, failed or not
+        public async Task RunTaskAsync(TaskKind kind, string title, Func<StudioTask, Task> work)
         {
-            if (IsWorking)
+            if (StudioTask.Current is { } current)
             {
-                await work();
+                await work(current);
                 return;
             }
-            BusyTitle = title;
-            BusyElapsed = "0:00";
-            busyClock = System.Diagnostics.Stopwatch.StartNew();
-            try
+            // asks before stopping an export, not before replacing a load
+            var stopping = Tasks.Queue.WouldCancel(kind).Where(x => !x.Kind.Modal).ToList();
+            if (stopping.Count > 0)
             {
-                await work();
+                var list = string.Join(Environment.NewLine, stopping.Select(x => $"- {x.Title}{(x.State == TaskState.Queued ? " (queued)" : "")}"));
+                if (!await Dialogs.ConfirmAsync("Stop running tasks ?", $"{title} replaces what is loaded, these tasks will be cancelled:{Environment.NewLine}{Environment.NewLine}{list}{Environment.NewLine}{Environment.NewLine}Continue ?"))
+                    return;
             }
-            finally
-            {
-                busyClock = null;
-                BusyTitle = null;
-            }
+            var task = Tasks.Queue.Enqueue(kind, title, work);
+            Tasks.Refresh();
+            await task.Completion;
         }
 
         public static string BaseTitle => $"AnimeStudio v{AnimeStudio.App.AppInfo.Version}";
@@ -91,6 +79,12 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         {
             Session = session;
             Dialogs = new DialogService(window);
+            Tasks = new TasksViewModel(new TaskQueue());
+            Tasks.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(TasksViewModel.HasModal))
+                    OnPropertyChanged(nameof(IsWorking));
+            };
 
             Logger.Default = new AppLogger(session.Status, () => Settings.EnableConsole);
             session.Initialize();
@@ -154,6 +148,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public void OnClosing()
         {
             statusTimer.Stop();
+            Tasks.Queue.CancelAll();
             Session.Abort();
             Settings.DockLayout = Factory.Capture();
             Session.SaveSettings();
@@ -167,14 +162,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             {
                 lastStatusVersion = status.Version;
                 StatusText = string.IsNullOrEmpty(status.Status) ? ReadyText : status.Status;
-                Progress = status.ProgressValue;
-                var (current, total) = status.Overall;
-                OverallTotal = total;
-                OverallValue = current;
-                OverallText = total > 1 ? $"File {Math.Min(current + 1, total)} of {total}" : null;
             }
-            if (busyClock != null)
-                BusyElapsed = busyClock.Elapsed.ToString(busyClock.Elapsed.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss");
+            Tasks.Refresh();
             var errors = Log.Drain(status);
             if (errors > 0)
             {

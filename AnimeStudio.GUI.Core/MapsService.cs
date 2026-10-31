@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AnimeStudio.App;
 
@@ -53,9 +54,9 @@ namespace AnimeStudio.GUI.Core
             }
         }
 
-        public async Task<bool> LoadCABMapAsync(string nameOrPath)
+        public async Task<bool> LoadCABMapAsync(string nameOrPath, CancellationToken token = default)
         {
-            var loaded = await Task.Run(() => AssetsHelper.LoadCABMap(nameOrPath));
+            var loaded = await Task.Run(() => AssetsHelper.LoadCABMap(nameOrPath), token);
             if (loaded)
             {
                 Select(nameOrPath);
@@ -96,18 +97,22 @@ namespace AnimeStudio.GUI.Core
             return true;
         }
 
-        public async Task BuildAsync(string gameFolder, string outputFile, bool cabMap, ExportListType assetMapTypes, bool assetMap)
+        public async Task BuildAsync(string gameFolder, string outputFile, bool cabMap, ExportListType assetMapTypes, bool assetMap, CancellationToken token = default)
         {
             var folder = Path.GetDirectoryName(Path.GetFullPath(outputFile));
             var name = Path.GetFileNameWithoutExtension(outputFile);
             Logger.Info("Scanning for files...");
-            var files = await Task.Run(() => Directory.GetFiles(gameFolder, "*.*", SearchOption.AllDirectories));
+            var files = await Task.Run(() => Directory.GetFiles(gameFolder, "*.*", SearchOption.AllDirectories), token);
             Logger.Info($"Found {files.Length} files");
             if (files.Length == 0)
                 return;
 
             AssetsHelper.SetUnityVersion(session.UnityVersion);
             var cabPath = cabMap ? Path.Combine(folder, $"{name}.bin") : null;
+            // The helper's token stays cancelled after an aborted build.
+            if (AssetsHelper.tokenSource.IsCancellationRequested)
+                AssetsHelper.tokenSource = new CancellationTokenSource();
+            using var stop = token.Register(() => AssetsHelper.tokenSource.Cancel());
             await Task.Run(() => AssetsHelper.BuildMaps(new MapBuildRequest
             {
                 Files = files,

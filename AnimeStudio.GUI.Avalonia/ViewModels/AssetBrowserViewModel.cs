@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using AnimeStudio.GUI.Avalonia.Collections;
 using AnimeStudio.GUI.Avalonia.Services;
 using AnimeStudio.GUI.Core;
+using AnimeStudio.GUI.Core.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using static AnimeStudio.AssetsManager;
@@ -59,7 +60,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             var files = await Shell.Dialogs.PickFilesAsync("Load AssetMap", false, null, mapFilters);
             if (files == null)
                 return;
-            await Shell.RunBusyAsync($"Loading {Path.GetFileName(files[0])}", async () =>
+            await Shell.RunTaskAsync(TaskKind.AssetMap, $"Loading asset map {Path.GetFileName(files[0])}", async _ =>
             {
                 IsBusy = true;
                 try
@@ -307,30 +308,34 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             var (wanted, files) = await Task.Run(() => (
                 selected.Select(x => (x.Container, x.Name, x.Type, x.PathID)).ToHashSet(),
                 selected.Select(x => x.Source).Distinct().ToList()));
-            await Shell.ResetFromBrowserAsync();
-            var manager = session.AssetsManager;
-            manager.Game = session.Game;
-            manager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
-            var options = new CatalogOptions { IncludeModelGameObjects = true, BuildScene = false };
-            var token = session.BeginOperation();
-
-            await Shell.RunBusyAsync($"Exporting {selected.Length} assets", () => Task.Run(() =>
+            await Shell.RunTaskAsync(TaskKind.BrowserExport, $"Exporting {selected.Length} assets from the asset map", async task =>
             {
-                for (int i = 0; i < files.Count; i++)
+                await Shell.ResetFromBrowserAsync();
+                var manager = session.AssetsManager;
+                manager.Game = session.Game;
+                manager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
+                var options = new CatalogOptions { IncludeModelGameObjects = true, BuildScene = false };
+                var token = task.Token;
+                using var stop = token.Register(() => manager.tokenSource.Cancel());
+                await Task.Run(() =>
                 {
-                    token.ThrowIfCancellationRequested();
-                    session.Status.SetStatus($"Exporting from {Path.GetFileName(files[i])} ({i + 1}/{files.Count})");
-                    manager.LoadFiles(files[i]);
-                    if (manager.assetsFileList.Count > 0)
+                    for (int i = 0; i < files.Count; i++)
                     {
-                        var rows = new CatalogBuilder(session.Context, options).Build(token).Rows
-                            .Where(x => wanted.Contains((x.Container, x.Name, x.Type, x.PathID)))
-                            .ToList();
-                        session.Exports.ExportAssets(folder, rows, ExportType.Convert, token, openAfterExport: i == files.Count - 1);
+                        token.ThrowIfCancellationRequested();
+                        session.Status.SetStatus($"Exporting from {Path.GetFileName(files[i])} ({i + 1}/{files.Count})");
+                        Progress.ReportOverall(i, files.Count);
+                        manager.LoadFiles(files[i]);
+                        if (manager.assetsFileList.Count > 0)
+                        {
+                            var rows = new CatalogBuilder(session.Context, options).Build(token).Rows
+                                .Where(x => wanted.Contains((x.Container, x.Name, x.Type, x.PathID)))
+                                .ToList();
+                            session.Exports.ExportAssets(folder, rows, ExportType.Convert, token, openAfterExport: i == files.Count - 1);
+                        }
+                        manager.Clear();
                     }
-                    manager.Clear();
-                }
-            }, token).ContinueWith(t => { if (t.IsFaulted) Logger.Error("Export failed", t.Exception); }));
+                }, token);
+            });
         }
 
         [RelayCommand]

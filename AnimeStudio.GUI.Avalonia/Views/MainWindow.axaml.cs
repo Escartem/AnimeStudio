@@ -23,6 +23,13 @@ namespace AnimeStudio.GUI.Avalonia.Views
         }
 
         private MainWindowViewModel ViewModel => DataContext as MainWindowViewModel;
+
+        // a flyout is outside the window's tree
+        protected override void OnDataContextChanged(System.EventArgs e)
+        {
+            base.OnDataContextChanged(e);
+            TaskList.DataContext = ViewModel?.Tasks;
+        }
         private IInputElement lastFocused;
 
         // closing a menu gives the focus back to the last control

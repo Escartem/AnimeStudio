@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AnimeStudio.App;
 using AnimeStudio.GUI.Avalonia.Services;
 using AnimeStudio.GUI.Core;
+using AnimeStudio.GUI.Core.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -31,7 +32,6 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public ObservableCollection<MapEntry> CabMaps { get; } = new();
         public ObservableCollection<AiVersion> AiVersions { get; } = new();
 
-        [ObservableProperty] private bool isMapsBusy;
 
         public bool IsWindows => OperatingSystem.IsWindows();
 
@@ -74,8 +74,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             {
                 if (!value)
                     DeleteLastState();
-                else if (!IsWorking)
-                    _ = RunBusyAsync("Saving the session", SaveLastStateAsync);
+                else
+                    _ = RunTaskAsync(TaskKind.SaveState, "Saving the session for the next start", _ => SaveLastStateAsync());
             });
         }
         public bool EnableConsole { get => Settings.EnableConsole; set => Set(() => Settings.EnableConsole = value, () => AppLogger.ShowConsole(value)); }
@@ -142,7 +142,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         [RelayCommand]
         private async Task SelectCabMap(MapEntry entry)
         {
-            await RunBusyAsync("Resetting", ResetViewAsync);
+            await RunTaskAsync(TaskKind.Unload, "Unloading for the new CAB map", _ => ResetViewAsync());
             if (string.IsNullOrEmpty(entry.Value))
             {
                 AssetsHelper.Clear();
@@ -150,15 +150,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 Session.SaveSettings();
                 return;
             }
-            IsMapsBusy = true;
-            try
-            {
-                await RunBusyAsync("Loading CAB map", () => Session.Maps.LoadCABMapAsync(entry.Value));
-            }
-            finally
-            {
-                IsMapsBusy = false;
-            }
+            await RunTaskAsync(TaskKind.CabMap, $"Loading CAB map {MapsService.DisplayName(entry.Value)}", task => Session.Maps.LoadCABMapAsync(entry.Value, task.Token));
         }
 
         [RelayCommand]
@@ -167,15 +159,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             var files = await Dialogs.PickFilesAsync("Load CAB map", false, MapsService.MapsDirectory, new FileFilter("CABMap File", "*.bin"));
             if (files == null)
                 return;
-            IsMapsBusy = true;
-            try
-            {
-                await RunBusyAsync("Loading CAB map", () => Session.Maps.LoadCABMapAsync(files[0]));
-            }
-            finally
-            {
-                IsMapsBusy = false;
-            }
+            await RunTaskAsync(TaskKind.CabMap, $"Loading CAB map {Path.GetFileNameWithoutExtension(files[0])}", task => Session.Maps.LoadCABMapAsync(files[0], task.Token));
         }
 
         [RelayCommand]
@@ -224,15 +208,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 return;
             }
 
-            IsMapsBusy = true;
-            try
-            {
-                await RunBusyAsync("Building maps", () => Session.Maps.BuildAsync(gameFolder, output, Settings.BuildCabMap, assetTypes, assetMap));
-            }
-            finally
-            {
-                IsMapsBusy = false;
-            }
+            var buildCab = Settings.BuildCabMap;
+            await RunTaskAsync(TaskKind.BuildMaps, $"Building maps {Path.GetFileName(output)}",
+                task => Session.Maps.BuildAsync(gameFolder, output, buildCab, assetTypes, assetMap, task.Token));
         }
         #endregion
 
@@ -267,7 +245,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         {
             if (version.Version == null || !CanLoadAssetIndex())
                 return;
-            await RunBusyAsync($"Loading asset index v{version.Version}", async () =>
+            await RunTaskAsync(TaskKind.AssetIndex, $"Loading asset index v{version.Version}", async _ =>
             {
                 Session.Status.SetStatus("Downloading the asset index from GitHub...");
                 var path = await AIVersionManager.FetchAI(version.Version);
@@ -288,7 +266,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             var files = await Dialogs.PickFilesAsync("Load Asset Index", false, null, new FileFilter("Asset Index JSON File", "*.json"));
             if (files == null)
                 return;
-            await RunBusyAsync("Loading asset index", () => ApplyAssetIndex(files[0], Path.GetFileName(files[0])));
+            await RunTaskAsync(TaskKind.AssetIndex, $"Loading asset index {Path.GetFileName(files[0])}", _ => ApplyAssetIndex(files[0], Path.GetFileName(files[0])));
         }
 
         private bool CanLoadAssetIndex()

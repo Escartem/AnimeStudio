@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using AnimeStudio.App;
 using AnimeStudio.GUI.Avalonia.Collections;
 using AnimeStudio.GUI.Core;
+using AnimeStudio.GUI.Core.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -147,17 +148,17 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             sort = new AssetSort(column, sort?.Column == column && !sort.Value.Descending);
             if (column == AssetColumn.Hash && Catalog.Rows.Any(x => !x.HasHash))
             {
-                session.Status.SetStatus("Computing hashes...");
-                try
+                var rows = Catalog.Rows;
+                var completed = false;
+                await Shell.RunTaskAsync(TaskKind.Hashes, $"Computing the hashes of {rows.Count} assets", async task =>
                 {
-                    await session.ComputeHashesAsync(Catalog.Rows, session.BeginOperation());
-                }
-                catch (OperationCanceledException)
-                {
-                    session.Status.SetStatus("Cancelled");
+                    session.Status.SetStatus("Computing hashes...");
+                    await session.ComputeHashesAsync(rows, task.Token);
+                    session.Status.SetStatus($"Hashes of {rows.Count} assets computed");
+                    completed = true;
+                });
+                if (!completed || rows != Catalog.Rows)
                     return;
-                }
-                session.Status.SetStatus(string.Empty);
             }
             await ApplyQueryAsync();
         }

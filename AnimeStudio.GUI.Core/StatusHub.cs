@@ -37,6 +37,7 @@ namespace AnimeStudio.GUI.Core
         {
             Volatile.Write(ref status, text ?? string.Empty);
             Interlocked.Increment(ref version);
+            Tasks.StudioTask.Current?.SetStatus(text);
         }
 
         public void Report(int value)

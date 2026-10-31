@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AnimeStudio.App;
 using AnimeStudio.GUI.Avalonia.Services;
+using AnimeStudio.GUI.Core.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -29,6 +30,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             ExportScope.Filtered => AssetList.VisibleRows.ToList(),
             _ => Session.Catalog.Rows,
         };
+
+        private static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
         private IReadOnlyList<AssetRow> SelectedClips(bool include)
         {
@@ -55,9 +58,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 return;
             var assets = GetAssets(scope);
             if (type is { } exportType)
-                await Session.Exports.ExportAssetsAsync(folder, assets, exportType, Session.BeginOperation());
+                await RunTaskAsync(TaskKind.Export, $"Exporting {Plural(assets.Count, "asset")} ({exportType})", task => Session.Exports.ExportAssetsAsync(folder, assets, exportType, task.Token));
             else
-                await Session.Exports.ExportAssetListAsync(folder, assets, Session.BeginOperation());
+                await RunTaskAsync(TaskKind.Export, $"Exporting the list of {Plural(assets.Count, "asset")}", task => Session.Exports.ExportAssetListAsync(folder, assets, task.Token));
         }
 
         [RelayCommand]
@@ -74,7 +77,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             if (folder == null)
                 return;
             var clips = selected.Where(x => x.Type == ClassIDType.AnimationClip).ToList();
-            await Session.Exports.ExportAnimatorAsync(animator, clips, Path.Combine(folder, "Animator") + Path.DirectorySeparatorChar, Session.BeginOperation());
+            await RunTaskAsync(TaskKind.Export, $"Exporting animator {animator.Name}",
+                task => Session.Exports.ExportAnimatorAsync(animator, clips, Path.Combine(folder, "Animator") + Path.DirectorySeparatorChar, task.Token));
         }
 
         [RelayCommand]
@@ -88,7 +92,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             }
             var folder = await PickSaveFolderAsync();
             if (folder != null)
-                await Session.Exports.ExportSplitObjectsAsync(folder + Path.DirectorySeparatorChar, scene, Session.BeginOperation());
+                await RunTaskAsync(TaskKind.Export, "Exporting all objects (split)", task => Session.Exports.ExportSplitObjectsAsync(folder + Path.DirectorySeparatorChar, scene, task.Token));
         }
 
         [RelayCommand]
@@ -107,7 +111,8 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             {
                 var folder = await PickSaveFolderAsync();
                 if (folder != null)
-                    await Session.Exports.ExportObjectsAsync(Path.Combine(folder, "GameObject") + Path.DirectorySeparatorChar, gameObjects, clips, Session.BeginOperation());
+                    await RunTaskAsync(TaskKind.Export, $"Exporting {Plural(gameObjects.Count, "object")}",
+                        task => Session.Exports.ExportObjectsAsync(Path.Combine(folder, "GameObject") + Path.DirectorySeparatorChar, gameObjects, clips, task.Token));
                 return;
             }
 
@@ -120,7 +125,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             if (file == null)
                 return;
             saveDirectory = Path.GetDirectoryName(file);
-            await Session.Exports.ExportMergedAsync(file, gameObjects, clips, Session.BeginOperation());
+            await RunTaskAsync(TaskKind.Export, $"Exporting {Plural(gameObjects.Count, "object")} merged", task => Session.Exports.ExportMergedAsync(file, gameObjects, clips, task.Token));
         }
 
         [RelayCommand]
@@ -138,7 +143,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 Logger.Info("No root nodes found selected.");
                 return;
             }
-            await Session.Exports.ExportNodesAsync(Path.Combine(folder, "GameObject") + Path.DirectorySeparatorChar, scene, roots, SelectedClips(ModelsIncludeAnimationClips), Session.BeginOperation());
+            var nodeClips = SelectedClips(ModelsIncludeAnimationClips);
+            await RunTaskAsync(TaskKind.Export, $"Exporting {Plural(roots.Count, "node")}",
+                task => Session.Exports.ExportNodesAsync(Path.Combine(folder, "GameObject") + Path.DirectorySeparatorChar, scene, roots, nodeClips, task.Token));
         }
 
         [RelayCommand]
@@ -146,7 +153,10 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         {
             var file = await Dialogs.PickSaveFileAsync("Scene hierarchy", "scene.json", saveDirectory, new FileFilter("Scene Hierarchy dump", "*.json"));
             if (file != null)
-                await Session.Exports.ExportSceneHierarchyAsync(file, Session.Catalog.Scene);
+            {
+                var scene = Session.Catalog.Scene;
+                await RunTaskAsync(TaskKind.Export, "Exporting the scene hierarchy", _ => Session.Exports.ExportSceneHierarchyAsync(file, scene));
+            }
         }
 
         [RelayCommand]
@@ -156,7 +166,10 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 return;
             var folder = await PickSaveFolderAsync();
             if (folder != null)
-                await Session.Exports.ExportClassStructuresAsync(folder, Session.Catalog.Classes, Session.BeginOperation());
+            {
+                var classes = Session.Catalog.Classes;
+                await RunTaskAsync(TaskKind.Export, "Exporting class structures", task => Session.Exports.ExportClassStructuresAsync(folder, classes, task.Token));
+            }
         }
     }
 }
