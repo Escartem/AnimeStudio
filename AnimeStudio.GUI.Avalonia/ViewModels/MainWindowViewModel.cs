@@ -47,6 +47,11 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public bool HasErrors => ErrorCount > 0;
 
         public TasksViewModel Tasks { get; }
+        private readonly Window window;
+        private TaskbarProgress taskbar;
+        private bool taskbarTried;
+        private int lastFinishedVersion = -1;
+        private DateTime failedUntil;
 
         public bool IsWorking => Tasks.HasModal;
 
@@ -78,6 +83,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public MainWindowViewModel(StudioSession session, Window window)
         {
             Session = session;
+            this.window = window;
             Dialogs = new DialogService(window);
             Tasks = new TasksViewModel(new TaskQueue());
             Tasks.PropertyChanged += (_, e) =>
@@ -164,6 +170,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                 StatusText = string.IsNullOrEmpty(status.Status) ? ReadyText : status.Status;
             }
             Tasks.Refresh();
+            UpdateTaskbar();
             var errors = Log.Drain(status);
             if (errors > 0)
             {
@@ -171,6 +178,24 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                     Factory.Show(ToolIds.Log);
                 ErrorCount += errors;
             }
+        }
+
+        private void UpdateTaskbar()
+        {
+            if (taskbar == null && !taskbarTried && window.IsVisible)
+            {
+                taskbarTried = true;
+                taskbar = TaskbarProgress.Create(window);
+            }
+            if (taskbar == null)
+                return;
+            if (Tasks.Queue.Version != lastFinishedVersion)
+            {
+                lastFinishedVersion = Tasks.Queue.Version;
+                if (Tasks.Finished.FirstOrDefault() is { IsFailed: true } last && (DateTime.Now - last.Task.FinishedAt).TotalSeconds < 1)
+                    failedUntil = DateTime.Now.AddSeconds(4);
+            }
+            taskbar.Update(Tasks.HasActive, Tasks.OverallProgress, failed: DateTime.Now < failedUntil);
         }
 
         [RelayCommand]
