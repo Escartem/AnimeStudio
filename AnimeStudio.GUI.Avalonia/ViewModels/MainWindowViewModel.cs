@@ -47,6 +47,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         public bool HasErrors => ErrorCount > 0;
 
         public TasksViewModel Tasks { get; }
+        public ResourceUsageViewModel Resources { get; } = new();
         private readonly Window window;
         private TaskbarProgress taskbar;
         private bool taskbarTried;
@@ -155,6 +156,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         {
             statusTimer.Stop();
             Tasks.Queue.CancelAll();
+            Resources.Dispose();
             Session.Abort();
             Settings.DockLayout = Factory.Capture();
             Session.SaveSettings();
