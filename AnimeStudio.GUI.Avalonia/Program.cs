@@ -15,6 +15,8 @@ namespace AnimeStudio.GUI.Avalonia
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = new CultureInfo("en-US");
             // Big asset maps keep hundreds of MB alive; avoid blocking full collections that freeze the UI.
             System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
+            // Floating panels close with the main window (their owner, see FloatingWindow).
+            Dock.Settings.DockSettings.CloseFloatingWindowsOnMainWindowClose = true;
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
 

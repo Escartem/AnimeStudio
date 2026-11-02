@@ -202,6 +202,7 @@
                 <MenuItem Icon="{StaticResource CodiconGame}" Header="Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
                 <MenuItem Icon="{StaticResource CodiconKey}" Header="UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="UnityCNKeys" />
                 <Separator />
+                <MenuItem Icon="{StaticResource CodiconMirror}" Header="Dock floating panels" Command="{Binding DockFloatingCommand}" />
                 <MenuItem Icon="{StaticResource CodiconLayout}" Header="Reset layout" Command="{Binding ResetLayoutCommand}" />
             </MenuItem>
 

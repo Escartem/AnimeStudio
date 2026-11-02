@@ -50,6 +50,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
             Title = title;
             CanClose = true;
             CanFloat = true;
+            CanDockAsDocument = false;
             CanPin = true;
         }
     }

@@ -18,6 +18,8 @@ namespace AnimeStudio.GUI.Avalonia.Docking
         {
             this.tools = tools.ToDictionary(x => x.Id);
             HideToolsOnClose = true;
+            // without this a floated panel has no window and disappears
+            DefaultHostWindowLocator = () => new FloatingWindow();
         }
 
         public static DockLayoutState DefaultLayout() => new()
@@ -211,6 +213,12 @@ namespace AnimeStudio.GUI.Avalonia.Docking
             {
                 SetActiveDockable(tool);
                 SetFocusedDockable(owner, tool);
+                if (FloatingWindowOf(tool)?.Host is global::Avalonia.Controls.Window window)
+                {
+                    if (window.WindowState == global::Avalonia.Controls.WindowState.Minimized)
+                        window.WindowState = global::Avalonia.Controls.WindowState.Normal;
+                    window.Activate();
+                }
                 return;
             }
 
@@ -221,6 +229,29 @@ namespace AnimeStudio.GUI.Avalonia.Docking
             AddDockable(target, tool);
             SetActiveDockable(tool);
             SetFocusedDockable(target, tool);
+        }
+
+        private IDockWindow FloatingWindowOf(IDockable tool)
+            => root.Windows?.FirstOrDefault(w => w.Layout != null && CollectTools(w.Layout).Contains(tool.Id));
+
+        public void DockFloating()
+        {
+            if (root?.Windows == null)
+                return;
+            foreach (var window in root.Windows.ToList())
+            {
+                var ids = window.Layout != null ? CollectTools(window.Layout).ToList() : new List<string>();
+                foreach (var id in ids)
+                {
+                    if (tools.TryGetValue(id, out var tool))
+                    {
+                        RemoveDockable(tool, true);
+                        Show(id);
+                    }
+                }
+                if (root.Windows.Contains(window))
+                    RemoveWindow(window);
+            }
         }
 
         private static IToolDock FindToolDock(IDockable node, IDockable containing)

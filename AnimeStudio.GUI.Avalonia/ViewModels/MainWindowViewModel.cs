@@ -142,6 +142,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
         }
 
         [RelayCommand]
+        private void DockFloating() => Factory.DockFloating();
+
+        [RelayCommand]
         private void ResetLayout()
         {
             Settings.DockLayout = null;
