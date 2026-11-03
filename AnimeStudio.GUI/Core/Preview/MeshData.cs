@@ -10,13 +10,10 @@ namespace AnimeStudio.GUI.Core.Preview
     public sealed class MeshData
     {
         public Vector3[] Positions { get; private init; }
-        // Normals stored in the asset, null when it has none.
         public Vector3[] Normals { get; private init; }
-        // Normals averaged from the faces, used by default and as fallback.
         public Vector3[] ComputedNormals { get; private init; }
         public Vector4[] Colors { get; private init; }
         public int[] Indices { get; private init; }
-        // Centers the model and scales it to fit a unit box.
         public Matrix4 ModelMatrix { get; private init; }
 
         public long Cost => Positions.Length * (12L * 2 + 16) + (Normals?.Length ?? 0) * 12L + Indices.Length * 4L;

@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 
 namespace AnimeStudio.GUI.Core
 {
-    // Reads the user.config written by the WinForms ApplicationSettings of older versions.
+    // user.config of the WinForms versions
     public static class LegacySettingsImporter
     {
         public static StudioSettings TryImport()

@@ -3,7 +3,6 @@ using AnimeStudio.App;
 
 namespace AnimeStudio.GUI.Core.Preview
 {
-    // LRU of decoded previews, bounded by an approximate byte budget.
     public sealed class PreviewCache
     {
         private readonly long capacity;

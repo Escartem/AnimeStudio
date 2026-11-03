@@ -9,7 +9,6 @@ namespace AnimeStudio.GUI.Core
 {
     public static partial class MemoryInfo
     {
-        // Free physical memory in bytes, null when it can't be determined.
         public static ulong? GetAvailablePhysicalMemory()
         {
             try
@@ -61,7 +60,7 @@ namespace AnimeStudio.GUI.Core
             return kb * 1024;
         }
 
-        // vm_stat reports pages; free + inactive + speculative is what macOS can hand out without swapping.
+        // in pages, macOS can give free, inactive and speculative ones without swapping
         private static ulong? GetMacOS()
         {
             using var process = Process.Start(new ProcessStartInfo("vm_stat") { RedirectStandardOutput = true, UseShellExecute = false });

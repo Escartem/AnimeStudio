@@ -3,7 +3,6 @@ using System.Text;
 
 namespace AnimeStudio.GUI.Core.Preview
 {
-    // BGRA channel visibility for the texture viewer.
     public sealed class TextureChannels
     {
         private static readonly char[] names = { 'B', 'G', 'R', 'A' };
@@ -38,7 +37,7 @@ namespace AnimeStudio.GUI.Core.Preview
             return sb.ToString();
         }
 
-        // A single color channel plus alpha shows the color channel as white so it can be read as a mask.
+        // a single channel is shown in white, to read it as a mask
         public void Apply(ReadOnlySpan<byte> source, Span<byte> destination)
         {
             if (AllEnabled)

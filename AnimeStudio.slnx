@@ -29,7 +29,6 @@
   </Folder>
   <Project Path="AnimeStudio.App/AnimeStudio.App.csproj" />
   <Project Path="AnimeStudio.CLI/AnimeStudio.CLI.csproj" />
-  <Project Path="AnimeStudio.GUI.Core/AnimeStudio.GUI.Core.csproj" />
   <Project Path="AnimeStudio.GUI/AnimeStudio.GUI.csproj" />
   <Project Path="AnimeStudio.Utility/AnimeStudio.Utility.csproj" />
   <Project Path="AnimeStudio/AnimeStudio.csproj" />

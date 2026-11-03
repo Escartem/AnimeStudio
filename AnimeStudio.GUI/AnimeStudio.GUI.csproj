@@ -14,10 +14,11 @@
 
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\**" />
+		<EmbeddedResource Include="Core\Preview\Shaders\*.glsl" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\AnimeStudio.GUI.Core\AnimeStudio.GUI.Core.csproj" />
+		<ProjectReference Include="..\AnimeStudio.App\AnimeStudio.App.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -30,6 +31,8 @@
 		<PackageReference Include="Dock.Model.Mvvm" Version="12.1.0.6" />
 		<PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.1.0.6" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+		<PackageReference Include="OpenTK.Graphics" Version="4.9.4" />
+		<PackageReference Include="OpenTK.Mathematics" Version="4.9.4" />
 	</ItemGroup>
 
 	<ItemGroup>

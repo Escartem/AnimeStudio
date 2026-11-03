@@ -131,4 +131,4 @@ The native side is built on other people's work :
 
 # License
 
-The code written for v2 (the new GUI, `AnimeStudio.App`, `AnimeStudio.GUI.Core` and `AnimeStudio.Audio`) is under the [AnimeStudio License](LICENSE): free to use, modify and share, as long as you credit this project and don't sell it or monetize it through ads or paid access. The code inherited from AssetStudio and earlier AnimeStudio versions stays under the MIT License, and the libraries above keep their own licenses (ooz is GPL 3.0, the FBX SDK is under Autodesk's terms). [NOTICE.md](NOTICE.md) lists what is under which license.
+The code written for v2 (the new GUI, `AnimeStudio.App` and `AnimeStudio.Audio`) is under the [AnimeStudio License](LICENSE): free to use, modify and share, as long as you credit this project and don't sell it or monetize it through ads or paid access. The code inherited from AssetStudio and earlier AnimeStudio versions stays under the MIT License, and the libraries above keep their own licenses (ooz is GPL 3.0, the FBX SDK is under Autodesk's terms). [NOTICE.md](NOTICE.md) lists what is under which license.
