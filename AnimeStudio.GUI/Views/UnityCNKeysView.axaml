@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             x:Class="AnimeStudio.GUI.Views.UnityCNKeysView"
+             x:DataType="vm:UnityCNKeysViewModel">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Add" Command="{Binding AddCommand}" />
+                <Button Content="Remove" Command="{Binding RemoveCommand}" CommandParameter="{Binding #KeyGrid.SelectedItem}" />
+                <Button Content="Reset" Command="{Binding ResetCommand}" ToolTip.Tip="Load the default keys, Save to keep them" />
+                <Button Content="Revert" Command="{Binding RevertCommand}" ToolTip.Tip="Discard the changes made since the last Save" />
+                <Button Content="Save" Command="{Binding SaveCommand}" Classes="accent" />
+            </StackPanel>
+            <TextBlock Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <DataGrid x:Name="KeyGrid" ItemsSource="{Binding Keys}" AutoGenerateColumns="False" CanUserSortColumns="False">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="140" x:DataType="vm:UnityCNKeyItem" />
+                <DataGridTextColumn Header="Display Name" Binding="{Binding Name}" Width="240" x:DataType="vm:UnityCNKeyItem" />
+                <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="*" x:DataType="vm:UnityCNKeyItem" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

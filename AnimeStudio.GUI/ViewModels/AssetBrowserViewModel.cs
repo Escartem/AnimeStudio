@@ -1,0 +1,367 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using AnimeStudio.App;
+using Avalonia.Threading;
+using AnimeStudio.GUI.Collections;
+using AnimeStudio.GUI.Services;
+using AnimeStudio.GUI.Core;
+using AnimeStudio.GUI.Core.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using static AnimeStudio.AssetsManager;
+
+namespace AnimeStudio.GUI.ViewModels
+{
+    public partial class AssetBrowserViewModel : ToolViewModel
+    {
+        private static readonly FileFilter[] mapFilters = { new("MessagePack AssetMap File", "*.map"), new("JSON AssetMap File", "*.json") };
+
+        private readonly StudioSession session;
+        private List<AssetEntry> first = new();
+        private List<AssetEntry> second = new();
+        private List<AssetEntry> entries = new();
+        // by reference, AssetEntry is a record and identical entries would be merged
+        private Dictionary<AssetEntry, int> entryPositions = new(ReferenceEqualityComparer.Instance);
+        private CancellationTokenSource queryCts;
+        private (string Column, bool Descending)? sort;
+
+        public static IReadOnlyList<string> DiffModes { get; } = new[] { "Assets Only in First Map", "Assets Only in Second Map", "Assets with Differences" };
+
+        [ObservableProperty] private IndexedList<AssetEntry> rows = new(Array.Empty<AssetEntry>(), Array.Empty<int>());
+        [ObservableProperty] private string nameFilter = string.Empty;
+        [ObservableProperty] private string containerFilter = string.Empty;
+        [ObservableProperty] private string sourceFilter = string.Empty;
+        [ObservableProperty] private string pathFilter = string.Empty;
+        [ObservableProperty] private string hashFilter = string.Empty;
+        [ObservableProperty] private int diffMode;
+        [ObservableProperty] private bool hasFirst;
+        [ObservableProperty] private bool hasSecond;
+        [ObservableProperty] private bool isBusy;
+
+        public ObservableCollection<TypeFilterItem> Types { get; } = new();
+        // only read when needed, copying a selection of millions of rows is slow
+        public Func<IEnumerable<AssetEntry>> SelectionProvider { get; set; } = Array.Empty<AssetEntry>;
+
+        private List<AssetEntry> SelectedEntries() => SelectionProvider().ToList();
+
+        public AssetBrowserViewModel(StudioSession session) : base(ToolIds.AssetBrowser, "Asset Browser")
+        {
+            this.session = session;
+        }
+
+        private async Task LoadMapAsync(Action<List<AssetEntry>> use)
+        {
+            var files = await Shell.Dialogs.PickFilesAsync("Load AssetMap", false, null, mapFilters);
+            if (files == null)
+                return;
+            await Shell.RunTaskAsync(TaskKind.AssetMap, $"Loading asset map {Path.GetFileName(files[0])}", async _ =>
+            {
+                IsBusy = true;
+                try
+                {
+                    session.Status.SetStatus("Reading the asset map...");
+                    Logger.Info("Loading AssetMap...");
+                    if (await Task.Run(() => ResourceMap.FromFile(files[0])) == -1)
+                    {
+                        Logger.Error("Failed to load map : Map parse failed");
+                        session.Status.SetStatus("Could not read the asset map, see the Log");
+                        return;
+                    }
+                    use(ResourceMap.GetEntries());
+                    session.Status.SetStatus("Building the asset list...");
+                    await RebuildAsync();
+                    await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                    session.Status.SetStatus($"Asset map loaded, {entries.Count} assets");
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            });
+        }
+
+        [RelayCommand]
+        private Task LoadFirst() => LoadMapAsync(loaded =>
+        {
+            first = loaded;
+            HasFirst = first.Count > 0;
+            sort = null;
+        });
+
+        [RelayCommand]
+        private Task LoadSecond() => LoadMapAsync(loaded =>
+        {
+            second = loaded;
+            HasSecond = second.Count > 0;
+        });
+
+        [RelayCommand]
+        private async Task ClearSecond()
+        {
+            second = new List<AssetEntry>();
+            HasSecond = false;
+            DiffMode = 0;
+            await RebuildAsync();
+        }
+
+        partial void OnDiffModeChanged(int value) => _ = RebuildAsync();
+
+        private async Task RebuildAsync()
+        {
+            var a = first;
+            var b = second;
+            var mode = DiffMode;
+            var (list, positions, types) = await Task.Run(() =>
+            {
+                List<AssetEntry> result;
+                if (b.Count == 0)
+                {
+                    result = a;
+                }
+                else
+                {
+                    var comparer = new AssetEntryComparer();
+                    result = mode switch
+                    {
+                        0 => a.Except(b, comparer).ToList(),
+                        1 => b.Except(a, comparer).ToList(),
+                        _ => a.Join(b, x => (x.Name, x.Container, x.PathID), y => (y.Name, y.Container, y.PathID), (x, y) => (x, y))
+                              .Where(p => p.x.Hash != p.y.Hash).Select(p => p.x).ToList(),
+                    };
+                }
+                var map = new Dictionary<AssetEntry, int>(result.Count, ReferenceEqualityComparer.Instance);
+                var found = new HashSet<ClassIDType>();
+                for (var i = 0; i < result.Count; i++)
+                {
+                    map.TryAdd(result[i], i);
+                    found.Add(result[i].Type);
+                }
+                return (result, map, found.OrderBy(AssetRow.GetTypeName).ToList());
+            });
+            entries = list;
+            entryPositions = positions;
+
+            Types.Clear();
+            Types.Add(new TypeFilterItem { IsChecked = true });
+            foreach (var type in types)
+                Types.Add(new TypeFilterItem { Type = type });
+            await SearchAsync();
+        }
+
+        [RelayCommand]
+        private async Task SearchAsync()
+        {
+            var filters = new List<(Func<AssetEntry, string> Field, Regex Regex)>();
+            bool Add(Func<AssetEntry, string> field, string pattern)
+            {
+                if (string.IsNullOrEmpty(pattern))
+                    return true;
+                try
+                {
+                    filters.Add((field, new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)));
+                    return true;
+                }
+                catch (ArgumentException)
+                {
+                    Logger.Error($"Invalid regex {pattern}");
+                    return false;
+                }
+            }
+            if (!Add(x => x.Name, NameFilter) || !Add(x => x.Container, ContainerFilter) || !Add(x => x.Source, SourceFilter)
+                || !Add(x => x.PathID.ToString(), PathFilter) || !Add(x => x.Hash ?? string.Empty, HashFilter))
+            {
+                return;
+            }
+            var types = Types.Count > 0 && !Types[0].IsChecked
+                ? Types.Where(x => x.IsChecked && x.Type != null).Select(x => x.Type.Value).ToHashSet()
+                : null;
+
+            queryCts?.Cancel();
+            var cts = queryCts = new CancellationTokenSource();
+            var source = entries;
+            var positions = entryPositions;
+            var currentSort = sort;
+            IndexedList<AssetEntry> result;
+            try
+            {
+                result = await Task.Run(() =>
+                {
+                    var matches = new List<int>(source.Count);
+                    for (var i = 0; i < source.Count; i++)
+                    {
+                        if ((i & 0xFFF) == 0)
+                            cts.Token.ThrowIfCancellationRequested();
+                        var entry = source[i];
+                        if (types != null && !types.Contains(entry.Type))
+                            continue;
+                        var match = true;
+                        foreach (var (field, regex) in filters)
+                        {
+                            if (!regex.IsMatch(field(entry) ?? string.Empty))
+                            {
+                                match = false;
+                                break;
+                            }
+                        }
+                        if (match)
+                            matches.Add(i);
+                    }
+                    var indices = matches.ToArray();
+                    if (currentSort is { } s)
+                    {
+                        Func<AssetEntry, string> key = s.Column switch
+                        {
+                            nameof(AssetEntry.Container) => x => x.Container,
+                            nameof(AssetEntry.Source) => x => x.Source,
+                            nameof(AssetEntry.Type) => x => AssetRow.GetTypeName(x.Type),
+                            nameof(AssetEntry.Hash) => x => x.Hash,
+                            _ => x => x.Name,
+                        };
+                        Comparison<int> compare = s.Column == nameof(AssetEntry.PathID)
+                            ? (x, y) => source[x].PathID.CompareTo(source[y].PathID)
+                            : (x, y) => string.CompareOrdinal(key(source[x]), key(source[y]));
+                        Array.Sort(indices, s.Descending ? (x, y) => compare(y, x) : compare);
+                    }
+                    return new IndexedList<AssetEntry>(source, indices, positions);
+                }, cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            if (!cts.IsCancellationRequested && source == entries)
+                Rows = result;
+        }
+
+        public Task SortAsync(string column)
+        {
+            sort = (column, sort?.Column == column && !sort.Value.Descending);
+            return SearchAsync();
+        }
+
+        [RelayCommand]
+        public void Clear()
+        {
+            ResourceMap.Clear();
+            first = new List<AssetEntry>();
+            second = new List<AssetEntry>();
+            entries = new List<AssetEntry>();
+            entryPositions = new Dictionary<AssetEntry, int>(ReferenceEqualityComparer.Instance);
+            HasFirst = HasSecond = false;
+            Types.Clear();
+            Rows = new IndexedList<AssetEntry>(entries, Array.Empty<int>());
+        }
+
+        [RelayCommand]
+        private async Task LoadSelected()
+        {
+            var selected = SelectedEntries();
+            if (selected.Count == 0)
+                return;
+            var (items, paths) = await Task.Run(() =>
+            {
+                var exists = new Dictionary<string, bool>();
+                var kept = new List<AssetFilterDataItem>(selected.Count);
+                foreach (var entry in selected)
+                {
+                    if (string.IsNullOrEmpty(entry.Source))
+                        continue;
+                    if (!exists.TryGetValue(entry.Source, out var found))
+                    {
+                        exists[entry.Source] = found = File.Exists(entry.Source);
+                        if (!found)
+                            Logger.Warning($"Unable to find file {entry.Source}, skipping...");
+                    }
+                    if (found)
+                        kept.Add(new AssetFilterDataItem { Source = entry.Source, Type = entry.Type, Name = entry.Name, PathID = entry.PathID, Offset = entry.Offset });
+                }
+                return (kept, exists.Where(x => x.Value).Select(x => x.Key).ToArray());
+            });
+            if (paths.Length == 0)
+            {
+                session.Status.SetStatus("None of the selected source files exist on disk, see the Log");
+                return;
+            }
+
+            Logger.Info("Loading...");
+            // the load resets the session
+            session.SetGame(GameManager.GetGameByType(ResourceMap.GetGameType()));
+            await Shell.LoadPathsAsync(items, paths);
+        }
+
+        [RelayCommand]
+        private async Task ExportSelected()
+        {
+            var selected = SelectedEntries().ToArray();
+            if (selected.Length == 0)
+                return;
+            var folder = await Shell.Dialogs.PickFolderAsync("Select the save folder");
+            if (folder == null)
+                return;
+
+            var (wanted, files) = await Task.Run(() => (
+                selected.Select(x => (x.Container, x.Name, x.Type, x.PathID)).ToHashSet(),
+                selected.Select(x => x.Source).Distinct().ToList()));
+            await Shell.RunTaskAsync(TaskKind.BrowserExport, $"Exporting {selected.Length} assets from the asset map", async task =>
+            {
+                await Shell.ResetFromBrowserAsync();
+                var manager = session.AssetsManager;
+                manager.Game = session.Game;
+                manager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
+                var options = new CatalogOptions { IncludeModelGameObjects = true, BuildScene = false };
+                var token = task.Token;
+                using var stop = token.Register(() => manager.tokenSource.Cancel());
+                await Task.Run(() =>
+                {
+                    for (int i = 0; i < files.Count; i++)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        session.Status.SetStatus($"Exporting from {Path.GetFileName(files[i])} ({i + 1}/{files.Count})");
+                        Progress.ReportOverall(i, files.Count);
+                        manager.LoadFiles(files[i]);
+                        if (manager.assetsFileList.Count > 0)
+                        {
+                            var rows = new CatalogBuilder(session.Context, options).Build(token).Rows
+                                .Where(x => wanted.Contains((x.Container, x.Name, x.Type, x.PathID)))
+                                .ToList();
+                            session.Exports.ExportAssets(folder, rows, ExportType.Convert, token, openAfterExport: i == files.Count - 1);
+                        }
+                        manager.Clear();
+                    }
+                }, token);
+            });
+        }
+
+        [RelayCommand]
+        private async Task RelocateSource()
+        {
+            var folder = await Shell.Dialogs.PickFolderAsync("Select your new folder");
+            if (folder == null)
+                return;
+            var view = Rows;
+            var missing = await Task.Run(() =>
+            {
+                var files = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+                    .GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
+                var count = 0;
+                foreach (var entry in view)
+                {
+                    if (files.TryGetValue(Path.GetFileName(entry.Source), out var newPath))
+                        entry.Source = newPath;
+                    else
+                        count++;
+                }
+                return count;
+            });
+            Rows = new IndexedList<AssetEntry>(view.Source, view.Indices);
+            Logger.Info($"Relocated sources folder ! Unmoved assets because of missing file : {missing}.");
+        }
+    }
+}

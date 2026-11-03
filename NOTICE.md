@@ -170,7 +170,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 | Work | Copyright |
 |---|---|
-| Codicons (`AnimeStudio.GUI.Avalonia/Styles/Icons.axaml`) | Copyright (c) Microsoft Corporation, https://github.com/microsoft/vscode-codicons |
+| Codicons (`AnimeStudio.GUI/Styles/Icons.axaml`) | Copyright (c) Microsoft Corporation, https://github.com/microsoft/vscode-codicons |
 
 The icons are converted from their SVG files to XAML path data, and the ones drawn on a 24px grid
 are scaled to 16px. The license text is at https://creativecommons.org/licenses/by/4.0/legalcode.

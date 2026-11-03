@@ -99,13 +99,6 @@ namespace AnimeStudio.GUI.Core.Tasks
             Touch();
         }
 
-        // Back to "can't be measured", for a step whose length isn't known.
-        public void ResetProgress()
-        {
-            Volatile.Write(ref progress, -1);
-            Touch();
-        }
-
         internal void Start()
         {
             clock.Start();

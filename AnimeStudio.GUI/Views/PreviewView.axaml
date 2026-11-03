@@ -1,0 +1,116 @@
+<v:BoundView xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:AnimeStudio.GUI.Views"
+             x:TypeArguments="vm:PreviewViewModel"
+             xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             xmlns:c="using:AnimeStudio.GUI.Controls"
+             xmlns:ae="using:AvaloniaEdit"
+             x:Class="AnimeStudio.GUI.Views.PreviewView"
+             x:DataType="vm:PreviewViewModel">
+    <v:BoundView.Resources>
+        <ControlTheme x:Key="ChannelToggle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                        <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^.r"><Setter Property="BorderBrush" Value="#E5484D" /><Setter Property="Foreground" Value="#E5484D" /></Style>
+            <Style Selector="^.g"><Setter Property="BorderBrush" Value="#3FB950" /><Setter Property="Foreground" Value="#3FB950" /></Style>
+            <Style Selector="^.b"><Setter Property="BorderBrush" Value="#3B82F6" /><Setter Property="Foreground" Value="#3B82F6" /></Style>
+            <Style Selector="^.a"><Setter Property="BorderBrush" Value="#A0A0A0" /><Setter Property="Foreground" Value="#A0A0A0" /></Style>
+            <Style Selector="^.r:checked"><Setter Property="Background" Value="#E5484D" /></Style>
+            <Style Selector="^.g:checked"><Setter Property="Background" Value="#3FB950" /></Style>
+            <Style Selector="^.b:checked"><Setter Property="Background" Value="#3B82F6" /></Style>
+            <Style Selector="^.a:checked"><Setter Property="Background" Value="#A0A0A0" /></Style>
+            <Style Selector="^:checked"><Setter Property="Foreground" Value="White" /></Style>
+            <Style Selector="^.g:checked"><Setter Property="Foreground" Value="Black" /></Style>
+            <Style Selector="^.a:checked"><Setter Property="Foreground" Value="Black" /></Style>
+            <Style Selector="^:pointerover"><Setter Property="Opacity" Value="0.8" /></Style>
+        </ControlTheme>
+    </v:BoundView.Resources>
+
+    <Panel>
+        <Rectangle Fill="{DynamicResource AppEditorBrush}" IsHitTestVisible="False" />
+        <TextBlock Classes="hint" Text="No preview" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.None}}" />
+
+        <DockPanel IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Texture}}">
+            <Border DockPanel.Dock="Top" Classes="toolbar">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button Content="Fit" Click="OnFit" Theme="{StaticResource ToolButton}" ToolTip.Tip="Fit to view (double click)" />
+                    <Button Content="1:1" Click="OnActualSize" Theme="{StaticResource ToolButton}" ToolTip.Tip="Actual size" />
+                    <Button Content="+" Width="22" Click="OnZoomIn" Theme="{StaticResource ToolButton}" ToolTip.Tip="Zoom in (wheel)" />
+                    <Button Content="-" Width="22" Click="OnZoomOut" Theme="{StaticResource ToolButton}" ToolTip.Tip="Zoom out (wheel)" />
+                    <Rectangle Width="1" Margin="4,2" Fill="{DynamicResource AppBorderBrush}" />
+                    <TextBlock Text="Background" VerticalAlignment="Center" Margin="2,0" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                    <ComboBox ItemsSource="{Binding Backdrops}" SelectedItem="{Binding Backdrop}" MinWidth="80" />
+                    <StackPanel Orientation="Horizontal" Spacing="1" IsVisible="{Binding ShowChannelToggles}">
+                        <Rectangle Width="1" Margin="4,2" Fill="{DynamicResource AppBorderBrush}" />
+                        <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="r" Content="R" IsChecked="{Binding ChannelR}" ToolTip.Tip="Red (Ctrl+R)" />
+                        <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="g" Content="G" IsChecked="{Binding ChannelG}" ToolTip.Tip="Green (Ctrl+G)" />
+                        <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="b" Content="B" IsChecked="{Binding ChannelB}" ToolTip.Tip="Blue (Ctrl+B)" />
+                        <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="a" Content="A" IsChecked="{Binding ChannelA}" ToolTip.Tip="Alpha (Ctrl+A)" />
+                    </StackPanel>
+                    <Rectangle Width="1" Margin="4,2" Fill="{DynamicResource AppBorderBrush}" />
+                    <ToggleButton IsChecked="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DisplayInfo, Mode=TwoWay}"
+                                  ToolTip.Tip="Show the texture information">
+                        <c:Codicon Data="{StaticResource CodiconInfo}" />
+                    </ToggleButton>
+                </StackPanel>
+            </Border>
+            <c:ZoomImage x:Name="TextureView" Source="{Binding Image}" Backdrop="{Binding Backdrop}">
+                <c:ZoomImage.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Copy Image" Click="OnCopyImage" />
+                    </ContextMenu>
+                </c:ZoomImage.ContextMenu>
+            </c:ZoomImage>
+        </DockPanel>
+
+        <ae:TextEditor Background="{DynamicResource AppEditorBrush}" x:Name="TextView" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12"
+                       IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Text}}" />
+
+        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                      IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Font}}">
+            <Image Source="{Binding Image}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" />
+        </ScrollViewer>
+
+        <c:MeshView x:Name="MeshView" Mesh="{Binding Mesh}"
+                    IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Mesh}}" />
+
+        <Border VerticalAlignment="Center" HorizontalAlignment="Center" Padding="16" 
+                Background="{DynamicResource AppHeaderBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1"
+                IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Audio}}">
+            <StackPanel Spacing="8" Width="420" DataContext="{Binding Audio}" x:DataType="vm:AudioViewModel">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding State}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding Frequency}" />
+                </Grid>
+                <Slider x:Name="SeekBar" Minimum="0" Maximum="1000" Value="{Binding Position}" />
+                <TextBlock Text="{Binding Time}" HorizontalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                    <Button Content="Play" Command="{Binding PlayCommand}" />
+                    <Button Content="Pause" Command="{Binding PauseCommand}" />
+                    <Button Content="Stop" Command="{Binding StopCommand}" />
+                    <ToggleButton Content="Loop" IsChecked="{Binding Loop}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*">
+                    <TextBlock Text="Volume" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Slider Grid.Column="1" Minimum="0" Maximum="10" Value="{Binding Volume}" />
+                </Grid>
+                <TextBlock Text="Audio decoding by vgmstream" Opacity="0.6" FontSize="11" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Classes="info" Text="{Binding InfoText}" IsVisible="{Binding ShowInfo}" />
+    </Panel>
+</v:BoundView>

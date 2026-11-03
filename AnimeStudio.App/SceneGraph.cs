@@ -157,7 +157,6 @@ namespace AnimeStudio.App
             return scene;
         }
 
-        // Same as the old TreeView behaviour: checking a node checks its whole subtree.
         public void SetChecked(int id, bool value)
         {
             var stack = new Stack<int>();

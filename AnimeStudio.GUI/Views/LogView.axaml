@@ -1,0 +1,57 @@
+<v:BoundView xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:AnimeStudio.GUI.Views"
+             x:TypeArguments="vm:LogViewModel"
+             xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             x:Class="AnimeStudio.GUI.Views.LogView"
+             x:DataType="vm:LogViewModel">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="toolbar">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Content="Clear" Command="{Binding ClearCommand}" Theme="{StaticResource ToolButton}" />
+                <CheckBox Content="Auto scroll" IsChecked="{Binding AutoScroll}" />
+            </StackPanel>
+        </Border>
+        <ListBox x:Name="LogList" ItemsSource="{Binding Lines}" SelectionMode="Multiple" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="12"
+                 Background="{DynamicResource AppEditorBrush}" DoubleTapped="OnLineDoubleTapped">
+            <ListBox.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Show details" Click="OnShowDetails" />
+                    <MenuItem Header="Copy" InputGesture="Ctrl+C" Click="OnCopy" />
+                    <MenuItem Header="Copy all" Click="OnCopyAll" />
+                    <Separator />
+                    <MenuItem Header="Select all" InputGesture="Ctrl+A" Click="OnSelectAll" />
+                    <MenuItem Header="Clear" Command="{Binding ClearCommand}" />
+                </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="4,0" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Height" Value="17" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                </Style>
+                <Style Selector="TextBlock.line">
+                    <Setter Property="Foreground" Value="{DynamicResource AppLogInfoBrush}" />
+                </Style>
+                <Style Selector="TextBlock.line.error">
+                    <Setter Property="Foreground" Value="{DynamicResource AppLogErrorBrush}" />
+                </Style>
+                <Style Selector="TextBlock.line.warning">
+                    <Setter Property="Foreground" Value="{DynamicResource AppLogWarningBrush}" />
+                </Style>
+                <Style Selector="TextBlock.line.debug">
+                    <Setter Property="Foreground" Value="{DynamicResource AppLogDebugBrush}" />
+                </Style>
+                <Style Selector="TextBlock.line.verbose">
+                    <Setter Property="Foreground" Value="{DynamicResource AppLogVerboseBrush}" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LogLine">
+                    <v:LogLineText Classes="line" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</v:BoundView>

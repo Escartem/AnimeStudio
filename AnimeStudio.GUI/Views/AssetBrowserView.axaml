@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             xmlns:core="using:AnimeStudio"
+             x:Class="AnimeStudio.GUI.Views.AssetBrowserView"
+             x:DataType="vm:AssetBrowserViewModel">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="toolbar">
+        <WrapPanel ItemSpacing="2" LineSpacing="2">
+            <Button Theme="{StaticResource ToolButton}" Content="Load AssetMap" Command="{Binding LoadFirstCommand}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Clear" Command="{Binding ClearCommand}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Load Selected" Command="{Binding LoadSelectedCommand}" IsEnabled="{Binding HasFirst}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Export Selected" Command="{Binding ExportSelectedCommand}" IsEnabled="{Binding HasFirst}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Relocate source" Command="{Binding RelocateSourceCommand}" IsEnabled="{Binding HasFirst}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Load second map" Command="{Binding LoadSecondCommand}" IsEnabled="{Binding HasFirst}" />
+            <Button Theme="{StaticResource ToolButton}" Content="Clear second map" Command="{Binding ClearSecondCommand}" IsEnabled="{Binding HasSecond}" />
+            <ComboBox ItemsSource="{x:Static vm:AssetBrowserViewModel.DiffModes}" SelectedIndex="{Binding DiffMode}" IsEnabled="{Binding HasSecond}" MinWidth="220" />
+        </WrapPanel>
+        </Border>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,*,*,*,*,Auto,Auto" Margin="2" IsEnabled="{Binding HasFirst}">
+            <Grid.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+            </Grid.KeyBindings>
+            <TextBox Grid.Column="0" PlaceholderText="Name" Text="{Binding NameFilter}" Margin="0,0,4,0" />
+            <TextBox Grid.Column="1" PlaceholderText="Container" Text="{Binding ContainerFilter}" Margin="0,0,4,0" />
+            <TextBox Grid.Column="2" PlaceholderText="Source" Text="{Binding SourceFilter}" Margin="0,0,4,0" />
+            <TextBox Grid.Column="3" PlaceholderText="PathID" Text="{Binding PathFilter}" Margin="0,0,4,0" />
+            <TextBox Grid.Column="4" PlaceholderText="Hash" Text="{Binding HashFilter}" Margin="0,0,4,0" />
+            <DropDownButton Grid.Column="5" Content="Select Types" Margin="0,0,4,0">
+                <DropDownButton.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                        <ScrollViewer MaxHeight="500">
+                            <ItemsControl ItemsSource="{Binding Types}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TypeFilterItem">
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Flyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+            <Button Grid.Column="6" Content="Search" Command="{Binding SearchCommand}" />
+        </Grid>
+        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="4" />
+        <DataGrid x:Name="Grid" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+                  SelectionMode="Extended" CanUserSortColumns="True" CanUserResizeColumns="True" RowHeight="20">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Name" Tag="Name" Width="220" Binding="{Binding Name}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="Container" Tag="Container" Width="220" Binding="{Binding Container}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="Source" Tag="Source" Width="260" Binding="{Binding Source}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="PathID" Tag="PathID" Width="150" Binding="{Binding PathID}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="Type" Tag="Type" Width="110" Binding="{Binding Type}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="Hash" Tag="Hash" Width="*" Binding="{Binding Hash}" x:DataType="core:AssetEntry" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

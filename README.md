@@ -42,7 +42,7 @@ The [official wiki](https://github.com/Escartem/AnimeStudio/wiki) goes into deta
 
 You need the .NET 10 SDK. Rebuilding the native libraries also needs Visual Studio 2022 with the C++ desktop workload on Windows, and CMake, Ninja and [Zig](https://ziglang.org/) for the Linux ones.
 
-`build.ps1` builds the CLI and both GUIs for `win-x64` and `linux-x64` and packages them into `dist/<rid>`, each app as a single executable with the .NET runtime included. That's the same script the CI runs, so if it works there it works locally. For day to day work `dotnet build AnimeStudio.GUI.Avalonia` is enough, the packaging step is only needed for a release.
+`build.ps1` builds the CLI and the GUI for `win-x64` and `linux-x64` and packages them into `dist/<rid>`, each app as a single executable with the .NET runtime included. That's the same script the CI runs, so if it works there it works locally. For day to day work `dotnet build AnimeStudio.GUI` is enough, the packaging step is only needed for a release.
 
 The native libraries are not built by that script, they sit prebuilt in `AnimeStudio.Libraries/<rid>` and only need rebuilding when you touch their sources :
 

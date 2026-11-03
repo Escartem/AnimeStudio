@@ -1,24 +1,35 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+using System.Globalization;
+using Avalonia;
 
 namespace AnimeStudio.GUI
 {
-    static class Program
+    internal static class Program
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
         [STAThread]
-        static void Main()
+        public static void Main(string[] args)
         {
+            Services.CrashHandler.Install();
             AnimeStudio.App.NativeProbing.Install();
-            Application.SetHighDpiMode(HighDpiMode.SystemAware);
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+            // 0.25 and not 0,25, whatever the system language.
+            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = new CultureInfo("en-US");
+            // big asset maps take hundreds of MB, a full collection would freeze the UI
+            System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
+            Dock.Settings.DockSettings.CloseFloatingWindowsOnMainWindowClose = true;
+            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
+
+        public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+            .With(new Win32PlatformOptions { RenderingMode = RenderingModes() })
+            .LogToTrace();
+
+        // with ANGLE every menu and popup has its own GPU surface, memory goes from 300 to 800 MB
+        private static Win32RenderingMode[] RenderingModes() => Environment.GetEnvironmentVariable("ANIMESTUDIO_RENDER")?.ToLowerInvariant() switch
+        {
+            "angle" => new[] { Win32RenderingMode.AngleEgl, Win32RenderingMode.Software },
+            "software" => new[] { Win32RenderingMode.Software },
+            _ => new[] { Win32RenderingMode.Wgl, Win32RenderingMode.AngleEgl, Win32RenderingMode.Software },
+        };
     }
 }

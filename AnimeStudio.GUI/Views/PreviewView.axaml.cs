@@ -1,0 +1,62 @@
+using System.ComponentModel;
+using System.IO;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using AnimeStudio.GUI.ViewModels;
+
+namespace AnimeStudio.GUI.Views
+{
+    public partial class PreviewView : BoundView<PreviewViewModel>
+    {
+
+        public PreviewView()
+        {
+            InitializeComponent();
+            SeekBar.AddHandler(PointerPressedEvent, (_, _) => SetSeeking(true), RoutingStrategies.Tunnel);
+            SeekBar.AddHandler(PointerReleasedEvent, (_, _) => SetSeeking(false), RoutingStrategies.Tunnel);
+            MeshView.GlVersionReported += version => ViewModel?.OnGlVersion(version);
+        }
+
+        protected override void Attach(PreviewViewModel vm)
+        {
+            vm.PropertyChanged += OnViewModelChanged;
+            vm.MeshCommand += MeshView.Run;
+            TextView.Text = vm.Text;
+        }
+
+        protected override void Detach(PreviewViewModel vm)
+        {
+            vm.PropertyChanged -= OnViewModelChanged;
+            vm.MeshCommand -= MeshView.Run;
+        }
+
+        private void SetSeeking(bool value)
+        {
+            if (ViewModel != null)
+                ViewModel.Audio.IsSeeking = value;
+        }
+
+        // the editor's document can't be bound
+        private void OnViewModelChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(PreviewViewModel.Text))
+            {
+                TextView.Text = ViewModel.Text;
+                TextView.ScrollToHome();
+            }
+        }
+
+        private void OnFit(object sender, RoutedEventArgs e) => TextureView.FitToView();
+        private void OnActualSize(object sender, RoutedEventArgs e) => TextureView.ActualSize();
+        private void OnZoomIn(object sender, RoutedEventArgs e) => TextureView.ZoomBy(1.25);
+        private void OnZoomOut(object sender, RoutedEventArgs e) => TextureView.ZoomBy(0.8);
+
+        private async void OnCopyImage(object sender, RoutedEventArgs e)
+        {
+            if (ViewModel?.Image is { } image && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+                await clipboard.SetBitmapAsync(image);
+        }
+    }
+}

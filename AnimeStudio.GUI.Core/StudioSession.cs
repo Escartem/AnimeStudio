@@ -26,8 +26,6 @@ namespace AnimeStudio.GUI.Core
 
         public static string LastStatePath => Path.Combine(AppPaths.ConfigDirectory, "last" + SessionState.Extension);
 
-        private CancellationTokenSource operation = new CancellationTokenSource();
-
         public AssetsManager AssetsManager => Context.AssetsManager;
         public Game Game => Context.Game;
 
@@ -79,39 +77,13 @@ namespace AnimeStudio.GUI.Core
             Shell.OpenFolder(MemoryPolicy.CacheDirectory);
         }
 
-        public void ReplaceSettings(StudioSettings settings)
-        {
-            Settings = settings;
-            SaveSettings();
-            ApplySettings();
-        }
-
         public void SaveSettings() => SettingsStore.Save(Settings);
-
-        public CancellationToken BeginOperation()
-        {
-            var next = new CancellationTokenSource();
-            Interlocked.Exchange(ref operation, next).Dispose();
-            return next.Token;
-        }
 
         public void Abort()
         {
             Logger.Info("Aborting....");
-            operation.Cancel();
             AssetsManager.tokenSource.Cancel();
             AssetsHelper.tokenSource.Cancel();
-        }
-
-        // The same synchronously, for the WinForms GUI.
-        public void Reset()
-        {
-            Catalog = AssetCatalog.Empty;
-            Title = null;
-            Previews.ClearCache();
-            AssetsManager.Clear();
-            Context.AssemblyLoader.Clear();
-            AssetsManager.ReleaseMemory();
         }
 
         // a big load takes a few seconds to free, so it's done in the background
@@ -198,14 +170,11 @@ namespace AnimeStudio.GUI.Core
             return $"{bytes:0.##} {suffixes[i]}";
         }
 
-        // Without a token, the operation Abort cancels (WinForms GUI).
         public async Task<LoadResult> LoadAsync(string[] paths, List<AssetFilterDataItem> filter = null, CancellationToken token = default)
         {
             await ResetAsync();
             MemoryPolicy.Apply(Settings.MemoryStrategy);
             Logger.Info($"Loading with memory usage {MemoryPolicy.Strategy}");
-            if (!token.CanBeCanceled)
-                token = BeginOperation();
             using var stop = token.Register(() => AssetsManager.tokenSource.Cancel());
             AssetsManager.SpecifyUnityVersion = UnityVersion;
             AssetsManager.Game = Game;
@@ -320,8 +289,6 @@ namespace AnimeStudio.GUI.Core
                 SetGame(game);
             await ResetAsync();
             MemoryPolicy.Apply(Settings.MemoryStrategy);
-            if (!token.CanBeCanceled)
-                token = BeginOperation();
             AssetsManager.Game = Game;
             AssetsManager.SpecifyUnityVersion = UnityVersion;
             AssetsManager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
@@ -343,8 +310,6 @@ namespace AnimeStudio.GUI.Core
 
         public Task<int> ExtractAsync(string[] files, string folder, string savePath, CancellationToken token = default)
         {
-            if (!token.CanBeCanceled)
-                token = BeginOperation();
             var extractor = new Extractor(Game, Status.SetStatus);
             return Task.Run(() =>
             {

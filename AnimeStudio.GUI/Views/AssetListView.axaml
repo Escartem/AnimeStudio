@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             xmlns:app="using:AnimeStudio.App"
+             x:Class="AnimeStudio.GUI.Views.AssetListView"
+             x:DataType="vm:AssetListViewModel">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="toolbar">
+            <TextBox PlaceholderText="Search (regex on name, container, PathID)" Text="{Binding SearchText}">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding SearchNowCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+        </Border>
+
+        <DataGrid x:Name="Grid"
+                  ItemsSource="{Binding Rows}"
+                  SelectedItem="{Binding SelectedRow}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  SelectionMode="Extended"
+                  CanUserSortColumns="True"
+                  CanUserReorderColumns="True"
+                  CanUserResizeColumns="True"
+                 
+                  RowHeight="20">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Name" Tag="Name" Width="240" Binding="{Binding Name}" x:DataType="app:AssetRow" />
+                <DataGridTextColumn Header="Container" Tag="Container" Width="200" Binding="{Binding Container}" x:DataType="app:AssetRow" />
+                <DataGridTextColumn Header="Type" Tag="Type" Width="110" Binding="{Binding TypeString}" x:DataType="app:AssetRow" />
+                <DataGridTextColumn Header="PathID" Tag="PathID" Width="150" Binding="{Binding PathID}" x:DataType="app:AssetRow" />
+                <DataGridTextColumn Header="Size" Tag="Size" Width="80" Binding="{Binding FullSize}" x:DataType="app:AssetRow" />
+                <DataGridTextColumn Header="Hash" Tag="Hash" Width="140" Binding="{Binding CachedHash}" x:DataType="app:AssetRow" />
+            </DataGrid.Columns>
+            <DataGrid.ContextMenu>
+                <ContextMenu x:Name="RowMenu">
+                    <MenuItem x:Name="CopyItem" Header="Copy text" />
+                    <MenuItem Header="Export selected assets" Command="{Binding Shell.ExportSelectedConvertCommand}" />
+                    <MenuItem x:Name="AnimatorItem" Header="Export Animator + selected AnimationClips" Command="{Binding Shell.ExportAnimatorCommand}" />
+                    <MenuItem x:Name="GoToItem" Header="Go to scene hierarchy" Command="{Binding GoToSceneHierarchyCommand}" />
+                    <MenuItem x:Name="OriginalItem" Header="Show original file" Command="{Binding ShowOriginalFileCommand}" />
+                </ContextMenu>
+            </DataGrid.ContextMenu>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

@@ -34,10 +34,9 @@ function Remove-EmptyDirectories([string]$path) {
     }
 }
 
-# The WinForms GUI only exists on Windows, the Avalonia one ships everywhere.
 $targets = [ordered]@{
-    'win-x64'   = @('AnimeStudio.CLI', 'AnimeStudio.GUI', 'AnimeStudio.GUI.Avalonia')
-    'linux-x64' = @('AnimeStudio.CLI', 'AnimeStudio.GUI.Avalonia')
+    'win-x64'   = @('AnimeStudio.CLI', 'AnimeStudio.GUI')
+    'linux-x64' = @('AnimeStudio.CLI', 'AnimeStudio.GUI')
 }
 
 foreach ($rid in $targets.Keys) {

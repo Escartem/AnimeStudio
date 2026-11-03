@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             x:Class="AnimeStudio.GUI.Views.AboutView"
+             x:DataType="vm:AboutViewModel">
+    <TabControl>
+        <TabItem Header="Info">
+            <ScrollViewer>
+                <StackPanel Margin="12" Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Image Source="/Assets/as.png" Width="64" Height="64" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="AnimeStudio" FontSize="22" FontWeight="SemiBold" />
+                            <TextBlock>
+                                <Run Text="v" /><Run Text="{Binding Version}" /><Run Text=" [" /><Run Text="{Binding Architecture}" /><Run Text="]" />
+                            </TextBlock>
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Text="Asset extraction tool for unity games, supports many encrypted titles including all Hoyoverse ones" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <HyperlinkButton Content="Project page" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem/AnimeStudio" />
+                        <HyperlinkButton Content="Report a bug" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem/AnimeStudio/issues/new?template=bug_report.md" />
+                        <HyperlinkButton Content="Discord" Command="{Binding OpenCommand}" CommandParameter="https://discord.gg/hoyotoon" />
+                        <HyperlinkButton Content="Check for Updates" Command="{Binding OpenCommand}" CommandParameter="https://nightly.link/Escartem/AnimeStudio/workflows/build/master" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Made with love by :" VerticalAlignment="Center" />
+                        <TextBlock Text="Escartem &lt;3" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <HyperlinkButton Content="Github Profile" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem" />
+                    </StackPanel>
+                    <TextBlock Text="Special thanks to" FontWeight="SemiBold" Margin="0,8,0,0" />
+                    <ItemsControl ItemsSource="{Binding Credits}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:Credit">
+                                <Grid ColumnDefinitions="160,140,Auto">
+                                    <TextBlock Text="{Binding Project}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Author}" VerticalAlignment="Center" />
+                                    <HyperlinkButton Grid.Column="2" Content="Project page" Command="{Binding $parent[ItemsControl].((vm:AboutViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="License">
+            <ScrollViewer>
+                <SelectableTextBlock Text="{Binding License}" Margin="12" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap" />
+            </ScrollViewer>
+        </TabItem>
+    </TabControl>
+</UserControl>

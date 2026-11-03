@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             x:Class="AnimeStudio.GUI.Views.TaskListView"
+             x:DataType="vm:TasksViewModel"
+             Width="440">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.subtle">
+            <Setter Property="Foreground" Value="{DynamicResource AppSubtleForegroundBrush}" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style Selector="TextBlock.header">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource AppSubtleForegroundBrush}" />
+            <Setter Property="Margin" Value="0,4,0,2" />
+        </Style>
+        <Style Selector="TextBlock.failed">
+            <Setter Property="Foreground" Value="#F14C4C" />
+        </Style>
+        <Style Selector="Button.link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+        <Style Selector="Button.cancel">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="10,8">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4">
+            <TextBlock Text="Tasks" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="link" Content="Cancel all" Command="{Binding CancelAllCommand}" IsVisible="{Binding HasActive}" />
+            <Button Grid.Column="2" Classes="link" Content="Clear finished" Command="{Binding ClearFinishedCommand}" IsVisible="{Binding HasFinished}" />
+        </Grid>
+
+        <ScrollViewer MaxHeight="460" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="2">
+                <TextBlock Classes="subtle" Text="Nothing is running." IsVisible="{Binding !HasActive}" Margin="0,4" />
+                <ItemsControl ItemsSource="{Binding Active}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TaskItemViewModel">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,4">
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                <Button Grid.Column="1" Grid.RowSpan="2" Classes="cancel" Command="{Binding CancelCommand}" ToolTip.Tip="Cancel">
+                                    <PathIcon Data="{StaticResource CodiconStop}" Width="12" Height="12" />
+                                </Button>
+                                <TextBlock Grid.Row="1" Classes="subtle" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
+                                <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Spacing="2" Margin="0,3,0,0" IsVisible="{Binding HasOverall}">
+                                    <TextBlock Classes="subtle" Text="{Binding OverallText}" />
+                                    <ProgressBar Minimum="0" Maximum="{Binding OverallTotal}" Value="{Binding OverallValue}" Height="3" MinHeight="3" />
+                                </StackPanel>
+                                <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,Auto" Margin="0,3,0,0">
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}" Height="4" MinHeight="4" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Classes="subtle" Text="{Binding StateText}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Classes="subtle" Text="{Binding ElapsedText}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                </Grid>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Classes="header" Text="Finished" IsVisible="{Binding HasFinished}" />
+                <ItemsControl ItemsSource="{Binding Finished}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TaskItemViewModel">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,3" Opacity="0.8">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                <TextBlock Grid.Column="1" Classes="subtle" Classes.failed="{Binding IsFailed}" Text="{Binding StateText}" Margin="8,0,0,0" />
+                                <TextBlock Grid.Row="1" Classes="subtle" Classes.failed="{Binding IsFailed}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Classes="subtle" Text="{Binding ElapsedText}" Margin="8,0,0,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>
