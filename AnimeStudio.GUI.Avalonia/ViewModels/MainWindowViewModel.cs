@@ -93,7 +93,7 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
                     OnPropertyChanged(nameof(IsWorking));
             };
 
-            Logger.Default = new AppLogger(session.Status, () => Settings.EnableConsole);
+            Logger.Default = new AppLogger(session.Status);
             session.Initialize();
             session.Status.ShowErrorMessages = false;
             AppLogger.ShowConsole(Settings.EnableConsole);

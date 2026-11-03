@@ -16,6 +16,9 @@ namespace AnimeStudio.GUI.Avalonia.ViewModels
 
         public string Summary { get; } = Summarize(Message);
 
+        public System.Collections.Generic.List<LogToken> Tokens => tokens ??= LogHighlighter.Tokenize(Summary);
+        private System.Collections.Generic.List<LogToken> tokens;
+
         private static string Summarize(string message)
         {
             var text = message.TrimEnd();

@@ -154,6 +154,14 @@
             <SolidColorBrush x:Key="AppLogInfoBrush" Color="#DCDCDC" />
             <SolidColorBrush x:Key="AppLogDebugBrush" Color="#9CDCFE" />
             <SolidColorBrush x:Key="AppLogVerboseBrush" Color="#808080" />
+            <SolidColorBrush x:Key="AppLogInfoTagBrush" Color="#6A9955" />
+            <SolidColorBrush x:Key="AppLogPathBrush" Color="#4FC1FF" />
+            <SolidColorBrush x:Key="AppLogUrlBrush" Color="#3794FF" />
+            <SolidColorBrush x:Key="AppLogNumberBrush" Color="#B5CEA8" />
+            <SolidColorBrush x:Key="AppLogQuotedBrush" Color="#CE9178" />
+            <SolidColorBrush x:Key="AppLogTypeBrush" Color="#4EC9B0" />
+            <SolidColorBrush x:Key="AppLogGoodBrush" Color="#89D185" />
+            <SolidColorBrush x:Key="AppLogBadBrush" Color="#F48771" />
             <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#2D2D30" />
             <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#252526" />
             <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#1E1E1E" />
@@ -347,6 +355,14 @@
             <SolidColorBrush x:Key="AppLogInfoBrush" Color="#1E1E1E" />
             <SolidColorBrush x:Key="AppLogDebugBrush" Color="#0451A5" />
             <SolidColorBrush x:Key="AppLogVerboseBrush" Color="#808080" />
+            <SolidColorBrush x:Key="AppLogInfoTagBrush" Color="#2E7D32" />
+            <SolidColorBrush x:Key="AppLogPathBrush" Color="#0070C1" />
+            <SolidColorBrush x:Key="AppLogUrlBrush" Color="#0066BF" />
+            <SolidColorBrush x:Key="AppLogNumberBrush" Color="#098658" />
+            <SolidColorBrush x:Key="AppLogQuotedBrush" Color="#A31515" />
+            <SolidColorBrush x:Key="AppLogTypeBrush" Color="#267F99" />
+            <SolidColorBrush x:Key="AppLogGoodBrush" Color="#2E7D32" />
+            <SolidColorBrush x:Key="AppLogBadBrush" Color="#C42B1C" />
             <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#EEEEF2" />
             <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#F5F5F5" />
             <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#FFFFFF" />

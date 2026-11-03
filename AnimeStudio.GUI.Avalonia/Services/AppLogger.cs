@@ -15,22 +15,34 @@ namespace AnimeStudio.GUI.Avalonia.Services
         [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
         private static partial bool DeleteMenu(IntPtr menu, uint position, uint flags);
 
-        private readonly HubLogger hub;
-        private readonly ConsoleLogger console = new();
-        private readonly Func<bool> consoleEnabled;
+        private const int MaxBacklog = 5000;
 
-        public AppLogger(StatusHub status, Func<bool> consoleEnabled)
+        private readonly HubLogger hub;
+
+        private static readonly System.Collections.Generic.Queue<(DateTime Time, LoggerEvent Level, string Message)> backlog = new();
+        private static readonly object consoleGate = new();
+        private static bool consoleAttached;
+
+        public AppLogger(StatusHub status)
         {
             hub = new HubLogger(status);
-            this.consoleEnabled = consoleEnabled;
         }
 
         public void Log(LoggerEvent loggerEvent, string message)
         {
             hub.Log(loggerEvent, message);
             CrashHandler.Record(loggerEvent, message);
-            if (consoleEnabled())
-                console.Log(loggerEvent, message);
+            lock (consoleGate)
+            {
+                if (consoleAttached)
+                {
+                    ColorConsole.Write(DateTime.Now, loggerEvent, message);
+                    return;
+                }
+                backlog.Enqueue((DateTime.Now, loggerEvent, message));
+                if (backlog.Count > MaxBacklog)
+                    backlog.Dequeue();
+            }
         }
 
         public static void ShowConsole(bool show)
@@ -42,11 +54,19 @@ namespace AnimeStudio.GUI.Avalonia.Services
                 ConsoleHelper.AllocConsole();
                 ConsoleHelper.SetConsoleTitle("Debug Console");
                 // Console.Out goes nowhere in a GUI process until it is set again
-                Console.SetOut(new System.IO.StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true });
+                ColorConsole.Attach();
                 // closing the console would kill the process
                 var menu = GetSystemMenu(ConsoleHelper.GetConsoleWindow(), false);
                 if (menu != IntPtr.Zero)
                     DeleteMenu(menu, ScClose, MfByCommand);
+                ColorConsole.Banner();
+                lock (consoleGate)
+                {
+                    foreach (var (time, level, message) in backlog)
+                        ColorConsole.Write(time, level, message);
+                    backlog.Clear();
+                    consoleAttached = true;
+                }
             }
             var handle = ConsoleHelper.GetConsoleWindow();
             if (handle != IntPtr.Zero)

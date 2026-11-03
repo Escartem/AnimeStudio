@@ -49,12 +49,7 @@
             </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:LogLine">
-                    <TextBlock Classes="line" Classes.error="{Binding IsError}" Classes.warning="{Binding IsWarning}"
-                               Classes.debug="{Binding IsDebug}" Classes.verbose="{Binding IsVerbose}" TextTrimming="CharacterEllipsis">
-                        <Run Text="{Binding Time}" Foreground="{DynamicResource AppLogTimeBrush}" />
-                        <Run Text="  " />
-                        <Run Text="{Binding Summary}" />
-                    </TextBlock>
+                    <v:LogLineText Classes="line" TextTrimming="CharacterEllipsis" />
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
