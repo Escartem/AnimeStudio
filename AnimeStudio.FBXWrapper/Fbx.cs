@@ -1,4 +1,4 @@
-﻿using AnimeStudio.FbxInterop;
+using AnimeStudio.FbxInterop;
 using AnimeStudio.PInvoke;
 using Newtonsoft.Json.Linq;
 using System.IO;
@@ -10,7 +10,7 @@ namespace AnimeStudio
 
         static Fbx()
         {
-            // x64 only, so it lives in the application directory rather than in x86/x64.
+            // x64 only, next to the executable
             DllLoader.PreloadDll(FbxDll.DllName, archSpecific: false);
         }
 
@@ -66,6 +66,7 @@ namespace AnimeStudio
             public float scaleFactor;
             public int fbxVersion;
             public int fbxFormat;
+            public bool legacyExporter;
         }
     }
 }

@@ -31,6 +31,7 @@ namespace AnimeStudio.App
         public decimal ScaleFactor { get; init; } = 1;
         public int FbxVersion { get; init; } = 3;
         public int FbxFormat { get; init; }
+        public bool LegacyFbxExporter { get; init; }
 
         public ModelConverter.Options CreateModelOptions(Game game, bool exportMaterials)
         {
@@ -60,7 +61,8 @@ namespace AnimeStudio.App
                 boneSize = (int)BoneSize,
                 scaleFactor = (float)ScaleFactor,
                 fbxVersion = FbxVersion,
-                fbxFormat = FbxFormat
+                fbxFormat = FbxFormat,
+                legacyExporter = LegacyFbxExporter,
             };
         }
     }

@@ -66,6 +66,7 @@ namespace AnimeStudio.GUI.Core
         public decimal ScaleFactor { get; set; } = 1;
         public int FbxVersion { get; set; } = 3;
         public int FbxFormat { get; set; }
+        public bool LegacyFbxExporter { get; set; }
         public bool CollectAnimations { get; set; } = true;
         public bool ExportMaterials { get; set; }
         public Dictionary<string, (bool Enabled, int Type)> Uvs { get; set; } = DefaultUvs();
@@ -107,6 +108,7 @@ namespace AnimeStudio.GUI.Core
             ScaleFactor = ScaleFactor,
             FbxVersion = FbxVersion,
             FbxFormat = FbxFormat,
+            LegacyFbxExporter = LegacyFbxExporter,
         };
 
         public CatalogOptions ToCatalogOptions() => new()
@@ -140,6 +142,7 @@ namespace AnimeStudio.GUI.Core
             ScaleFactor = source.ScaleFactor;
             FbxVersion = source.FbxVersion;
             FbxFormat = source.FbxFormat;
+            LegacyFbxExporter = source.LegacyFbxExporter;
             CollectAnimations = source.CollectAnimations;
             ExportMaterials = source.ExportMaterials;
             Uvs = new Dictionary<string, (bool, int)>(source.Uvs);

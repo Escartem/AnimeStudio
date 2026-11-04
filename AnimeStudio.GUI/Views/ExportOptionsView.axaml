@@ -89,6 +89,7 @@
                             <TextBlock Text="FBXFormat" VerticalAlignment="Center" />
                             <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.FbxFormats}" SelectedIndex="{Binding Draft.FbxFormat}" HorizontalAlignment="Stretch" />
                         </Grid>
+                        <CheckBox Content="Legacy FBX SDK exporter" IsVisible="{x:Static vm:ExportOptionsViewModel.LegacyFbxAvailable}" IsChecked="{Binding Draft.LegacyFbxExporter}" ToolTip.Tip="Write FBX files with the Autodesk FBX SDK instead of the built-in writer" />
                     </StackPanel>
                 </HeaderedContentControl>
             </WrapPanel>

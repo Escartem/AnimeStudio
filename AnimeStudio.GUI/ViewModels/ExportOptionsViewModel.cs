@@ -16,6 +16,7 @@ namespace AnimeStudio.GUI.ViewModels
         public static IReadOnlyList<string> GroupOptions { get; } = new[] { "type name", "container path", "source file name", "do not group" };
         public static IReadOnlyList<string> FbxVersions { get; } = new[] { "6.1", "7.1", "7.2", "7.3", "7.4", "7.5" };
         public static IReadOnlyList<string> FbxFormats { get; } = new[] { "Binary", "Ascii" };
+        public static bool LegacyFbxAvailable => ModelExporter.LegacyFbxAvailable;
         public static IReadOnlyList<string> TextureTypes { get; } = new[] { "Diffuse", "NormalMap", "Specular", "Bump", "Ambient", "Emissive", "Reflection", "Displacement" };
         public static IReadOnlyList<string> UvNames { get; } = Enumerable.Range(0, 8).Select(i => $"UV{i}").ToArray();
 
