@@ -29,7 +29,7 @@ For big dumps there's the Asset Browser, it builds a map of everything in a game
 The CLI takes the same options as flags, with an input and an output path :
 
 ```
-AnimeStudio.CLI.exe <input> <output> --game GI --types Texture2D,Sprite --export_type convert
+AnimeStudioConsole.exe <input> <output> --game GI --types Texture2D,Sprite --export_type convert
 ```
 
 Useful flags are `--game`, `--types`, `--names` and `--containers` for filtering, `--group_assets` for the output folder layout, `--map_op` and `--map_type` for building asset maps, and `--silent` to keep it quiet. Run it without arguments for the full list.
@@ -40,9 +40,11 @@ The [official wiki](https://github.com/Escartem/AnimeStudio/wiki) goes into deta
 
 # Building
 
-You need the .NET 10 SDK. Rebuilding the native libraries also needs Visual Studio 2022 with the C++ desktop workload on Windows, and CMake, Ninja and [Zig](https://ziglang.org/) for the Linux ones.
+Clone with `--recurse-submodules` (or run `git submodule update --init` afterwards). You need :
 
-`build.ps1` builds the CLI and the GUI for `win-x64` and `linux-x64` and packages them into `dist/<rid>`, each app as a single executable with the .NET runtime included. That's the same script the CI runs, so if it works there it works locally. For day to day work `dotnet build AnimeStudio.GUI` is enough, the packaging step is only needed for a release.
+- the .NET 10 SDK
+- for the native libraries : CMake, Ninja and [Zig](https://ziglang.org/) 0.17 (cross compiles `win-arm64`, `linux-x64` and `linux-arm64` from any host), plus on Windows Visual Studio 2022 with the C++ desktop workload for `win-x64`
+- optionally the [Autodesk FBX SDK 2020.3.7](https://aps.autodesk.com/developer/overview/fbx-sdk) (VS2022 build, default install folder) for the legacy win-x64 FBX exporter, it's skipped otherwise
 
 The native libraries are not built by that script, they sit prebuilt in `AnimeStudio.Libraries/<rid>` and only need rebuilding when you touch their sources :
 
@@ -51,13 +53,13 @@ The native libraries are not built by that script, they sit prebuilt in `AnimeSt
 | `AnimeStudio.Ooz` | `AnimeStudio.Ooz` | Kraken / Mermaid / Leviathan decompression |
 | `AnimeStudio.ACL.DB` / `.MHY` / `.SR` / `.ZZZ` / `.ZZZV2` | `AnimeStudio.ACL.*` | Animation decompression, one per ACL version |
 | `AnimeStudio.Audio` | `AnimeStudio.Audio` | Audio decoding (vgmstream) and playback (miniaudio) |
-| `AnimeStudio.FBXNative` | `AnimeStudio.FBXNative` | FBX export, needs the Autodesk FBX SDK 2020.3.7 |
+| `AnimeStudio.FBXNative` | `AnimeStudio.FBXNative` | Legacy FBX export through the Autodesk FBX SDK 2020.3.7, win-x64 only (the other platforms use the built-in FBX writer) |
 | `AnimeStudio.HLSLDecompiler` | `AnimeStudio.HLSLDecompiler` | Shader decompilation, Windows only |
 
-`build-natives.ps1` rebuilds them : `.\build-natives.ps1` for everything, `.\build-natives.ps1 win-x64` or `linux-x64` for one platform, `.\build-natives.ps1 win-x64 Ooz,ACL.SR` for some libraries, `-Clean` to rebuild from scratch.
+`build-natives.ps1` rebuilds them : `.\build-natives.ps1` for everything, `.\build-natives.ps1 win-x64`, `win-arm64`, `linux-x64` or `linux-arm64` for one platform, `.\build-natives.ps1 win-x64 Ooz,ACL.SR` for some libraries, `-Clean` to rebuild from scratch.
 
 - **Windows** : each library is also its own project in the solution (excluded from the solution build) and outputs straight into `AnimeStudio.Libraries/win-x64`, `AnimeStudio.Audio` is built with CMake. FBXNative is skipped when the FBX SDK isn't installed.
-- **Linux** : the `linux-x64` CMake preset of `AnimeStudio.Libraries` builds everything except HLSL into `AnimeStudio.Libraries/linux-x64`, with Zig as the compiler on any host. FBX is included when the Linux FBX SDK 2020.3.7 is in `~/FBX SDK/2020.3.7-linux` (or passed with `-FbxSdk`); it links Autodesk's `libfbxsdk.so`, which ships next to it.
+- **ARM64 and Linux** : the `win-arm64`, `linux-x64` and `linux-arm64` CMake presets of `AnimeStudio.Libraries` build into `AnimeStudio.Libraries/<rid>`, with Zig as the compiler on any host. HLSL is only built for `win-arm64`, and FBXNative for none of them.
 
 The version is set in one place, `<AnimeStudioVersion>` in `Directory.Build.props`, and every .NET project follows it (the native libraries keep their own). `.\version.ps1` shows it, `.\version.ps1 patch` / `minor` / `major` or `.\version.ps1 1.2.0` changes it, and `-Commit` or `-Tag` also commits and tags `v1.2.0`.
 

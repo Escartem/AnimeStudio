@@ -343,3 +343,9 @@ healthchecksdb
 AnimeStudio.Audio/build/
 
 AnimeStudio.Libraries/build/
+
+# Native libraries, built by build-natives.ps1 (CI caches them).
+AnimeStudio.Libraries/win-x64/
+AnimeStudio.Libraries/win-arm64/
+AnimeStudio.Libraries/linux-x64/
+AnimeStudio.Libraries/linux-arm64/

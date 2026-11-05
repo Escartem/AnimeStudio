@@ -15,6 +15,10 @@
 		</ContentWithTargetPath>
 	</ItemGroup>
 
+	<Target Name="CheckNatives" BeforeTargets="Build">
+		<Warning Condition="!Exists('$(NativeLibrariesDir)')" Text="No native libraries for $(RuntimeIdentifier) in $(NativeLibrariesDir), run '.\build-natives.ps1 $(RuntimeIdentifier)' (see Building in README.md). Without them there is no audio, Oodle, ACL or HLSL support." />
+	</Target>
+
 	<!-- SHA-256 of our native libraries, checked by NativeProbing before loading them. -->
 	<Target Name="HashNatives" BeforeTargets="GetAssemblyAttributes">
 		<ItemGroup>
