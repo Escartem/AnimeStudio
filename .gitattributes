@@ -62,3 +62,5 @@
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
 *.sh text eol=lf
+
+AnimeStudio.Ooz/** linguist-vendored
