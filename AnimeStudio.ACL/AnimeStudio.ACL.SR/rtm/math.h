@@ -96,7 +96,7 @@
 	#include <immintrin.h>
 #endif
 
-#if defined(RTM_NEON64_INTRINSICS) && defined(_M_ARM64)
+#if defined(RTM_NEON64_INTRINSICS) && defined(_MSC_VER) && !defined(__clang__)
 	// MSVC specific header
 	#include <arm64_neon.h>
 #elif defined(RTM_NEON_INTRINSICS)

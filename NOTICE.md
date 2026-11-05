@@ -183,4 +183,4 @@ are scaled to 16px. The license text is at https://creativecommons.org/licenses/
 | miniaudio (`AnimeStudio.Audio/miniaudio`) | Public domain or MIT-0, at your choice, see `LICENSE` in the submodule |
 | Portable.BouncyCastle | Bouncy Castle license (MIT style), Copyright (c) 2000-2021 Legion of the Bouncy Castle Inc., see https://www.bouncycastle.org/csharp/licence.html |
 | Ooz compressor (`AnimeStudio.Ooz/compr_*.cpp`) | Marked by its author as not GPL and usable for educational purposes only |
-| Autodesk FBX SDK, linked into `AnimeStudio.FBXNative` | Autodesk FBX SDK license agreement |
+| Autodesk FBX SDK, linked into `AnimeStudio.FBXNative`, and its `libfbxsdk.so` shipped with the Linux build | Autodesk FBX SDK license agreement (redistributable component) |

@@ -1,29 +1,23 @@
 [CmdletBinding()]
 param(
-    # win-x64, linux-x64 or all
+    # win-x64, win-arm64, linux-x64, linux-arm64 or all
     [Parameter(Position = 0)]
-    [ValidateSet('all', 'win-x64', 'linux-x64')]
+    [ValidateSet('all', 'win-x64', 'win-arm64', 'linux-x64', 'linux-arm64')]
     [string]$Platform = 'all',
 
     # Library names without the AnimeStudio. prefix (Ooz, ACL.DB, ACL.MHY, ACL.SR, ACL.ZZZ, ACL.ZZZV2,
     # Audio, HLSLDecompiler, FBXNative). Everything when empty.
+    # FBXNative is the legacy FBX SDK exporter and only exists for win-x64.
     [Parameter(Position = 1)]
     [string[]]$Library = @(),
 
-    [switch]$Clean,
-
-    # Linux FBX SDK root, FBXNative is only built for Linux when set or found in ~/FBX SDK/2020.3.7-linux.
-    [string]$FbxSdk = ''
+    [switch]$Clean
 )
 
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $libraries = Join-Path $PSScriptRoot 'AnimeStudio.Libraries'
 $windowsFbxSdk = 'C:\Program Files\Autodesk\FBX\FBX SDK\2020.3.7'
-if (-not $FbxSdk) {
-    $defaultLinuxSdk = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'FBX SDK/2020.3.7-linux'
-    if (Test-Path (Join-Path $defaultLinuxSdk 'include/fbxsdk.h')) { $FbxSdk = $defaultLinuxSdk }
-}
 
 $windowsProjects = [ordered]@{
     'Ooz'            = 'AnimeStudio.Ooz\AnimeStudio.Ooz.vcxproj'
@@ -35,7 +29,8 @@ $windowsProjects = [ordered]@{
     'HLSLDecompiler' = 'AnimeStudio.HLSLDecompiler\AnimeStudio.HLSLDecompiler.vcxproj'
     'FBXNative'      = 'AnimeStudio.FBXNative\AnimeStudio.FBXNative.vcxproj'
 }
-$linuxTargets = 'Ooz', 'ACL.DB', 'ACL.MHY', 'ACL.SR', 'ACL.ZZZ', 'ACL.ZZZV2', 'Audio', 'FBXNative'
+# Built with Zig, HLSLDecompiler only for Windows.
+$zigTargets = 'Ooz', 'ACL.DB', 'ACL.MHY', 'ACL.SR', 'ACL.ZZZ', 'ACL.ZZZV2', 'Audio', 'HLSLDecompiler'
 $known = @($windowsProjects.Keys) + 'Audio'
 
 # `pwsh -File` passes Ooz,Audio as one string.
@@ -51,9 +46,9 @@ function Require([string]$command, [string]$hint) {
 
 $results = [System.Collections.Generic.List[object]]::new()
 function Report([string]$rid, [string]$name, [string]$state) {
-    $file = if ($rid -eq 'win-x64') { "AnimeStudio.$name.dll" } else { "libAnimeStudio.$name.so" }
+    $file = if ($rid -like 'win-*') { "AnimeStudio.$name.dll" } else { "libAnimeStudio.$name.so" }
     $path = Join-Path $libraries "$rid\$file"
-    $version = if ($rid -eq 'win-x64' -and (Test-Path $path)) { (Get-Item $path).VersionInfo.FileVersion } else { '' }
+    $version = if ($rid -like 'win-*' -and (Test-Path $path)) { (Get-Item $path).VersionInfo.FileVersion } else { '' }
     $results.Add([pscustomobject]@{ Platform = $rid; Library = $name; Result = $state; Version = $version })
 }
 
@@ -94,40 +89,40 @@ function Build-Windows {
     }
 }
 
-function Build-Linux {
+function Build-Zig([string]$rid) {
     Require cmake 'Install CMake (https://cmake.org)'
     Require ninja 'Install Ninja (https://ninja-build.org)'
-    Require zig 'Install Zig (https://ziglang.org), it cross compiles the Linux libraries on any host'
+    Require zig "Install Zig (https://ziglang.org), it cross compiles the $rid libraries on any host"
     if (-not (Test-Path (Join-Path $PSScriptRoot 'AnimeStudio.Audio\vgmstream\src'))) {
         git -C (Join-Path $PSScriptRoot 'AnimeStudio.Audio') submodule update --init vgmstream miniaudio
     }
 
     Push-Location $libraries
     try {
-        $configure = @('--preset', 'linux-x64')
+        $configure = @('--preset', $rid)
         if ($Clean) { $configure += '--fresh' }
-        if ($FbxSdk) { $configure += "-DAS_FBX_SDK=$FbxSdk" }
         cmake @configure
-        if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed for linux-x64' }
+        if ($LASTEXITCODE -ne 0) { throw "CMake configure failed for $rid" }
 
-        $targets = @($linuxTargets | Where-Object { (Wanted $_) -and ($_ -ne 'FBXNative' -or $FbxSdk) })
-        if ($Library -contains 'FBXNative' -and -not $FbxSdk) {
-            Write-Warning 'Skipping FBXNative for linux-x64, pass -FbxSdk with the Linux FBX SDK root (or put it in ~/FBX SDK/2020.3.7-linux) to build it'
-            Report 'linux-x64' 'FBXNative' 'skipped (no -FbxSdk)'
+        $forWindows = $rid -like 'win-*'
+        $targets = @($zigTargets | Where-Object { (Wanted $_) -and ($_ -ne 'HLSLDecompiler' -or $forWindows) })
+        if ($Library -contains 'FBXNative') {
+            Write-Warning "Skipping FBXNative for $rid, the legacy FBX SDK exporter is win-x64 only"
+            Report $rid 'FBXNative' 'skipped (win-x64 only)'
         }
-        if ($Library.Count -gt 0 -and $Library -contains 'HLSLDecompiler') {
-            Write-Warning 'HLSLDecompiler is Windows only (it needs d3dcompiler), skipped for linux-x64'
-            Report 'linux-x64' 'HLSLDecompiler' 'skipped (Windows only)'
+        if ($Library -contains 'HLSLDecompiler' -and -not $forWindows) {
+            Write-Warning "HLSLDecompiler is Windows only (it needs d3dcompiler), skipped for $rid"
+            Report $rid 'HLSLDecompiler' 'skipped (Windows only)'
         }
         if ($targets.Count -eq 0) { return }
 
-        $build = @('--build', '--preset', 'linux-x64')
+        $build = @('--build', '--preset', $rid)
         if ($Clean) { $build += '--clean-first' }
         if ($Library.Count -gt 0) { $build += '--target'; $build += ($targets | ForEach-Object { "AnimeStudio.$_" }) }
-        Write-Host "linux-x64: $($targets -join ', ')" -ForegroundColor Cyan
+        Write-Host "${rid}: $($targets -join ', ')" -ForegroundColor Cyan
         cmake @build
-        if ($LASTEXITCODE -ne 0) { throw 'Build failed for linux-x64' }
-        foreach ($name in $targets) { Report 'linux-x64' $name 'built' }
+        if ($LASTEXITCODE -ne 0) { throw "Build failed for $rid" }
+        foreach ($name in $targets) { Report $rid $name 'built' }
     }
     finally {
         Pop-Location
@@ -141,8 +136,8 @@ if ($Platform -in 'all', 'win-x64') {
         Build-Windows
     }
 }
-if ($Platform -in 'all', 'linux-x64') {
-    Build-Linux
+foreach ($rid in 'win-arm64', 'linux-x64', 'linux-arm64') {
+    if ($Platform -in 'all', $rid) { Build-Zig $rid }
 }
 
 $results | Format-Table -AutoSize

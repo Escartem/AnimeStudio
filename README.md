@@ -57,7 +57,7 @@ The native libraries are not built by that script, they sit prebuilt in `AnimeSt
 `build-natives.ps1` rebuilds them : `.\build-natives.ps1` for everything, `.\build-natives.ps1 win-x64` or `linux-x64` for one platform, `.\build-natives.ps1 win-x64 Ooz,ACL.SR` for some libraries, `-Clean` to rebuild from scratch.
 
 - **Windows** : each library is also its own project in the solution (excluded from the solution build) and outputs straight into `AnimeStudio.Libraries/win-x64`, `AnimeStudio.Audio` is built with CMake. FBXNative is skipped when the FBX SDK isn't installed.
-- **Linux** : from `AnimeStudio.Libraries`, `cmake --workflow --preset linux-x64` builds everything except FBX and HLSL into `AnimeStudio.Libraries/linux-x64`, with Zig as the compiler on any host. FBX is included when `AS_FBX_SDK` points at the Linux FBX SDK.
+- **Linux** : the `linux-x64` CMake preset of `AnimeStudio.Libraries` builds everything except HLSL into `AnimeStudio.Libraries/linux-x64`, with Zig as the compiler on any host. FBX is included when the Linux FBX SDK 2020.3.7 is in `~/FBX SDK/2020.3.7-linux` (or passed with `-FbxSdk`); it links Autodesk's `libfbxsdk.so`, which ships next to it.
 
 The version is set in one place, `<AnimeStudioVersion>` in `Directory.Build.props`, and every .NET project follows it (the native libraries keep their own). `.\version.ps1` shows it, `.\version.ps1 patch` / `minor` / `major` or `.\version.ps1 1.2.0` changes it, and `-Commit` or `-Tag` also commits and tags `v1.2.0`.
 

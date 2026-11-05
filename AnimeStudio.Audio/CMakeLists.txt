@@ -28,6 +28,11 @@ FetchContent_Declare(vorbis
 set(BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
 set(BUILD_LIBOUT123 OFF CACHE BOOL "" FORCE)
 set(NETWORK OFF CACHE BOOL "" FORCE)
+# mpg123 detects NEON with POSIX signals, Windows has none. Setting the result here gives the generic C decoder.
+if(WIN32 AND CMAKE_SYSTEM_PROCESSOR MATCHES "ARM64|aarch64")
+    set(HAVE_ARCH_IS_ARM64 OFF CACHE INTERNAL "" FORCE)
+    set(ARCH_IS_ARM64 OFF CACHE INTERNAL "" FORCE)
+endif()
 FetchContent_Declare(mpg123
     URL https://www.mpg123.de/download/mpg123-1.32.10.tar.bz2
     URL_HASH SHA256=87b2c17fe0c979d3ef38eeceff6362b35b28ac8589fbf1854b5be75c9ab6557c
@@ -49,7 +54,8 @@ add_library(AnimeStudio.Audio SHARED
     src/as_audio.c
     src/miniaudio_impl.c)
 
-if(WIN32)
+# MSVC only, the Zig builds have no resource compiler.
+if(MSVC)
     target_sources(AnimeStudio.Audio PRIVATE src/AnimeStudio.Audio.rc)
 endif()
 

@@ -12,12 +12,44 @@
         "CMAKE_BUILD_TYPE": "Release",
         "AS_RID": "linux-x64"
       }
+    },
+    {
+      "name": "linux-arm64",
+      "displayName": "Linux ARM64",
+      "description": "Native libraries for linux-arm64, built with Zig on any host.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux-arm64",
+      "toolchainFile": "${sourceDir}/cmake/linux-arm64.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "AS_RID": "linux-arm64"
+      }
+    },
+    {
+      "name": "win-arm64",
+      "displayName": "Windows ARM64",
+      "description": "Native libraries for win-arm64, built with Zig on any host.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/win-arm64",
+      "toolchainFile": "${sourceDir}/cmake/win-arm64.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "AS_RID": "win-arm64"
+      }
     }
   ],
   "buildPresets": [
     {
       "name": "linux-x64",
       "configurePreset": "linux-x64"
+    },
+    {
+      "name": "linux-arm64",
+      "configurePreset": "linux-arm64"
+    },
+    {
+      "name": "win-arm64",
+      "configurePreset": "win-arm64"
     }
   ],
   "workflowPresets": [
@@ -26,6 +58,20 @@
       "steps": [
         { "type": "configure", "name": "linux-x64" },
         { "type": "build", "name": "linux-x64" }
+      ]
+    },
+    {
+      "name": "linux-arm64",
+      "steps": [
+        { "type": "configure", "name": "linux-arm64" },
+        { "type": "build", "name": "linux-arm64" }
+      ]
+    },
+    {
+      "name": "win-arm64",
+      "steps": [
+        { "type": "configure", "name": "win-arm64" },
+        { "type": "build", "name": "win-arm64" }
       ]
     }
   ]

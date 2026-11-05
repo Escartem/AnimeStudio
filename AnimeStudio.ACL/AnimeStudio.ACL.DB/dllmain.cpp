@@ -71,7 +71,7 @@ struct acl_writer : public track_writer
 	{
 		uint32_t index = calculate_float1f_index(track_index);
 
-		rtm::vector_store1(value.value, &m_values[index]);
+		m_values[index] = rtm::scalar_cast(value);
 	}
 
 	uint32_t m_sample_index;

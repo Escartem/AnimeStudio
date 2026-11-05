@@ -36,7 +36,7 @@
 #if defined(__x86_64__) && !defined(__APPLE__) && __has_include(<x86gprintrin.h>)
 #include <x86gprintrin.h>
 #endif
-#ifndef _rotl
+#if !defined(_rotl) && !defined(__MINGW32__) // MinGW declares it in stdlib.h
 static inline uint32_t _rotl(uint32_t x, int n) {
   return (((x) << (n)) | ((x) >> (32-(n))));
 }

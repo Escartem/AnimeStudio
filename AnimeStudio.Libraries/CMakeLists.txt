@@ -5,13 +5,16 @@ project(AnimeStudio.Natives C CXX)
 
 set(AS_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(AS_OUTPUT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${AS_RID} CACHE PATH "Where the built libraries go")
-set(AS_FBX_SDK "" CACHE PATH "Autodesk FBX SDK root, AnimeStudio.FBXNative is skipped when empty")
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_C_VISIBILITY_PRESET hidden)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${AS_OUTPUT_DIR})
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${AS_OUTPUT_DIR})
+if(WIN32)
+    set(CMAKE_SHARED_LIBRARY_PREFIX "")
+endif()
 add_link_options($<$<CONFIG:Release>:-s>)
 
 set(OOZ_DIR ${AS_ROOT}/AnimeStudio.Ooz)
@@ -50,27 +53,26 @@ as_acl(MHY 14 dllmain.cpp)
 as_acl(SR 14 dllmain.cpp)
 as_acl(ZZZ 14 dllmain.cpp)
 as_acl(ZZZV2 20 ACLLibrary.cpp)
-# The Windows build enables AVX2 for SR as well.
-target_compile_options(AnimeStudio.ACL.SR PRIVATE -mavx2 -mfma)
+# AVX2 like the Windows build, ARM gets NEON from RTM.
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
+    target_compile_options(AnimeStudio.ACL.SR PRIVATE -mavx2 -mfma)
+endif()
 
 add_subdirectory(${AS_ROOT}/AnimeStudio.Audio audio)
-set_target_properties(AnimeStudio.Audio PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${AS_OUTPUT_DIR})
+set_target_properties(AnimeStudio.Audio PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${AS_OUTPUT_DIR} RUNTIME_OUTPUT_DIRECTORY ${AS_OUTPUT_DIR} PREFIX "${CMAKE_SHARED_LIBRARY_PREFIX}")
 
-# FBX needs Autodesk's SDK for the target platform, which can't be redistributed.
-if(AS_FBX_SDK)
-    set(FBX_DIR ${AS_ROOT}/AnimeStudio.FBXNative)
-    add_library(AnimeStudio.FBXNative SHARED
-        ${FBX_DIR}/api.cpp
-        ${FBX_DIR}/asfbx_anim_context.cpp
-        ${FBX_DIR}/asfbx_context.cpp
-        ${FBX_DIR}/asfbx_morph_context.cpp
-        ${FBX_DIR}/asfbx_skin_context.cpp
-        ${FBX_DIR}/utils.cpp)
-    target_compile_features(AnimeStudio.FBXNative PRIVATE cxx_std_17)
-    target_compile_definitions(AnimeStudio.FBXNative PRIVATE NDEBUG _AS_DLL)
-    target_include_directories(AnimeStudio.FBXNative PRIVATE ${AS_FBX_SDK}/include)
-    find_library(FBX_LIB NAMES libfbxsdk.a fbxsdk PATHS ${AS_FBX_SDK}/lib PATH_SUFFIXES release x64/release gcc/x64/release REQUIRED NO_DEFAULT_PATH)
-    target_link_libraries(AnimeStudio.FBXNative PRIVATE ${FBX_LIB} xml2 z pthread dl)
-else()
-    message(STATUS "AS_FBX_SDK not set, skipping AnimeStudio.FBXNative")
+# Windows only, needs d3dcompiler.
+if(WIN32)
+    set(HLSL_DIR ${AS_ROOT}/AnimeStudio.HLSLDecompiler)
+    add_library(AnimeStudio.HLSLDecompiler SHARED
+        ${HLSL_DIR}/api.cpp
+        ${HLSL_DIR}/DecompileHLSL.cpp
+        ${HLSL_DIR}/decode.cpp
+        ${HLSL_DIR}/decodeDX9.cpp
+        ${HLSL_DIR}/reflect.cpp)
+    target_compile_features(AnimeStudio.HLSLDecompiler PRIVATE cxx_std_17)
+    target_compile_definitions(AnimeStudio.HLSLDecompiler PRIVATE WIN32 NDEBUG _WINDOWS _USRDLL _CRT_SECURE_NO_WARNINGS)
+    target_include_directories(AnimeStudio.HLSLDecompiler PRIVATE ${HLSL_DIR} ${HLSL_DIR}/include)
+    target_compile_options(AnimeStudio.HLSLDecompiler PRIVATE -w -fdelayed-template-parsing)
+    target_link_libraries(AnimeStudio.HLSLDecompiler PRIVATE d3dcompiler_47)
 endif()
