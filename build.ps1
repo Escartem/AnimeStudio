@@ -34,12 +34,13 @@ function Remove-EmptyDirectories([string]$path) {
     }
 }
 
-$targets = [ordered]@{
-    'win-x64'   = @('AnimeStudio.CLI', 'AnimeStudio.GUI')
-    'linux-x64' = @('AnimeStudio.CLI', 'AnimeStudio.GUI')
+$apps = [ordered]@{
+    'AnimeStudio.GUI' = 'AnimeStudio'
+    'AnimeStudio.CLI' = 'AnimeStudioConsole'
 }
+$rids = @('win-x64', 'win-arm64', 'linux-x64', 'linux-arm64')
 
-foreach ($rid in $targets.Keys) {
+foreach ($rid in $rids) {
     $outputDir = ".\dist\$rid"
     $binDir = "$outputDir/bin"
     $configuration = 'Release'
@@ -54,13 +55,14 @@ foreach ($rid in $targets.Keys) {
     New-Item -ItemType Directory -Force $binDir | Out-Null
 
     # Native libraries and data files can't go in the single file, they are moved to bin/ (NativeProbing).
-    foreach ($project in $targets[$rid]) {
+    foreach ($project in $apps.Keys) {
         dotnet publish $project -c $configuration -r $rid --self-contained true -o $outputDir `
             -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=embedded
         if ($LASTEXITCODE -ne 0) { throw "$project publish failed ($rid)" }
+        Move-Item "$outputDir/$project$exeSuffix" "$outputDir/$($apps[$project])$exeSuffix" -Force
     }
 
-    $keep = @($targets[$rid] | ForEach-Object { "$_$exeSuffix" }) + 'LICENSE', 'NOTICE.md', 'bin'
+    $keep = @($apps.Values | ForEach-Object { "$_$exeSuffix" }) + 'LICENSE', 'NOTICE.md', 'bin'
     Get-ChildItem $outputDir -Force | Where-Object { $keep -notcontains $_.Name } | Move-Item -Destination $binDir -Force
     foreach ($file in 'LICENSE', 'NOTICE.md') {
         if (-not (Test-Path "$outputDir/$file")) { Copy-Item ".\$file" $outputDir -Force }

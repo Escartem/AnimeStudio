@@ -12,7 +12,7 @@ namespace AnimeStudio.GUI.ViewModels
     public partial class AboutViewModel : ToolViewModel
     {
         public string Version { get; } = AppInfo.DisplayVersion;
-        public string Architecture { get; } = Environment.Is64BitProcess ? "x64" : "x32";
+        public string Architecture { get; } = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
         public string License { get; }
 
         public IReadOnlyList<Credit> Credits { get; } = new[]

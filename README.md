@@ -14,7 +14,7 @@ It comes as a GUI and a CLI, both in the same download. The GUI is what you want
 
 - **[.NET 10 Build](https://nightly.link/Escartem/AnimeStudio/workflows/build/master/AnimeStudio-net10.zip)** ✨
 
-The build is Windows x64 only and needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet) installed. Unzip anywhere and run `AnimeStudio.GUI.exe` or `AnimeStudio.CLI.exe`.
+The build is Windows x64 only and needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet) installed. Unzip anywhere and run `AnimeStudio.exe` (GUI) or `AnimeStudioConsole.exe` (CLI).
 
 ---
 
@@ -46,7 +46,9 @@ Clone with `--recurse-submodules` (or run `git submodule update --init` afterwar
 - for the native libraries : CMake, Ninja and [Zig](https://ziglang.org/) 0.17 (cross compiles `win-arm64`, `linux-x64` and `linux-arm64` from any host), plus on Windows Visual Studio 2022 with the C++ desktop workload for `win-x64`
 - optionally the [Autodesk FBX SDK 2020.3.7](https://aps.autodesk.com/developer/overview/fbx-sdk) (VS2022 build, default install folder) for the legacy win-x64 FBX exporter, it's skipped otherwise
 
-The native libraries are not built by that script, they sit prebuilt in `AnimeStudio.Libraries/<rid>` and only need rebuilding when you touch their sources :
+`build.ps1` builds the CLI and the GUI for `win-x64`, `win-arm64`, `linux-x64` and `linux-arm64` and packages them into `dist/<rid>`, each app as a single executable with the .NET runtime included. That's the same script the CI runs, so if it works there it works locally. For day to day work `dotnet build AnimeStudio.GUI` is enough, the packaging step is only needed for a release.
+
+The native libraries are not in the repo and not built by that script. Build them once with `build-natives.ps1` before the first `dotnet build`, and again when you touch their sources; they go into `AnimeStudio.Libraries/<rid>`, which is ignored by git. The build warns when they're missing, and the app then runs without audio, Oodle, ACL and HLSL support. The CI builds them too and caches them, keyed on their sources, so a release only rebuilds them when they change.
 
 | Project | Output | What it does |
 | --- | --- | --- |

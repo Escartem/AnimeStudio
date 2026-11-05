@@ -97,8 +97,20 @@ jobs:
           name: AnimeStudio-v${{ steps.version.outputs.version }}-win-x64-${{ github.sha }}
           path: dist/win-x64
 
+      - name: Upload Windows ARM64 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeStudio-v${{ steps.version.outputs.version }}-win-arm64-${{ github.sha }}
+          path: dist/win-arm64
+
       - name: Upload Linux Artifact
         uses: actions/upload-artifact@v4
         with:
           name: AnimeStudio-v${{ steps.version.outputs.version }}-linux-x64-${{ github.sha }}
           path: dist/linux-x64
+
+      - name: Upload Linux ARM64 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeStudio-v${{ steps.version.outputs.version }}-linux-arm64-${{ github.sha }}
+          path: dist/linux-arm64
