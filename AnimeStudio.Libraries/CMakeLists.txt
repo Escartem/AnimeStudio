@@ -35,27 +35,30 @@ target_compile_definitions(AnimeStudio.Ooz PRIVATE OOZ_DYNAMIC OOZ_BUILD_DLL NDE
 target_include_directories(AnimeStudio.Ooz PRIVATE ${OOZ_DIR} ${OOZ_DIR}/simde)
 target_compile_options(AnimeStudio.Ooz PRIVATE -w)
 
-# ACL wrappers, header-only ACL/RTM copies live in each project folder.
-function(as_acl name std)
+# Every ACL copy uses the acl and rtm namespaces, so each part renames them. Otherwise the linker keeps one copy of the
+# inline functions they share and the parts run each other's code. See AnimeStudio.ACL/README.md.
+add_library(AnimeStudio.ACL SHARED)
+set_target_properties(AnimeStudio.ACL PROPERTIES LINKER_LANGUAGE CXX)
+function(as_acl_part name std source)
+    string(TOLOWER ${name} low)
     set(dir ${AS_ROOT}/AnimeStudio.ACL/AnimeStudio.ACL.${name})
-    set(sources ${ARGN})
-    list(TRANSFORM sources PREPEND ${dir}/)
-    add_library(AnimeStudio.ACL.${name} SHARED ${sources})
-    target_compile_features(AnimeStudio.ACL.${name} PRIVATE cxx_std_${std})
-    target_compile_definitions(AnimeStudio.ACL.${name} PRIVATE NDEBUG _AS_DLL ACL${name}_EXPORTS)
-    target_include_directories(AnimeStudio.ACL.${name} PRIVATE ${dir})
+    add_library(acl_${low} OBJECT ${dir}/${source})
+    target_compile_features(acl_${low} PRIVATE cxx_std_${std})
+    target_compile_definitions(acl_${low} PRIVATE NDEBUG _AS_DLL acl=acl_${low} rtm=rtm_${low})
+    target_include_directories(acl_${low} PRIVATE ${dir})
     # These ACL versions only build with MSVC's template parsing.
-    target_compile_options(AnimeStudio.ACL.${name} PRIVATE -w -fdelayed-template-parsing -Wno-missing-template-arg-list-after-template-kw)
+    target_compile_options(acl_${low} PRIVATE -w -fdelayed-template-parsing -Wno-missing-template-arg-list-after-template-kw)
+    target_sources(AnimeStudio.ACL PRIVATE $<TARGET_OBJECTS:acl_${low}>)
 endfunction()
 
-as_acl(DB 14 dllmain.cpp)
-as_acl(MHY 14 dllmain.cpp)
-as_acl(SR 14 dllmain.cpp)
-as_acl(ZZZ 14 dllmain.cpp)
-as_acl(ZZZV2 20 ACLLibrary.cpp)
+as_acl_part(MHY 14 dllmain.cpp)
+as_acl_part(SR 14 dllmain.cpp)
+# GI and ZZZ, ACL up to 2.1 and miHoYo's version 100.
+as_acl_part(DB 14 dllmain.cpp)
+as_acl_part(ZZZV2 20 ACLLibrary.cpp)
 # AVX2 like the Windows build, ARM gets NEON from RTM.
 if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
-    target_compile_options(AnimeStudio.ACL.SR PRIVATE -mavx2 -mfma)
+    target_compile_options(acl_sr PRIVATE -mavx2 -mfma)
 endif()
 
 add_subdirectory(${AS_ROOT}/AnimeStudio.Audio audio)

@@ -1,48 +1,21 @@
-#if !defined(_WIN32)
-#define ACLNATIVE_API __attribute__((visibility("default")))
-#elif defined(ACLZZZV2_EXPORTS)
-#define ACLNATIVE_API __declspec(dllexport)
+#pragma once
+#include <cstdint>
+#if defined(_WIN32)
+#define AS_API(ret_type) extern "C" __declspec(dllexport) ret_type __cdecl
 #else
-#define ACLNATIVE_API __declspec(dllimport)
+#define AS_API(ret_type) extern "C" __attribute__((visibility("default"))) ret_type
 #endif
-
-#define RTM_NO_DEPRECATION
-#define ACL_ON_ASSERT_ABORT
-#define FMT_UNICODE 0
-
-#include "acl/core/ansi_allocator.h"
-#include "acl/core/compressed_database.h"
-#include "acl/core/compressed_tracks.h"
-#include "acl/decompression/database/database.h"
-#include "acl/decompression/database/database_settings.h"
-#include "acl/decompression/database/database_streamer.h"
-#include "acl/decompression/database/null_database_streamer.h"
-#include "acl/decompression/decompress.h"
-#include "acl/decompression/decompression_settings.h"
-#include "spdlog/spdlog.h"
-
-struct DecompressedClip {
-	float* Values;
-	int32_t ValuesCount;
-	float* Times;
-	int32_t TimesCount;
-
-	void Reset() {
-		Values = nullptr;
-		ValuesCount = 0;
-		Times = nullptr;
-		TimesCount = 0;
-	}
-
-	void Dispose() {
-		delete Values;
-		delete Times;
-		Reset();
-	}
+// Part of AnimeStudio.ACL with the other wrappers, the exports have a ZZZV2_ prefix.
+struct zzzv2_decompressed_clip
+{
+    float* values;
+    int values_count;
+    float* times;
+    int times_count;
 };
-
-// TODO: Make this work across x86 and x64 configurations.
-// static_assert(sizeof(DecompressedClip) == 32, "DecompressedClip has incorrect size");
-
-extern "C" ACLNATIVE_API void DecompressTracksZZZ(const acl::compressed_tracks* transform_tracks, const acl::compressed_tracks* scalar_tracks, const acl::compressed_database* database, const uint8_t* bulk_data, DecompressedClip* decompressedClip);
-extern "C" ACLNATIVE_API void Dispose(DecompressedClip* decompressedClip);
+AS_API(void) ZZZV2_DecompressTracks(void* transform_data, int transform_size,
+    void* scalar_data, int scalar_size, void* database_data, int database_size,
+    void* bulk_data, int bulk_size, zzzv2_decompressed_clip& out);
+AS_API(const char*) ZZZV2_GetLastDecompressError();
+AS_API(const char*) ZZZV2_GetLastDecompressInfo();
+AS_API(void) ZZZV2_Dispose(zzzv2_decompressed_clip& out);

@@ -29,6 +29,10 @@
 using namespace acl;
 using namespace acl::uniformly_sampled;
 
+// Part of AnimeStudio.ACL with the other wrappers, only the exports are visible outside of this file. They have a
+// SR_ prefix, see AnimeStudio.ACL/README.md.
+namespace
+{
 struct SRDecompressionSettings : public DefaultDecompressionSettings
 {
 	constexpr bool is_rotation_format_supported(rotation_format8 format) const { return format == rotation_format8::quatf_variable; }
@@ -81,9 +85,10 @@ struct DecompressedClip
 	int times_count;
 };
 
-static ANSIAllocator Allocator;
+ANSIAllocator Allocator;
+}
 
-AS_API(void) DecompressClip(void* data, DecompressedClip& decompressed_clip)
+AS_API(void) SR_DecompressClip(void* data, DecompressedClip& decompressed_clip)
 {
 	ErrorResult error;
 
@@ -122,7 +127,7 @@ AS_API(void) DecompressClip(void* data, DecompressedClip& decompressed_clip)
 	deallocate_type(Allocator, context);
 }
 
-AS_API(void) Dispose(DecompressedClip& decompressed_clip)
+AS_API(void) SR_Dispose(DecompressedClip& decompressed_clip)
 {
 	deallocate_type_array<float>(Allocator, decompressed_clip.times, decompressed_clip.times_count);
 	deallocate_type_array<float>(Allocator, decompressed_clip.values, decompressed_clip.values_count);

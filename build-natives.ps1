@@ -5,9 +5,7 @@ param(
     [ValidateSet('all', 'win-x64', 'win-arm64', 'linux-x64', 'linux-arm64')]
     [string]$Platform = 'all',
 
-    # Library names without the AnimeStudio. prefix (Ooz, ACL.DB, ACL.MHY, ACL.SR, ACL.ZZZ, ACL.ZZZV2,
-    # Audio, HLSLDecompiler, FBXNative). Everything when empty.
-    # FBXNative is the legacy FBX SDK exporter and only exists for win-x64.
+    # Names without the AnimeStudio. prefix, everything when empty. FBXNative (legacy FBX SDK exporter) is win-x64 only.
     [Parameter(Position = 1)]
     [string[]]$Library = @(),
 
@@ -21,16 +19,12 @@ $windowsFbxSdk = 'C:\Program Files\Autodesk\FBX\FBX SDK\2020.3.7'
 
 $windowsProjects = [ordered]@{
     'Ooz'            = 'AnimeStudio.Ooz\AnimeStudio.Ooz.vcxproj'
-    'ACL.DB'         = 'AnimeStudio.ACL\AnimeStudio.ACL.DB\AnimeStudio.ACL.DB.vcxproj'
-    'ACL.MHY'        = 'AnimeStudio.ACL\AnimeStudio.ACL.MHY\AnimeStudio.ACL.MHY.vcxproj'
-    'ACL.SR'         = 'AnimeStudio.ACL\AnimeStudio.ACL.SR\AnimeStudio.ACL.SR.vcxproj'
-    'ACL.ZZZ'        = 'AnimeStudio.ACL\AnimeStudio.ACL.ZZZ\AnimeStudio.ACL.ZZZ.vcxproj'
-    'ACL.ZZZV2'      = 'AnimeStudio.ACL\AnimeStudio.ACL.ZZZV2\AnimeStudio.ACL.ZZZV2.vcxproj'
+    'ACL'            = 'AnimeStudio.ACL\AnimeStudio.ACL.vcxproj'
     'HLSLDecompiler' = 'AnimeStudio.HLSLDecompiler\AnimeStudio.HLSLDecompiler.vcxproj'
     'FBXNative'      = 'AnimeStudio.FBXNative\AnimeStudio.FBXNative.vcxproj'
 }
 # Built with Zig, HLSLDecompiler only for Windows.
-$zigTargets = 'Ooz', 'ACL.DB', 'ACL.MHY', 'ACL.SR', 'ACL.ZZZ', 'ACL.ZZZV2', 'Audio', 'HLSLDecompiler'
+$zigTargets = 'Ooz', 'ACL', 'Audio', 'HLSLDecompiler'
 $known = @($windowsProjects.Keys) + 'Audio'
 
 # `pwsh -File` passes Ooz,Audio as one string.

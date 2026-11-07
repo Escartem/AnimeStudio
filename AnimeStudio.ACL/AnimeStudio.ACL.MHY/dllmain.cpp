@@ -29,6 +29,10 @@
 using namespace acl;
 using namespace acl::uniformly_sampled;
 
+// Part of AnimeStudio.ACL with the other wrappers, only the exports are visible outside of this file. They have a
+// MHY_ prefix, see AnimeStudio.ACL/README.md.
+namespace
+{
 struct ACLWriter : public OutputWriter
 {
 	ACLWriter(float* values, uint32_t sample_size)
@@ -66,16 +70,22 @@ struct DecompressedClip
 	int times_count;
 };
 
-static ANSIAllocator Allocator;
+ANSIAllocator Allocator;
+}
 
-AS_API(void) DecompressClip(void* data, DecompressedClip& decompressed_clip)
+AS_API(void) MHY_DecompressClip(void* data, DecompressedClip& decompressed_clip)
 {
-	ErrorResult error;
+	decompressed_clip.times_count = 0;
+	decompressed_clip.values_count = 0;
+
+	// Like the original acl.dll, no make_compressed_clip: its version and tag checks reject the clips games store.
+	// The decoder still needs a 16 byte aligned buffer, which the caller provides.
+	if (data == nullptr || !is_aligned_to(data, alignof(CompressedClip)))
+		return;
 
 	auto context = make_decompression_context<DefaultDecompressionSettings>(Allocator);
-	auto compressed_clip = make_compressed_clip(data, &error);
+	auto compressed_clip = reinterpret_cast<const CompressedClip*>(data);
 
-	if (error.empty()) 
 	{
 		context->initialize(*compressed_clip);
 
@@ -102,9 +112,11 @@ AS_API(void) DecompressClip(void* data, DecompressedClip& decompressed_clip)
 			context->decompress_pose(writer);
 		}
 	}
+
+	context->release();
 }
 
-AS_API(void) Dispose(DecompressedClip& decompressed_clip) {
+AS_API(void) MHY_Dispose(DecompressedClip& decompressed_clip) {
 	deallocate_type_array<float>(Allocator, decompressed_clip.times, decompressed_clip.times_count);
 	deallocate_type_array<float>(Allocator, decompressed_clip.values, decompressed_clip.values_count);
 }

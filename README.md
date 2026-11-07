@@ -53,12 +53,12 @@ The native libraries are not in the repo and not built by that script. Build the
 | Project | Output | What it does |
 | --- | --- | --- |
 | `AnimeStudio.Ooz` | `AnimeStudio.Ooz` | Kraken / Mermaid / Leviathan decompression |
-| `AnimeStudio.ACL.DB` / `.MHY` / `.SR` / `.ZZZ` / `.ZZZV2` | `AnimeStudio.ACL.*` | Animation decompression, one per ACL version |
+| `AnimeStudio.ACL` | `AnimeStudio.ACL` | Animation decompression, every ACL version the games use in one library (see `AnimeStudio.ACL/README.md`) |
 | `AnimeStudio.Audio` | `AnimeStudio.Audio` | Audio decoding (vgmstream) and playback (miniaudio) |
 | `AnimeStudio.FBXNative` | `AnimeStudio.FBXNative` | Legacy FBX export through the Autodesk FBX SDK 2020.3.7, win-x64 only (the other platforms use the built-in FBX writer) |
 | `AnimeStudio.HLSLDecompiler` | `AnimeStudio.HLSLDecompiler` | Shader decompilation, Windows only |
 
-`build-natives.ps1` rebuilds them : `.\build-natives.ps1` for everything, `.\build-natives.ps1 win-x64`, `win-arm64`, `linux-x64` or `linux-arm64` for one platform, `.\build-natives.ps1 win-x64 Ooz,ACL.SR` for some libraries, `-Clean` to rebuild from scratch.
+`build-natives.ps1` rebuilds them : `.\build-natives.ps1` for everything, `.\build-natives.ps1 win-x64`, `win-arm64`, `linux-x64` or `linux-arm64` for one platform, `.\build-natives.ps1 win-x64 Ooz,ACL` for some libraries, `-Clean` to rebuild from scratch.
 
 - **Windows** : each library is also its own project in the solution (excluded from the solution build) and outputs straight into `AnimeStudio.Libraries/win-x64`, `AnimeStudio.Audio` is built with CMake. FBXNative is skipped when the FBX SDK isn't installed.
 - **ARM64 and Linux** : the `win-arm64`, `linux-x64` and `linux-arm64` CMake presets of `AnimeStudio.Libraries` build into `AnimeStudio.Libraries/<rid>`, with Zig as the compiler on any host. HLSL is only built for `win-arm64`, and FBXNative for none of them.

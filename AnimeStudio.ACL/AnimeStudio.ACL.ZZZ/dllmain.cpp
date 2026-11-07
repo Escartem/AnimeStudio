@@ -117,14 +117,16 @@ AS_API(void) DecompressTracks(void* data, void* database, void* streamer, decomp
 	auto scalar_context = make_decompression_context<database_scalar_decompression_settings>(Allocator);
 
 	auto compressed_database = make_compressed_database(database, &database_error);
+	debug_database_streamer* medium_database_streamer = nullptr;
+	debug_database_streamer* low_database_streamer = nullptr;
 
 	if (database_error.empty())
 	{
 		const uint8_t* medium_bulk_data = (const uint8_t*)streamer;
 		const uint8_t* low_bulk_data = (const uint8_t*)add_offset_to_ptr<void>(streamer, align_to(compressed_database->get_bulk_data_size(quality_tier::medium_importance), 4));
 
-		debug_database_streamer* medium_database_streamer = new debug_database_streamer(Allocator, medium_bulk_data, compressed_database->get_bulk_data_size(quality_tier::medium_importance));
-		debug_database_streamer* low_database_streamer = new debug_database_streamer(Allocator, low_bulk_data, compressed_database->get_bulk_data_size(quality_tier::lowest_importance));
+		medium_database_streamer = new debug_database_streamer(Allocator, medium_bulk_data, compressed_database->get_bulk_data_size(quality_tier::medium_importance));
+		low_database_streamer = new debug_database_streamer(Allocator, low_bulk_data, compressed_database->get_bulk_data_size(quality_tier::lowest_importance));
 
 		databasse_context->initialize(Allocator, *compressed_database, *medium_database_streamer, *low_database_streamer);
 		databasse_context->stream_in(quality_tier::medium_importance);
@@ -185,15 +187,16 @@ AS_API(void) DecompressTracks(void* data, void* database, void* streamer, decomp
 			float step = 0;
 			acl_writer writer(decompressed_clip.values);
 
-			if(transform_error.empty() && transform_compressed_tracks != nullptr)
-			{
-				writer.m_num_tracks = transform_compressed_tracks->get_num_tracks();
-				step = rtm::scalar_reciprocal(transform_compressed_tracks->get_sample_rate());
-			}
+			// with both, the sample rate is the one of the transform tracks, like in the original acldb.dll
 			if (scalar_error.empty() && scalar_compressed_tracks != nullptr)
 			{
 				writer.m_num_constant_tracks = scalar_compressed_tracks->get_num_tracks();
 				step = rtm::scalar_reciprocal(scalar_compressed_tracks->get_sample_rate());
+			}
+			if(transform_error.empty() && transform_compressed_tracks != nullptr)
+			{
+				writer.m_num_tracks = transform_compressed_tracks->get_num_tracks();
+				step = rtm::scalar_reciprocal(transform_compressed_tracks->get_sample_rate());
 			}
 			for (int32_t sample_index = 0; sample_index < decompressed_clip.times_count; ++sample_index)
 			{
@@ -216,7 +219,12 @@ AS_API(void) DecompressTracks(void* data, void* database, void* streamer, decomp
 		}
 	}
 
+	// The decompression contexts use the database context, which uses the streamers, so they are freed in this order.
+	deallocate_type(Allocator, transform_context);
+	deallocate_type(Allocator, scalar_context);
 	deallocate_type(Allocator, databasse_context);
+	delete medium_database_streamer;
+	delete low_database_streamer;
 }
 
 AS_API(void) Dispose(decompressed_clip& decompressed_clip) {
