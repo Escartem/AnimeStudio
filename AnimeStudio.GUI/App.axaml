@@ -23,27 +23,11 @@
     </Application.Resources>
 
     <Application.Styles>
-        <!-- Fixed accent instead of the system one, and gray surfaces instead of pure black/white. -->
+        <!-- Filled by ThemeManager. -->
         <FluentTheme DensityStyle="Compact">
             <FluentTheme.Palettes>
-                <ColorPaletteResources x:Key="Dark"
-                                       Accent="#007ACC"
-                                       RegionColor="#252526"
-                                       AltHigh="#1E1E1E" AltLow="#1E1E1E" AltMedium="#1E1E1E" AltMediumHigh="#1E1E1E" AltMediumLow="#1E1E1E"
-                                       BaseHigh="#F1F1F1" BaseLow="#3F3F46" BaseMedium="#999999" BaseMediumHigh="#D0D0D0" BaseMediumLow="#686868"
-                                       ChromeAltLow="#D0D0D0" ChromeBlackHigh="#000000" ChromeBlackLow="#D0D0D0" ChromeBlackMedium="#1E1E1E" ChromeBlackMediumLow="#2D2D30"
-                                       ChromeDisabledHigh="#3F3F46" ChromeDisabledLow="#6D6D70" ChromeGray="#999999"
-                                       ChromeHigh="#3F3F46" ChromeLow="#252526" ChromeMedium="#2D2D30" ChromeMediumLow="#333337" ChromeWhite="#FFFFFF"
-                                       ListLow="#3E3E42" ListMedium="#505050" ErrorText="#F48771" />
-                <ColorPaletteResources x:Key="Light"
-                                       Accent="#007ACC"
-                                       RegionColor="#F5F5F5"
-                                       AltHigh="#FFFFFF" AltLow="#FFFFFF" AltMedium="#FFFFFF" AltMediumHigh="#FFFFFF" AltMediumLow="#FFFFFF"
-                                       BaseHigh="#1E1E1E" BaseLow="#CCCEDB" BaseMedium="#717171" BaseMediumHigh="#3C3C3C" BaseMediumLow="#A2A4A5"
-                                       ChromeAltLow="#3C3C3C" ChromeBlackHigh="#000000" ChromeBlackLow="#CCCEDB" ChromeBlackMedium="#1E1E1E" ChromeBlackMediumLow="#A2A4A5"
-                                       ChromeDisabledHigh="#CCCEDB" ChromeDisabledLow="#A2A4A5" ChromeGray="#717171"
-                                       ChromeHigh="#CCCEDB" ChromeLow="#F5F5F5" ChromeMedium="#EEEEF2" ChromeMediumLow="#F5F5F5" ChromeWhite="#FFFFFF"
-                                       ListLow="#C9DEF5" ListMedium="#CCE8FF" ErrorText="#E51400" />
+                <ColorPaletteResources x:Key="Dark" />
+                <ColorPaletteResources x:Key="Light" />
             </FluentTheme.Palettes>
         </FluentTheme>
         <dock:DockFluentTheme />

@@ -39,6 +39,7 @@ namespace AnimeStudio.GUI.Controls
         public ZoomImage()
         {
             ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+            ResourcesChanged += (_, _) => InvalidateVisual();
         }
 
         public Bitmap Source

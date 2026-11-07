@@ -7,6 +7,7 @@ using AnimeStudio.App;
 using AnimeStudio.GUI.Services;
 using AnimeStudio.GUI.Core;
 using AnimeStudio.GUI.Core.Tasks;
+using AnimeStudio.GUI.Core.Theming;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -26,10 +27,17 @@ namespace AnimeStudio.GUI.ViewModels
 
     public sealed record AiVersion(string Version, string Display);
 
+    // _ marks the access key in a menu header
+    public sealed record ThemeEntry(string Id, string Name, bool IsSelected)
+    {
+        public string Header => Name.Replace("_", "__");
+    }
+
     public partial class MainWindowViewModel
     {
         public ObservableCollection<LoggerEventOption> LoggerEvents { get; } = new();
         public ObservableCollection<MapEntry> CabMaps { get; } = new();
+        public ObservableCollection<ThemeEntry> Themes { get; } = new();
         public ObservableCollection<AiVersion> AiVersions { get; } = new();
 
 
@@ -82,10 +90,6 @@ namespace AnimeStudio.GUI.ViewModels
         public bool EnableFileLogging { get => Settings.EnableFileLogging; set => Set(() => Settings.EnableFileLogging = value, () => Logger.FileLogging = value); }
         public bool ShowErrorMessages { get => Settings.ShowErrorMessages; set => Set(() => Settings.ShowErrorMessages = value); }
 
-        public bool ThemeSystem { get => Settings.Theme == GuiColorTheme.System; set { if (value) SetTheme(GuiColorTheme.System); } }
-        public bool ThemeDark { get => Settings.Theme == GuiColorTheme.Dark; set { if (value) SetTheme(GuiColorTheme.Dark); } }
-        public bool ThemeLight { get => Settings.Theme == GuiColorTheme.Light; set { if (value) SetTheme(GuiColorTheme.Light); } }
-
         public bool MemoryRam { get => Settings.MemoryStrategy == MemoryStrategy.Ram; set { if (value) SetMemoryStrategy(MemoryStrategy.Ram); } }
         public bool MemoryBalanced { get => Settings.MemoryStrategy == MemoryStrategy.Balanced; set { if (value) SetMemoryStrategy(MemoryStrategy.Balanced); } }
         public bool MemoryDisk { get => Settings.MemoryStrategy == MemoryStrategy.Disk; set { if (value) SetMemoryStrategy(MemoryStrategy.Disk); } }
@@ -104,12 +108,43 @@ namespace AnimeStudio.GUI.ViewModels
         [RelayCommand]
         private void OpenCacheFolder() => StudioSession.OpenCacheDirectory();
 
-        private void SetTheme(GuiColorTheme theme)
+        [RelayCommand]
+        private void SelectTheme(ThemeEntry entry)
         {
-            Set(() => Settings.Theme = theme, () => App.ApplyTheme(theme));
-            OnPropertyChanged(nameof(ThemeSystem));
-            OnPropertyChanged(nameof(ThemeDark));
-            OnPropertyChanged(nameof(ThemeLight));
+            Set(() => Settings.Theme = entry.Id, () => ThemeManager.Apply(entry.Id));
+            RefreshThemes();
+        }
+
+        [RelayCommand]
+        private void OpenThemesFolder()
+        {
+            try
+            {
+                ThemeManager.EnsureFolder();
+                Shell.OpenFolder(ThemeManager.ThemesDirectory);
+            }
+            catch (Exception e)
+            {
+                Logger.Error($"Unable to open the themes folder {ThemeManager.ThemesDirectory}: {e.Message}");
+            }
+        }
+
+        [RelayCommand]
+        private void ReloadThemes()
+        {
+            ThemeManager.Load();
+            ThemeManager.Apply(Settings.Theme);
+            RefreshThemes();
+            Session.Status.SetStatus($"{ThemeManager.Themes.Count} themes loaded from {ThemeManager.ThemesDirectory}");
+        }
+
+        private void RefreshThemes()
+        {
+            var system = ThemeManager.Find(Settings.Theme) == null;
+            Themes.Clear();
+            Themes.Add(new ThemeEntry(ThemeManager.SystemId, "System", system));
+            foreach (var theme in ThemeManager.Themes)
+                Themes.Add(new ThemeEntry(theme.Id, theme.Name, !system && string.Equals(theme.Id, Settings.Theme, StringComparison.OrdinalIgnoreCase)));
         }
 
         [RelayCommand]

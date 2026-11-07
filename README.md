@@ -34,6 +34,8 @@ AnimeStudioConsole.exe <input> <output> --game GI --types Texture2D,Sprite --exp
 
 Useful flags are `--game`, `--types`, `--names` and `--containers` for filtering, `--group_assets` for the output folder layout, `--map_op` and `--map_type` for building asset maps, and `--silent` to keep it quiet. Run it without arguments for the full list.
 
+The GUI's colors come from theme files in the `themes` folder next to the executable, a dark and a light one ship with it and any other `.astheme` file there adds a theme.
+
 The [official wiki](https://github.com/Escartem/AnimeStudio/wiki) goes into detail on all of this. If something isn't covered there, look at the [original tutorial by Modder4869](https://gist.github.com/Modder4869/0f5371f8879607eb95b8e63badca227e) or the [original readme](https://github.com/RazTools/Studio/blob/main/README.md). Otherwise [join the discord](https://discord.gg/fzRdtVh) and ask there !
 
 ---

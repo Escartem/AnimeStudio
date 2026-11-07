@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Styling;
 using AnimeStudio.GUI.ViewModels;
 using AnimeStudio.GUI.Views;
 using AnimeStudio.GUI.Core;
@@ -22,16 +21,6 @@ namespace AnimeStudio.GUI
                 desktop.MainWindow = window;
             }
             base.OnFrameworkInitializationCompleted();
-        }
-
-        public static void ApplyTheme(GuiColorTheme theme)
-        {
-            Current.RequestedThemeVariant = theme switch
-            {
-                GuiColorTheme.Dark => ThemeVariant.Dark,
-                GuiColorTheme.Light => ThemeVariant.Light,
-                _ => ThemeVariant.Default,
-            };
         }
     }
 }

@@ -19,7 +19,9 @@ namespace AnimeStudio.GUI.Views
 
         public LogLineText()
         {
+            // a new theme can keep the same variant
             ActualThemeVariantChanged += (_, _) => Rebuild();
+            ResourcesChanged += (_, _) => Rebuild();
         }
 
         private void Rebuild()

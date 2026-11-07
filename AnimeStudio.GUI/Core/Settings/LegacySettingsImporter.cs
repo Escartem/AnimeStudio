@@ -66,7 +66,7 @@ namespace AnimeStudio.GUI.Core
             s.DisplayInfo = B("displayInfo", s.DisplayInfo);
             s.EnableModelPreview = B("enableModelPreview", s.EnableModelPreview);
             s.ModelsOnly = B("modelsOnly", s.ModelsOnly);
-            s.Theme = (GuiColorTheme)I("guiTheme", (int)s.Theme);
+            s.Theme = I("guiTheme", 0) switch { 1 => "dark", 2 => "light", _ => Theming.ThemeManager.SystemId };
             s.EnableConsole = B("enableConsole", s.EnableConsole);
             s.EnableFileLogging = B("enableFileLogging", s.EnableFileLogging);
             s.LoggerEvents = (LoggerEvent)I("loggerEventType", (int)s.LoggerEvents);

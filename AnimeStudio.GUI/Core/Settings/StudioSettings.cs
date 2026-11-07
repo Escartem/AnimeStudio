@@ -4,13 +4,6 @@ using Newtonsoft.Json;
 
 namespace AnimeStudio.GUI.Core
 {
-    public enum GuiColorTheme
-    {
-        System = 0,
-        Dark = 1,
-        Light = 2
-    }
-
     public sealed class StudioSettings
     {
         private const string DefaultTypesJson = """{"Animation":{"Item1":true,"Item2":false},"AnimationClip":{"Item1":true,"Item2":true},"Animator":{"Item1":true,"Item2":true},"AnimatorController":{"Item1":true,"Item2":false},"AnimatorOverrideController":{"Item1":true,"Item2":false},"AssetBundle":{"Item1":true,"Item2":false},"AudioClip":{"Item1":true,"Item2":true},"Avatar":{"Item1":true,"Item2":false},"Font":{"Item1":true,"Item2":true},"GameObject":{"Item1":true,"Item2":false},"IndexObject":{"Item1":true,"Item2":false},"Material":{"Item1":true,"Item2":true},"Mesh":{"Item1":true,"Item2":true},"MeshFilter":{"Item1":true,"Item2":false},"MeshRenderer":{"Item1":true,"Item2":false},"MiHoYoBinData":{"Item1":true,"Item2":true},"MonoBehaviour":{"Item1":true,"Item2":true},"MonoScript":{"Item1":true,"Item2":false},"MovieTexture":{"Item1":true,"Item2":true},"PlayerSettings":{"Item1":true,"Item2":false},"RectTransform":{"Item1":true,"Item2":false},"Shader":{"Item1":true,"Item2":true},"SkinnedMeshRenderer":{"Item1":true,"Item2":false},"Sprite":{"Item1":true,"Item2":true},"SpriteAtlas":{"Item1":true,"Item2":false},"TextAsset":{"Item1":true,"Item2":true},"Texture2D":{"Item1":true,"Item2":true},"Transform":{"Item1":true,"Item2":false},"VideoClip":{"Item1":true,"Item2":true},"ResourceManager":{"Item1":true,"Item2":false},"NapAssetBundleIndexAsset":{"Item1":true,"Item2":true}}""";
@@ -22,7 +15,7 @@ namespace AnimeStudio.GUI.Core
         public bool DisplayInfo { get; set; } = true;
         public bool EnableModelPreview { get; set; }
         public bool ModelsOnly { get; set; }
-        public GuiColorTheme Theme { get; set; } = GuiColorTheme.System;
+        public string Theme { get; set; } = Theming.ThemeManager.SystemId;
         public DockLayoutState DockLayout { get; set; }
         public WindowState Window { get; set; } = new();
 

@@ -8,6 +8,7 @@ using AnimeStudio.GUI.Docking;
 using AnimeStudio.GUI.Services;
 using AnimeStudio.GUI.Core;
 using AnimeStudio.GUI.Core.Tasks;
+using AnimeStudio.GUI.Core.Theming;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dock.Model.Controls;
@@ -97,7 +98,9 @@ namespace AnimeStudio.GUI.ViewModels
             session.Initialize();
             session.Status.ShowErrorMessages = false;
             AppLogger.ShowConsole(Settings.EnableConsole);
-            App.ApplyTheme(Settings.Theme);
+            ThemeManager.Load();
+            ThemeManager.Apply(Settings.Theme);
+            RefreshThemes();
 
             SceneHierarchy = new SceneHierarchyViewModel(session, ToolIds.SceneHierarchy, "Scene Hierarchy", x => x.Scene);
             NameHierarchy = new SceneHierarchyViewModel(session, ToolIds.NameHierarchy, "GameObjects", x => x.Names);

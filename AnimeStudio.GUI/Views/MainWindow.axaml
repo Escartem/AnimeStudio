@@ -40,6 +40,13 @@
             <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectCabMapCommand}" />
             <Setter Property="CommandParameter" Value="{Binding}" />
         </ControlTheme>
+        <ControlTheme x:Key="ThemeItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:ThemeEntry">
+            <Setter Property="Header" Value="{Binding Header}" />
+            <Setter Property="ToggleType" Value="Radio" />
+            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
+            <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectThemeCommand}" />
+            <Setter Property="CommandParameter" Value="{Binding}" />
+        </ControlTheme>
         <ControlTheme x:Key="AiVersionItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:AiVersion">
             <Setter Property="Header" Value="{Binding Display}" />
             <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LoadAiVersionCommand}" />
@@ -83,11 +90,10 @@
                 </MenuItem>
                 <MenuItem Icon="{StaticResource CodiconSettingsGear}" Header="General">
                     <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
-                    <MenuItem Icon="{StaticResource CodiconColorMode}" Header="App Theme">
-                        <MenuItem Header="System" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeSystem, Mode=TwoWay}" />
-                        <MenuItem Header="Dark" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeDark, Mode=TwoWay}" />
-                        <MenuItem Header="Light" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeLight, Mode=TwoWay}" />
-                    </MenuItem>
+                    <MenuItem Icon="{StaticResource CodiconColorMode}" Header="App Theme" ItemsSource="{Binding Themes}" ItemContainerTheme="{StaticResource ThemeItem}" />
+                    <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Open themes folder" Command="{Binding OpenThemesFolderCommand}"
+                              ToolTip.Tip="Each .astheme file there is a theme" />
+                    <MenuItem Icon="{StaticResource CodiconRefresh}" Header="Reload themes" Command="{Binding ReloadThemesCommand}" />
                     <MenuItem Icon="{StaticResource CodiconDatabase}" Header="Memory usage">
                         <MenuItem Header="Applies to the next load" IsEnabled="False" />
                         <MenuItem Header="Maximum RAM (fastest)" ToggleType="Radio" GroupName="memory" IsChecked="{Binding MemoryRam, Mode=TwoWay}"
