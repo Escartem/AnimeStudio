@@ -16,6 +16,7 @@ namespace AnimeStudio.GUI.Core
         public bool EnableModelPreview { get; set; }
         public bool ModelsOnly { get; set; }
         public string Theme { get; set; } = Theming.ThemeManager.SystemId;
+        public bool FloatingPanelsOnTop { get; set; } = true;
         public DockLayoutState DockLayout { get; set; }
         public WindowState Window { get; set; } = new();
 

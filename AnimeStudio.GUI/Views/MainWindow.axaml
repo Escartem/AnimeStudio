@@ -209,6 +209,8 @@
                 <MenuItem Icon="{StaticResource CodiconKey}" Header="UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="UnityCNKeys" />
                 <Separator />
                 <MenuItem Icon="{StaticResource CodiconMirror}" Header="Dock floating panels" Command="{Binding DockFloatingCommand}" />
+                <MenuItem Header="Keep floating panels on top" ToggleType="CheckBox" IsChecked="{Binding FloatingPanelsOnTop, Mode=TwoWay}"
+                          ToolTip.Tip="On: floating panels stay above the main window and minimize with it. Off: each is a window of its own, with a taskbar button." />
                 <MenuItem Icon="{StaticResource CodiconLayout}" Header="Reset layout" Command="{Binding ResetLayoutCommand}" />
             </MenuItem>
 

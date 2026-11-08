@@ -131,6 +131,7 @@ namespace AnimeStudio.GUI.ViewModels
             Game.Refresh();
 
             Factory = new DockFactory(Tools);
+            Factory.SetFloatingOnTop(Settings.FloatingPanelsOnTop);
             ApplyLayout(Settings.DockLayout);
 
             statusTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) => PollStatus());
@@ -146,6 +147,12 @@ namespace AnimeStudio.GUI.ViewModels
 
         [RelayCommand]
         private void DockFloating() => Factory.DockFloating();
+
+        public bool FloatingPanelsOnTop
+        {
+            get => Settings.FloatingPanelsOnTop;
+            set => Set(() => Settings.FloatingPanelsOnTop = value, () => Factory.SetFloatingOnTop(value));
+        }
 
         [RelayCommand]
         private void ResetLayout()

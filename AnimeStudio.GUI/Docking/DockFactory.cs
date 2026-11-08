@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Avalonia.Threading;
 using AnimeStudio.GUI.ViewModels;
 using AnimeStudio.GUI.Core;
 using Dock.Model.Controls;
@@ -13,6 +14,7 @@ namespace AnimeStudio.GUI.Docking
         private readonly Dictionary<string, ToolViewModel> tools;
         private readonly List<(IToolDock Dock, IDockable Tool)> activeTools = new();
         private IRootDock root;
+        private bool emptyWindowCheckQueued;
 
         public DockFactory(IEnumerable<ToolViewModel> tools)
         {
@@ -204,8 +206,18 @@ namespace AnimeStudio.GUI.Docking
             if (!tools.TryGetValue(id, out var tool) || root == null)
                 return;
 
-            if (root.HiddenDockables?.Contains(tool) == true)
-                RestoreDockable(tool);
+            // closed panels stay hidden in the root of their window, when it's gone they dock in the main one
+            if (tool.Owner is IRootDock hiddenIn && hiddenIn.HiddenDockables?.Contains(tool) == true)
+            {
+                if (hiddenIn == root || root.Windows?.Any(w => w.Layout == hiddenIn) == true)
+                    RestoreDockable(tool);
+                else
+                {
+                    hiddenIn.HiddenDockables.Remove(tool);
+                    tool.OriginalOwner = null;
+                    tool.Owner = null;
+                }
+            }
             else if (IsDockablePinned(tool))
                 UnpinDockable(tool);
 
@@ -247,6 +259,72 @@ namespace AnimeStudio.GUI.Docking
                     {
                         RemoveDockable(tool, true);
                         Show(id);
+                    }
+                }
+                if (root.Windows.Contains(window))
+                    RemoveWindow(window);
+            }
+        }
+
+        public void SetFloatingOnTop(bool onTop)
+        {
+            FloatingWindow.KeepOnTop = onTop;
+            Dock.Settings.DockSettings.UseOwnerForFloatingWindows = onTop;
+            foreach (var window in HostWindows.OfType<FloatingWindow>())
+                window.ApplyKeepOnTop();
+        }
+
+        // dock keeps the window open without panels
+        public override void OnDockableClosed(IDockable dockable)
+        {
+            base.OnDockableClosed(dockable);
+            QueueEmptyWindowCheck();
+        }
+
+        public override void OnDockableHidden(IDockable dockable)
+        {
+            base.OnDockableHidden(dockable);
+            QueueEmptyWindowCheck();
+        }
+
+        public override void OnDockableRemoved(IDockable dockable)
+        {
+            base.OnDockableRemoved(dockable);
+            QueueEmptyWindowCheck();
+        }
+
+        public override void OnDockableMoved(IDockable dockable)
+        {
+            base.OnDockableMoved(dockable);
+            QueueEmptyWindowCheck();
+        }
+
+        // after the current operation, it can still add a panel to the window
+        private void QueueEmptyWindowCheck()
+        {
+            if (emptyWindowCheckQueued)
+                return;
+            emptyWindowCheckQueued = true;
+            Dispatcher.UIThread.Post(CloseEmptyWindows, DispatcherPriority.Background);
+        }
+
+        private void CloseEmptyWindows()
+        {
+            emptyWindowCheckQueued = false;
+            if (root?.Windows == null)
+                return;
+            foreach (var window in root.Windows.ToList())
+            {
+                if (window.Layout is not IRootDock layout || CollectTools(layout).Any())
+                    continue;
+                // panels closed in this window would come back into it
+                if (layout.HiddenDockables != null)
+                {
+                    foreach (var hidden in layout.HiddenDockables.ToList())
+                    {
+                        layout.HiddenDockables.Remove(hidden);
+                        hidden.OriginalOwner = null;
+                        hidden.Owner = null;
                     }
                 }
                 if (root.Windows.Contains(window))
