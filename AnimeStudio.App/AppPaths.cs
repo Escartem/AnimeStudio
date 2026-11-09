@@ -24,16 +24,39 @@ namespace AnimeStudio.App
 
         public static bool HasLegacyMaps => !IsPortable && Directory.Exists(LegacyMapsDirectory);
 
-        // Decoded data written to disk instead of memory (MemoryPolicy): next to the executable, in the config
-        // folder when the executable's folder can't be written to (an install under Program Files).
-        public static string CacheDirectory { get; private set; } = Path.Combine(BaseDirectory, "Cache");
+        // next to the exe, or in the config folder when that isn't writable
+        public static string CacheDirectory { get; private set; } = Path.Combine(BaseDirectory, "cache");
+        public static string LogsDirectory { get; private set; } = Path.Combine(BaseDirectory, "logs");
+        public static string CrashesDirectory { get; private set; } = Path.Combine(BaseDirectory, "crashes");
 
         public static void Apply()
         {
             AssetsHelper.MapsDirectory = MapsDirectory;
-            if (!CanWrite(CacheDirectory))
-                CacheDirectory = Path.Combine(ConfigDirectory, "Cache");
+            var root = CanWrite(BaseDirectory) ? BaseDirectory : ConfigDirectory;
+            RemoveOldCache(BaseDirectory);
+            RemoveOldCache(ConfigDirectory);
+            CacheDirectory = Path.Combine(root, "cache");
+            LogsDirectory = Path.Combine(root, "logs");
+            CrashesDirectory = Path.Combine(root, "crashes");
             MemoryPolicy.SetCacheDirectory(CacheDirectory);
+            Logger.LogDirectory = LogsDirectory;
+        }
+
+        // older versions named it "Cache", files of another running instance stay
+        private static void RemoveOldCache(string parent)
+        {
+            try
+            {
+                if (!Directory.Exists(parent))
+                    return;
+                foreach (var directory in new DirectoryInfo(parent).EnumerateDirectories("Cache"))
+                {
+                    if (directory.Name == "Cache")
+                        directory.Delete(true);
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         private static bool CanWrite(string directory)

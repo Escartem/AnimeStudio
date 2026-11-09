@@ -18,7 +18,7 @@ namespace AnimeStudio
     {
         public static MemoryStrategy Strategy { get; private set; } = MemoryStrategy.Balanced;
 
-        public static string CacheDirectory { get; private set; } = Path.Combine(AppContext.BaseDirectory, "Cache");
+        public static string CacheDirectory { get; private set; } = Path.Combine(AppContext.BaseDirectory, "cache");
 
         private const long MB = 1024 * 1024;
 

@@ -6,14 +6,14 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AnimeStudio.App;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 
 namespace AnimeStudio.GUI.Services
 {
-    // Saves a report of every unhandled exception next to log.txt. UI thread ones are shown and can be ignored, others
-    // end the process after a native message box. Stack overflows and native crashes can't be caught.
+    // errors of the UI thread can be ignored, the others end the process
     internal static partial class CrashHandler
     {
         private const int TailLines = 200;
@@ -113,8 +113,8 @@ namespace AnimeStudio.GUI.Services
         {
             try
             {
-                Directory.CreateDirectory(Logger.LogDirectory);
-                var path = Path.Combine(Logger.LogDirectory, $"crash-{DateTime.Now:yyyyMMdd-HHmmss-fff}.txt");
+                Directory.CreateDirectory(AppPaths.CrashesDirectory);
+                var path = Path.Combine(AppPaths.CrashesDirectory, $"crash-{DateTime.Now:yyyyMMdd-HHmmss-fff}.txt");
                 File.WriteAllText(path, report);
                 return path;
             }
