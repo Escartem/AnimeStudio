@@ -12,7 +12,10 @@ namespace AnimeStudio.GUI.ViewModels
     public partial class AboutViewModel : ToolViewModel
     {
         public string Version { get; } = AppInfo.DisplayVersion;
-        public string Architecture { get; } = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+        // Same as the release names, like win-x64.
+        public string Architecture { get; } =
+            (OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsLinux() ? "linux" : "unknown")
+            + "-" + System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
         public string License { get; }
 
         public IReadOnlyList<Credit> Credits { get; } = new[]
