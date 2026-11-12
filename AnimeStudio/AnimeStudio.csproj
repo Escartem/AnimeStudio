@@ -19,6 +19,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<EmbeddedResource Include="TypeTrees\unity.astt" LogicalName="AnimeStudio.TypeTrees.unity.astt" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Content Include="CNKeys.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
