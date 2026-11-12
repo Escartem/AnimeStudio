@@ -20,6 +20,8 @@ namespace AnimeStudio.App
 
         public static string MapsDirectory => Path.Combine(ConfigDirectory, "Maps");
 
+        public static string StatesDirectory => Path.Combine(ConfigDirectory, "States");
+
         public static string LegacyMapsDirectory => Path.Combine(BaseDirectory, "Maps");
 
         public static bool HasLegacyMaps => !IsPortable && Directory.Exists(LegacyMapsDirectory);

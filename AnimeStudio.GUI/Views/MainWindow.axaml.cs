@@ -79,11 +79,28 @@ namespace AnimeStudio.GUI.Views
             Height = state.Height;
             if (state.Maximized)
                 WindowState = global::Avalonia.Controls.WindowState.Maximized;
-            _ = ViewModel.OnOpenedAsync();
+            _ = ViewModel.RestoreGameStateAsync();
+        }
+
+        private bool closeConfirmed;
+
+        // the dialog is async, the close is cancelled and done again after it
+        private async void CloseAfterSavingAsync(MainWindowViewModel vm)
+        {
+            if (!await vm.PrepareCloseAsync())
+                return;
+            closeConfirmed = true;
+            Close();
         }
 
         protected override void OnClosing(WindowClosingEventArgs e)
         {
+            if (!closeConfirmed && e.CloseReason == WindowCloseReason.WindowClosing && ViewModel is { } closing)
+            {
+                e.Cancel = true;
+                CloseAfterSavingAsync(closing);
+                return;
+            }
             base.OnClosing(e);
             if (ViewModel is not { } vm)
                 return;

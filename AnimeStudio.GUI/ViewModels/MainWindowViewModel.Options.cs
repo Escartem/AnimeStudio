@@ -75,16 +75,18 @@ namespace AnimeStudio.GUI.ViewModels
         public bool AllowDuplicates { get => Settings.AllowDuplicates; set => Set(() => Settings.AllowDuplicates = value); }
         public bool UseBundleContainerName { get => Settings.UseBundleContainerName; set => Set(() => Settings.UseBundleContainerName = value); }
         public bool SkipContainer { get => Settings.SkipContainer; set => Set(() => Settings.SkipContainer = value); }
-        public bool RestoreLastState
+        public bool AutoSaveState { get => Settings.AutoSaveState; set => Set(() => Settings.AutoSaveState = value); }
+
+        public bool CloseSaveAsk { get => Settings.CloseSave == CloseSaveMode.Ask; set { if (value) SetCloseSave(CloseSaveMode.Ask); } }
+        public bool CloseSaveAlways { get => Settings.CloseSave == CloseSaveMode.Always; set { if (value) SetCloseSave(CloseSaveMode.Always); } }
+        public bool CloseSaveNever { get => Settings.CloseSave == CloseSaveMode.Never; set { if (value) SetCloseSave(CloseSaveMode.Never); } }
+
+        private void SetCloseSave(CloseSaveMode mode)
         {
-            get => Settings.RestoreLastState;
-            set => Set(() => Settings.RestoreLastState = value, () =>
-            {
-                if (!value)
-                    DeleteLastState();
-                else
-                    _ = RunTaskAsync(TaskKind.SaveState, "Saving the session for the next start", _ => SaveLastStateAsync());
-            });
+            Set(() => Settings.CloseSave = mode);
+            OnPropertyChanged(nameof(CloseSaveAsk));
+            OnPropertyChanged(nameof(CloseSaveAlways));
+            OnPropertyChanged(nameof(CloseSaveNever));
         }
         public bool EnableConsole { get => Settings.EnableConsole; set => Set(() => Settings.EnableConsole = value, () => AppLogger.ShowConsole(value)); }
         public bool EnableFileLogging { get => Settings.EnableFileLogging; set => Set(() => Settings.EnableFileLogging = value, () => Logger.FileLogging = value); }
@@ -318,7 +320,7 @@ namespace AnimeStudio.GUI.ViewModels
             var updated = await Session.LoadAssetIndexAsync(path);
             AssetList.RefreshVisible();
             if (updated > 0)
-                await SaveLastStateAsync();
+                await AutoSaveStateAsync();
             var total = Session.Catalog.Rows.Count;
             Session.Status.SetStatus(total == 0
                 ? $"Asset index {name} loaded, it names the containers of Genshin Impact files when they are loaded"

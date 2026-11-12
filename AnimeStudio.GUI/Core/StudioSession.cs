@@ -24,8 +24,6 @@ namespace AnimeStudio.GUI.Core
         public string UnityVersion { get; set; } = string.Empty;
         public string Title { get; private set; }
 
-        public static string LastStatePath => Path.Combine(AppPaths.ConfigDirectory, "last" + SessionState.Extension);
-
         public AssetsManager AssetsManager => Context.AssetsManager;
         public Game Game => Context.Game;
 

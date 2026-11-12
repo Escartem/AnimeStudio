@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using AnimeStudio.App;
 using AnimeStudio.GUI.Services;
@@ -69,7 +70,7 @@ namespace AnimeStudio.GUI.ViewModels
                 ClearViews();
                 ShowLoaded(await load);
                 if (!task.IsCancellationRequested)
-                    await SaveLastStateAsync();
+                    await AutoSaveStateAsync();
             });
         }
 
@@ -84,6 +85,10 @@ namespace AnimeStudio.GUI.ViewModels
         }
 
         #region Saved state
+        private string GameStatePath => Settings.GameStates.GetValueOrDefault(Session.Game.Name);
+
+        private string StateFolder => Path.GetDirectoryName(GameStatePath) ?? Settings.StatesFolder ?? Directory.CreateDirectory(AppPaths.StatesDirectory).FullName;
+
         [RelayCommand]
         private async Task SaveState()
         {
@@ -92,29 +97,62 @@ namespace AnimeStudio.GUI.ViewModels
                 await Dialogs.ShowMessageAsync("Save state", reason);
                 return;
             }
-            var path = await Dialogs.PickSaveFileAsync("Save state", "state" + SessionState.Extension, saveDirectory,
-                new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
-            if (path == null)
-                return;
-            await RunTaskAsync(TaskKind.SaveState, $"Saving state to {Path.GetFileName(path)}", async _ =>
+            if (await PickStatePathAsync() is { } path)
+                await RunTaskAsync(TaskKind.SaveState, $"Saving state to {Path.GetFileName(path)}", _ => SaveStateToAsync(path));
+        }
+
+        private Task<string> PickStatePathAsync()
+        {
+            var game = Session.Game.Name;
+            var name = Path.GetFileName(GameStatePath) ?? string.Join("_", game.Split(Path.GetInvalidFileNameChars())) + SessionState.Extension;
+            return Dialogs.PickSaveFileAsync($"Save {game} state", name, StateFolder, new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
+        }
+
+        private async Task<bool> SaveStateToAsync(string path)
+        {
+            Session.Status.SetStatus($"Saving state to {path}...");
+            try
             {
-                try
-                {
-                    await Session.SaveStateAsync(path);
-                    Session.Status.SetStatus($"State saved to {path}");
-                }
-                catch (System.Exception e)
-                {
-                    Logger.Error("Unable to save the state", e);
-                    Session.Status.SetStatus("Unable to save the state, see the Log");
-                }
-            });
+                await Session.SaveStateAsync(path);
+            }
+            catch (System.Exception e)
+            {
+                Logger.Error("Unable to save the state", e);
+                Session.Status.SetStatus("Unable to save the state, see the Log");
+                return false;
+            }
+            SetGameStatePath(path);
+            Session.Status.SetStatus($"State saved to {path}");
+            return true;
+        }
+
+        private void SetGameStatePath(string path)
+        {
+            var game = Session.Game.Name;
+            Settings.GameStates.Remove(game);
+            if (path != null)
+            {
+                foreach (var other in Settings.GameStates.Where(x => string.Equals(x.Value, path, System.StringComparison.OrdinalIgnoreCase)).Select(x => x.Key).ToList())
+                    Settings.GameStates.Remove(other);
+                Settings.GameStates[game] = path;
+                Settings.StatesFolder = Path.GetDirectoryName(path);
+            }
+            Session.SaveSettings();
+        }
+
+        private async Task AutoSaveStateAsync()
+        {
+            if (!Settings.AutoSaveState || GameStatePath is not { } path || Session.CannotSaveStateReason() != null)
+                return;
+            var summary = Session.Status.Status;
+            await SaveStateToAsync(path);
+            Session.Status.SetStatus(summary);
         }
 
         [RelayCommand]
         private async Task LoadState()
         {
-            var files = await Dialogs.PickFilesAsync("Load state", false, saveDirectory, new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
+            var files = await Dialogs.PickFilesAsync("Load state", false, StateFolder, new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
             if (files != null)
                 await LoadStateFileAsync(files[0]);
         }
@@ -131,9 +169,9 @@ namespace AnimeStudio.GUI.ViewModels
                 }
                 catch (System.Exception e) when (e is InvalidDataException or IOException or System.UnauthorizedAccessException)
                 {
-                    Session.Status.SetStatus(quiet ? "The last session could not be restored, see the Log" : "The state could not be restored");
+                    Session.Status.SetStatus(quiet ? $"The {Session.Game.Name} state could not be restored, see the Log" : "The state could not be restored");
                     if (quiet)
-                        Logger.Warning($"The last session could not be restored: {e.Message}");
+                        Logger.Warning($"The {Session.Game.Name} state ({path}) could not be restored: {e.Message}");
                     else
                         await Dialogs.ShowMessageAsync("Load state", e.Message);
                     return;
@@ -143,42 +181,54 @@ namespace AnimeStudio.GUI.ViewModels
                 ClearViews();
                 ShowLoaded(await restore);
                 Game.Refresh();
+                SetGameStatePath(path);
             });
         }
 
-        private async Task SaveLastStateAsync()
+        public async Task RestoreGameStateAsync()
         {
-            if (!Settings.RestoreLastState || Session.CannotSaveStateReason() != null)
-                return;
-            var summary = Session.Status.Status;
-            Session.Status.SetStatus("Saving the session for the next start...");
-            try
-            {
-                await Session.SaveStateAsync(StudioSession.LastStatePath);
-            }
-            catch (System.Exception e)
-            {
-                Logger.Warning($"Unable to save the session for the next start: {e.Message}");
-            }
-            Session.Status.SetStatus(summary);
+            if (GameStatePath is { } path && File.Exists(path))
+                await LoadStateFileAsync(path, quiet: true);
         }
 
-        private static void DeleteLastState()
+        private bool closePrompted;
+
+        public async Task<bool> PrepareCloseAsync()
         {
+            if (IsWorking || Session.CannotSaveStateReason() != null)
+                return true;
+            if (closePrompted)
+                return false;
+            closePrompted = true;
             try
             {
-                File.Delete(StudioSession.LastStatePath);
+                var save = Settings.CloseSave switch
+                {
+                    CloseSaveMode.Always => true,
+                    CloseSaveMode.Never => false,
+                    _ => await AskSaveOnCloseAsync(),
+                };
+                if (save != true)
+                    return save == false;
+                var path = Settings.CloseSave == CloseSaveMode.Always && GameStatePath is { } known ? known : await PickStatePathAsync();
+                if (path == null)
+                    return false;
+                return await SaveStateToAsync(path)
+                    || await Dialogs.ConfirmAsync("Save session", "The state could not be saved, see the Log. Close anyway ?");
             }
-            catch (System.Exception e) when (e is IOException or System.UnauthorizedAccessException)
+            finally
             {
-                Logger.Warning($"Unable to delete the saved session: {e.Message}");
+                closePrompted = false;
             }
         }
 
-        public async Task OnOpenedAsync()
+        private async Task<bool?> AskSaveOnCloseAsync()
         {
-            if (Settings.RestoreLastState && File.Exists(StudioSession.LastStatePath))
-                await LoadStateFileAsync(StudioSession.LastStatePath, quiet: true);
+            var choice = await Dialogs.ChooseAsync("Save session ?",
+                $"Save the loaded session as the {Session.Game.Name} state, so it opens again the next time {Session.Game.Name} is selected, without loading the game files ?" + System.Environment.NewLine + System.Environment.NewLine +
+                "Options > Asset loading > When closing changes this.",
+                "Save", "Don't save", "Cancel");
+            return choice switch { "Save" => true, "Don't save" => false, _ => null };
         }
         #endregion
 
@@ -208,7 +258,7 @@ namespace AnimeStudio.GUI.ViewModels
                 await ResetViewAsync();
                 AssetsHelper.Clear();
                 AssetBrowser.Clear();
-                DeleteLastState();
+                SetGameStatePath(null);
             });
             Session.Status.SetStatus("Reset successfully !!");
         }
@@ -250,7 +300,11 @@ namespace AnimeStudio.GUI.ViewModels
             Session.Status.SetStatus($"Finished extracting {count} files.");
         }
 
-        public Task OnGameChangedAsync() => RunTaskAsync(TaskKind.Unload, "Unloading for the new game", _ => ResetViewAsync());
+        public async Task OnGameChangedAsync()
+        {
+            await RunTaskAsync(TaskKind.Unload, "Unloading for the new game", _ => ResetViewAsync());
+            _ = RestoreGameStateAsync();
+        }
 
         public async void GoToSceneHierarchy(AssetRow row)
         {

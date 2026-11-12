@@ -85,8 +85,14 @@
                     <MenuItem Header="Allow duplicates" ToggleType="CheckBox" IsChecked="{Binding AllowDuplicates, Mode=TwoWay}" />
                     <MenuItem Header="Use bundle container name" ToggleType="CheckBox" IsChecked="{Binding UseBundleContainerName, Mode=TwoWay}" />
                     <MenuItem Header="Skip container recovery" ToggleType="CheckBox" IsChecked="{Binding SkipContainer, Mode=TwoWay}" />
-                    <MenuItem Header="Restore last session at start" ToggleType="CheckBox" IsChecked="{Binding RestoreLastState, Mode=TwoWay}"
-                              ToolTip.Tip="Saves what is loaded after each load and opens it again at the next start, without loading the game files. Reset clears it." />
+                    <MenuItem Header="Save state after each load" ToggleType="CheckBox" IsChecked="{Binding AutoSaveState, Mode=TwoWay}"
+                              ToolTip.Tip="Saves what is loaded to the game's state file right after each load, so a crash or a hang doesn't lose it. Needs a state saved once for the game (File > Save state)." />
+                    <MenuItem Header="When closing">
+                        <MenuItem Header="Ask to save the session" ToggleType="Radio" GroupName="closesave" IsChecked="{Binding CloseSaveAsk, Mode=TwoWay}" />
+                        <MenuItem Header="Always save the session" ToggleType="Radio" GroupName="closesave" IsChecked="{Binding CloseSaveAlways, Mode=TwoWay}"
+                                  ToolTip.Tip="Saves to the game's state file without asking, the file is only picked the first time." />
+                        <MenuItem Header="Never save the session" ToggleType="Radio" GroupName="closesave" IsChecked="{Binding CloseSaveNever, Mode=TwoWay}" />
+                    </MenuItem>
                 </MenuItem>
                 <MenuItem Icon="{StaticResource CodiconSettingsGear}" Header="General">
                     <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />

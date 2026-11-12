@@ -58,38 +58,46 @@ namespace AnimeStudio.App
             // a failed save keeps the previous state
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
             var temp = path + ".tmp";
-            using (var stream = File.Create(temp))
-            using (var brotli = new BrotliStream(stream, CompressionLevel.Fastest))
-            using (var writer = new BinaryWriter(new BufferedStream(brotli, 1 << 16), Encoding.UTF8))
+            try
             {
-                writer.Write(Magic);
-                writer.Write(FormatVersion);
-                writer.Write((int)context.Game.Type);
-                writer.Write(context.Game.Name ?? string.Empty);
-                writer.Write(title ?? string.Empty);
-                writer.Write(DateTime.UtcNow.Ticks);
-                writer.Write(AppInfo.Version ?? string.Empty);
-                writer.Write(files.Count);
-                writer.Write(catalog.Rows.Count);
-                writer.Write(sources.Count);
-                foreach (var source in sources)
+                using (var stream = File.Create(temp))
+                using (var brotli = new BrotliStream(stream, CompressionLevel.Fastest))
+                using (var writer = new BinaryWriter(new BufferedStream(brotli, 1 << 16), Encoding.UTF8))
                 {
-                    writer.Write(source.Path);
-                    writer.Write(source.Length);
-                    writer.Write(source.LastWriteUtc.Ticks);
+                    writer.Write(Magic);
+                    writer.Write(FormatVersion);
+                    writer.Write((int)context.Game.Type);
+                    writer.Write(context.Game.Name ?? string.Empty);
+                    writer.Write(title ?? string.Empty);
+                    writer.Write(DateTime.UtcNow.Ticks);
+                    writer.Write(AppInfo.Version ?? string.Empty);
+                    writer.Write(files.Count);
+                    writer.Write(catalog.Rows.Count);
+                    writer.Write(sources.Count);
+                    foreach (var source in sources)
+                    {
+                        writer.Write(source.Path);
+                        writer.Write(source.Length);
+                        writer.Write(source.LastWriteUtc.Ticks);
+                    }
+
+                    manager.WriteState(writer);
+
+                    writer.Write(catalog.ProductName ?? string.Empty);
+                    writer.Write(catalog.Rows.Count);
+                    foreach (var row in catalog.Rows)
+                        WriteRow(writer, row, fileIndex);
+
+                    catalog.Scene.Write(writer, x => fileIndex.TryGetValue(x, out var index) ? index : -1);
+                    WriteClasses(writer, catalog.Classes);
                 }
-
-                manager.WriteState(writer);
-
-                writer.Write(catalog.ProductName ?? string.Empty);
-                writer.Write(catalog.Rows.Count);
-                foreach (var row in catalog.Rows)
-                    WriteRow(writer, row, fileIndex);
-
-                catalog.Scene.Write(writer, x => fileIndex.TryGetValue(x, out var index) ? index : -1);
-                WriteClasses(writer, catalog.Classes);
+                File.Move(temp, path, true);
             }
-            File.Move(temp, path, true);
+            catch
+            {
+                File.Delete(temp);
+                throw;
+            }
         }
 
         public static Header ReadHeader(string path)

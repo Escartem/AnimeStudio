@@ -64,6 +64,8 @@ namespace AnimeStudio.GUI.Services
 
         public async Task<bool> ConfirmAsync(string title, string message) => await ShowAsync(title, message, "Yes", "No") == "Yes";
 
+        public Task<string> ChooseAsync(string title, string message, params string[] buttons) => ShowAsync(title, message, buttons);
+
         private async Task<string> ShowAsync(string title, string message, params string[] buttons)
         {
             string result = null;
