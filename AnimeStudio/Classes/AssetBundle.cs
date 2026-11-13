@@ -12,11 +12,11 @@ namespace AnimeStudio
         public int preloadSize;
         public PPtr<Object> asset;
 
-        public AssetInfo(ObjectReader reader)
+        public AssetInfo(ref FieldReader f)
         {
-            preloadIndex = reader.ReadInt32();
-            preloadSize = reader.ReadInt32();
-            asset = new PPtr<Object>(reader);
+            preloadIndex = f.Int32("preloadIndex");
+            preloadSize = f.Int32("preloadSize");
+            asset = f.PPtr<Object>("asset");
         }
     }
 
@@ -27,24 +27,9 @@ namespace AnimeStudio
 
         public AssetBundle(ObjectReader reader) : base(reader)
         {
-            if (reader.Game.Type.IsArknightsEndfieldCB3() || reader.Game.Type.IsArknightsEndfield())
-            {
-                var m_PathFlags = reader.ReadInt32();
-            }
-
-            var m_PreloadTableSize = reader.ReadInt32();
-            m_PreloadTable = new List<PPtr<Object>>();
-            for (int i = 0; i < m_PreloadTableSize; i++)
-            {
-                m_PreloadTable.Add(new PPtr<Object>(reader));
-            }
-
-            var m_ContainerSize = reader.ReadInt32();
-            m_Container = new List<KeyValuePair<string, AssetInfo>>();
-            for (int i = 0; i < m_ContainerSize; i++)
-            {
-                m_Container.Add(new KeyValuePair<string, AssetInfo>(reader.ReadAlignedString(), new AssetInfo(reader)));
-            }
+            ref var f = ref reader.Fields;
+            m_PreloadTable = f.PPtrList<Object>("m_PreloadTable");
+            m_Container = f.List("m_Container", static (ref FieldReader e) => new KeyValuePair<string, AssetInfo>(e.String("first"), e.Struct("second", static (ref FieldReader a) => new AssetInfo(ref a))));
         }
     }
 }

@@ -7,10 +7,10 @@ namespace AnimeStudio
         public PPtr<Object> Object;
         public ulong Size;
 
-        public Index(ObjectReader reader)
+        public Index(ref FieldReader f)
         {
-            Object = new PPtr<Object>(reader);
-            Size = reader.ReadUInt64();
+            Object = new PPtr<Object>(f.Int32("m_FileID"), f.Integer("m_PathID"), f.Object.assetsFile);
+            Size = f.UInt64("m_FileSize");
         }
     }
 
@@ -23,21 +23,11 @@ namespace AnimeStudio
 
         public IndexObject(ObjectReader reader) : base(reader)
         {
-            Count = reader.ReadInt32();
-            AssetMap = new List<KeyValuePair<string, Index>>();
-            for (int i = 0; i < Count; i++)
-            {
-                string name = "";
-                if (reader.Game.Type.IsHYGCB1())
-                {
-                    name = reader.ReadUInt32().ToString("x8");
-                }
-                else
-                {
-                    name = reader.ReadAlignedString();
-                }
-                AssetMap.Add(new KeyValuePair<string, Index>(name, new Index(reader)));
-            }
+            // strings, or 32 bit hashes on HYG
+            AssetMap = reader.Fields.List("m_AssetIndex", static (ref FieldReader e) => new KeyValuePair<string, Index>(
+                e.TypeOf("first") == "string" ? e.String("first") : e.UInt32("first").ToString("x8"),
+                e.Struct("second", static (ref FieldReader i) => new Index(ref i))));
+            Count = AssetMap.Count;
         }
     } 
 }

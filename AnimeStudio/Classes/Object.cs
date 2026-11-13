@@ -1,4 +1,4 @@
-﻿using K4os.Hash.xxHash;
+using K4os.Hash.xxHash;
 using Newtonsoft.Json;
 using System;
 using System.Buffers;
@@ -49,7 +49,8 @@ namespace AnimeStudio
 
             Logger.Verbose($"Attempting to read object {type} with {m_PathID} in file {assetsFile.fileName}, starting from offset 0x{reader.byteStart:X8} with size of 0x{byteSize:X8} !!");
 
-            if (platform == BuildTarget.NoTarget)
+            Layouts.Begin(reader);
+            if (!reader.Fields.IsActive && platform == BuildTarget.NoTarget)
             {
                 var m_ObjectHideFlags = reader.ReadUInt32();
             }
@@ -63,9 +64,10 @@ namespace AnimeStudio
             {
                 var pos = reader.Position;
                 reader.Reset();
-                var hash = Texture2DExtensions.GetImageHash(new Texture2D(reader));
+                var texture = ObjectFactory.Create(reader) as Texture2D;
                 reader.Position = pos;
-                return hash;
+                if (texture != null)
+                    return Texture2DExtensions.GetImageHash(texture);
             }
 
             return ComputeRawHash(reader).ToString("x");

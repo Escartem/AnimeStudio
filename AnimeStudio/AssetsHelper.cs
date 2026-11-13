@@ -377,7 +377,7 @@ namespace AnimeStudio
             {
                 this.request = request;
                 var types = request.AssetMapTypes;
-                if (request.Game.Type.IsGISubGroup() || types.HasFlag(ExportListType.JSON))
+                if (request.Game.Hooks.UsesAssetIndex || types.HasFlag(ExportListType.JSON))
                 {
                     entries = new List<AssetEntry>();
                     return;
@@ -546,7 +546,8 @@ namespace AnimeStudio
                         switch (objectReader.type)
                         {
                             case ClassIDType.AssetBundle when ClassIDType.AssetBundle.CanParse():
-                                var assetBundle = new AssetBundle(objectReader);
+                                if (ObjectFactory.Create(objectReader) is not AssetBundle assetBundle)
+                                    break;
                                 foreach (var m_Container in assetBundle.m_Container)
                                 {
                                     var preloadIndex = m_Container.Value.preloadIndex;
@@ -570,7 +571,8 @@ namespace AnimeStudio
                                 exportable = ClassIDType.AssetBundle.CanExport();
                                 break;
                             case ClassIDType.GameObject when ClassIDType.GameObject.CanParse():
-                                var gameObject = new GameObject(objectReader);
+                                if (ObjectFactory.Create(objectReader) is not GameObject gameObject)
+                                    break;
                                 obj = gameObject;
                                 asset.Name = gameObject.m_Name;
                                 gameObjectNames[(assetsFile, objInfo.m_PathID)] = gameObject.m_Name;
@@ -605,7 +607,8 @@ namespace AnimeStudio
                                 exportable = ClassIDType.NapAssetBundleIndexAsset.CanExport();
                                 break;
                             case ClassIDType.IndexObject when ClassIDType.IndexObject.CanParse():
-                                var indexObject = new IndexObject(objectReader);
+                                if (ObjectFactory.Create(objectReader) is not IndexObject indexObject)
+                                    break;
                                 obj = null;
                                 foreach (var index in indexObject.AssetMap)
                                 {
@@ -792,7 +795,7 @@ namespace AnimeStudio
 
         private static void UpdateContainers(List<AssetEntry> assets, Game game)
         {
-            if (game.Type.IsGISubGroup() && assets.Count > 0)
+            if (game.Hooks.UsesAssetIndex && assets.Count > 0)
             {
                 Logger.Info("Updating Containers...");
                 foreach (var asset in assets)

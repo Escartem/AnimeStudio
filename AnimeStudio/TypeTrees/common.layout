@@ -1,0 +1,7 @@
+# Applies to every game.
+game *
+versions * stock noblob
+
+# Some games strip the platform blob: from 2020.2, its length not fitting in the object means there is none.
+class Texture2D when noblob unity>=2020.2
+remove m_PlatformBlob

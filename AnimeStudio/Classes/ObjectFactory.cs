@@ -95,7 +95,23 @@ namespace AnimeStudio
             };
         }
 
-        public static Object Create(ObjectReader objectReader) => objectReader.type switch
+        // A layout only class falls back to a plain Object when it has no layout or fails to read, it can still be dumped.
+        public static Object Create(ObjectReader objectReader)
+        {
+            if (Layouts.IsLayoutOnly(objectReader.type) && !Layouts.HasLayout(objectReader))
+                return new Object(objectReader);
+            try
+            {
+                return CreateObject(objectReader);
+            }
+            catch (LayoutException e) when (objectReader.Fields.IsActive)
+            {
+                Layouts.Failed(objectReader, e);
+                return Layouts.IsLayoutOnly(objectReader.type) ? new Object(objectReader) : CreateObject(objectReader);
+            }
+        }
+
+        private static Object CreateObject(ObjectReader objectReader) => objectReader.type switch
         {
             ClassIDType.Animation when ClassIDType.Animation.CanParse() => new Animation(objectReader),
             ClassIDType.AnimationClip when ClassIDType.AnimationClip.CanParse() => new AnimationClip(objectReader),

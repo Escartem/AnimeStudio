@@ -63,7 +63,6 @@ namespace AnimeStudio.FbxExport
             }
         }
 
-        // Nodes
 
         private void ExportFrames(List<ImportedFrame> meshFrames)
         {
@@ -175,7 +174,6 @@ namespace AnimeStudio.FbxExport
             }
         }
 
-        // Meshes
 
         private void ExportMesh(FbxNode frameNode, ImportedMesh importedMesh)
         {

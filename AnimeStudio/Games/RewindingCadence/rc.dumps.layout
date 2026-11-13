@@ -1,0 +1,3454 @@
+# Rewinding Cadence, from the type trees of 0.0.0.154.
+game RewindingCadence
+unity 2022.3.34f1
+
+class AudioManager only
+when RewindingCadence
+set m_RealVoiceCount noalign
+
+class QualitySettings only
+when RewindingCadence
+set m_QualitySettings.Array.data version=4
+set m_QualitySettings.streamingMipmapsAddAllCameras noalign
+after m_QualitySettings.enableLODCrossFade
+	bool preserveLastLOD // align
+	int globalLODOffset
+after m_QualitySettings.streamingMipmapsAddAllCameras
+	bool streamingMipmapsBudgetCalculateActive // align
+
+class PhysicsManager only
+when RewindingCadence
+after m_FastMotionThreshold
+	bool m_DisableUseFastMidphase
+
+class MeshCollider only
+when RewindingCadence
+after m_Enabled
+	int m_CustomMaterialOptions
+
+class BoxCollider only
+when RewindingCadence
+after m_Enabled
+	int m_CustomMaterialOptions // align
+
+class ComputeShader only
+when RewindingCadence
+after variants.kernels.uniqueVariants.threadGroupSize
+	bool isTileShader // align
+
+class AudioSource only
+when RewindingCadence
+set rolloffCustomCurve version=3
+set panLevelCustomCurve version=3
+set spreadCustomCurve version=3
+set reverbZoneMixCustomCurve version=3
+after rolloffCustomCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after panLevelCustomCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after spreadCustomCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after reverbZoneMixCustomCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+
+class TrailRenderer only
+when RewindingCadence
+set Base version=4
+set m_Parameters.widthCurve version=3
+after m_ApplyActiveColorSpace
+	bool m_InsertSmoothPoint // align
+	float m_MinAngleError
+after m_Parameters.widthCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+
+class Light only
+when RewindingCadence
+after m_UseViewFrustumForShadowCasterCull
+	Vector3f m_BoundingBoxSizeOverride
+		float x
+		float y
+		float z
+	Vector3f m_BoundingBoxCenterOverride
+		float x
+		float y
+		float z
+	bool m_UseBoundingBoxOverride // align
+after m_Shadows.m_UseCullingMatrixOverride
+	BitField m_ShadowCasterMask // version=2
+		unsigned int m_Bits
+
+class Texture3D only
+when RewindingCadence
+set m_IsReadable noalign
+after m_IsReadable
+	bool m_IsDisableAutoUpload // align
+
+class LineRenderer only
+when RewindingCadence
+set m_Parameters.widthCurve version=3
+after m_Parameters.widthCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+
+class NavMeshProjectSettings only
+when RewindingCadence
+after m_Settings.debug
+	int highJobPriority
+
+class PlayerSettings only
+when RewindingCadence
+set gpuSkinning align
+remove mobileMTRenderingBaked
+remove AID
+remove playerMinOpenGLESVersion
+after m_SpriteBatchVertexThreshold
+	int m_ActiveBackBufferSRGBWrite
+after captureSingleScreen
+	bool autoUpdateCanvasRectTransform
+after macAppStoreCategory
+	bool vertexAttributePacking
+	bool subShaderStreaming
+	bool buildShaderIgnoreMaterial
+	bool compressShaderVariantCode
+after gpuSkinning
+	unsigned int vertexSkinMaxBoneCount
+	bool vertexSkinning
+after vulkanNumSwapchainBuffers
+	unsigned int vulkanMinNumOfRenderTargets
+
+class SphereCollider only
+when RewindingCadence
+after m_Enabled
+	int m_CustomMaterialOptions // align
+
+class CapsuleCollider only
+when RewindingCadence
+after m_Enabled
+	int m_CustomMaterialOptions // align
+
+class CharacterController only
+when RewindingCadence
+after m_Enabled
+	int m_CustomMaterialOptions
+
+class TerrainCollider only
+when RewindingCadence
+after m_Enabled
+	int m_CustomMaterialOptions // align
+
+class TerrainData only
+when RewindingCadence
+after m_Name
+	bool m_PhysicsOnly // align
+
+class AudioLowPassFilter only
+when RewindingCadence
+set lowpassLevelCustomCurve version=3
+after lowpassLevelCustomCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+
+class Texture2DArray only
+when RewindingCadence
+set m_IsReadable noalign
+after m_IsReadable
+	bool m_IsDisableAutoUpload // align
+
+class ParticleSystem only
+when RewindingCadence
+set startDelay.maxCurve version=3
+set startDelay.minCurve version=3
+set InitialModule.startLifetime.maxCurve version=3
+set InitialModule.startLifetime.minCurve version=3
+set InitialModule.startSpeed.maxCurve version=3
+set InitialModule.startSpeed.minCurve version=3
+set InitialModule.startSize.maxCurve version=3
+set InitialModule.startSize.minCurve version=3
+set InitialModule.startSizeY.maxCurve version=3
+set InitialModule.startSizeY.minCurve version=3
+set InitialModule.startSizeZ.maxCurve version=3
+set InitialModule.startSizeZ.minCurve version=3
+set InitialModule.startRotationX.maxCurve version=3
+set InitialModule.startRotationX.minCurve version=3
+set InitialModule.startRotationY.maxCurve version=3
+set InitialModule.startRotationY.minCurve version=3
+set InitialModule.startRotation.maxCurve version=3
+set InitialModule.startRotation.minCurve version=3
+set InitialModule.gravityModifier.maxCurve version=3
+set InitialModule.gravityModifier.minCurve version=3
+set ShapeModule.m_MeshSpawn.speed.maxCurve version=3
+set ShapeModule.m_MeshSpawn.speed.minCurve version=3
+set ShapeModule.radius.speed.maxCurve version=3
+set ShapeModule.radius.speed.minCurve version=3
+set ShapeModule.arc.speed.maxCurve version=3
+set ShapeModule.arc.speed.minCurve version=3
+set EmissionModule.rateOverTime.maxCurve version=3
+set EmissionModule.rateOverTime.minCurve version=3
+set EmissionModule.rateOverDistance.maxCurve version=3
+set EmissionModule.rateOverDistance.minCurve version=3
+set EmissionModule.m_Bursts.countCurve.maxCurve version=3
+set EmissionModule.m_Bursts.countCurve.minCurve version=3
+set SizeModule.curve.maxCurve version=3
+set SizeModule.curve.minCurve version=3
+set SizeModule.y.maxCurve version=3
+set SizeModule.y.minCurve version=3
+set SizeModule.z.maxCurve version=3
+set SizeModule.z.minCurve version=3
+set RotationModule.x.maxCurve version=3
+set RotationModule.x.minCurve version=3
+set RotationModule.y.maxCurve version=3
+set RotationModule.y.minCurve version=3
+set RotationModule.curve.maxCurve version=3
+set RotationModule.curve.minCurve version=3
+set UVModule.frameOverTime.maxCurve version=3
+set UVModule.frameOverTime.minCurve version=3
+set UVModule.startFrame.maxCurve version=3
+set UVModule.startFrame.minCurve version=3
+set VelocityModule.x.maxCurve version=3
+set VelocityModule.x.minCurve version=3
+set VelocityModule.y.maxCurve version=3
+set VelocityModule.y.minCurve version=3
+set VelocityModule.z.maxCurve version=3
+set VelocityModule.z.minCurve version=3
+set VelocityModule.orbitalX.maxCurve version=3
+set VelocityModule.orbitalX.minCurve version=3
+set VelocityModule.orbitalY.maxCurve version=3
+set VelocityModule.orbitalY.minCurve version=3
+set VelocityModule.orbitalZ.maxCurve version=3
+set VelocityModule.orbitalZ.minCurve version=3
+set VelocityModule.orbitalOffsetX.maxCurve version=3
+set VelocityModule.orbitalOffsetX.minCurve version=3
+set VelocityModule.orbitalOffsetY.maxCurve version=3
+set VelocityModule.orbitalOffsetY.minCurve version=3
+set VelocityModule.orbitalOffsetZ.maxCurve version=3
+set VelocityModule.orbitalOffsetZ.minCurve version=3
+set VelocityModule.radial.maxCurve version=3
+set VelocityModule.radial.minCurve version=3
+set VelocityModule.speedModifier.maxCurve version=3
+set VelocityModule.speedModifier.minCurve version=3
+set InheritVelocityModule.m_Curve.maxCurve version=3
+set InheritVelocityModule.m_Curve.minCurve version=3
+set LifetimeByEmitterSpeedModule.m_Curve.maxCurve version=3
+set LifetimeByEmitterSpeedModule.m_Curve.minCurve version=3
+set ForceModule.x.maxCurve version=3
+set ForceModule.x.minCurve version=3
+set ForceModule.y.maxCurve version=3
+set ForceModule.y.minCurve version=3
+set ForceModule.z.maxCurve version=3
+set ForceModule.z.minCurve version=3
+set ExternalForcesModule.multiplierCurve.maxCurve version=3
+set ExternalForcesModule.multiplierCurve.minCurve version=3
+set ClampVelocityModule.x.maxCurve version=3
+set ClampVelocityModule.x.minCurve version=3
+set ClampVelocityModule.y.maxCurve version=3
+set ClampVelocityModule.y.minCurve version=3
+set ClampVelocityModule.z.maxCurve version=3
+set ClampVelocityModule.z.minCurve version=3
+set ClampVelocityModule.magnitude.maxCurve version=3
+set ClampVelocityModule.magnitude.minCurve version=3
+set ClampVelocityModule.drag.maxCurve version=3
+set ClampVelocityModule.drag.minCurve version=3
+set NoiseModule.strength.maxCurve version=3
+set NoiseModule.strength.minCurve version=3
+set NoiseModule.strengthY.maxCurve version=3
+set NoiseModule.strengthY.minCurve version=3
+set NoiseModule.strengthZ.maxCurve version=3
+set NoiseModule.strengthZ.minCurve version=3
+set NoiseModule.scrollSpeed.maxCurve version=3
+set NoiseModule.scrollSpeed.minCurve version=3
+set NoiseModule.remap.maxCurve version=3
+set NoiseModule.remap.minCurve version=3
+set NoiseModule.remapY.maxCurve version=3
+set NoiseModule.remapY.minCurve version=3
+set NoiseModule.remapZ.maxCurve version=3
+set NoiseModule.remapZ.minCurve version=3
+set NoiseModule.positionAmount.maxCurve version=3
+set NoiseModule.positionAmount.minCurve version=3
+set NoiseModule.rotationAmount.maxCurve version=3
+set NoiseModule.rotationAmount.minCurve version=3
+set NoiseModule.sizeAmount.maxCurve version=3
+set NoiseModule.sizeAmount.minCurve version=3
+set SizeBySpeedModule.curve.maxCurve version=3
+set SizeBySpeedModule.curve.minCurve version=3
+set SizeBySpeedModule.y.maxCurve version=3
+set SizeBySpeedModule.y.minCurve version=3
+set SizeBySpeedModule.z.maxCurve version=3
+set SizeBySpeedModule.z.minCurve version=3
+set RotationBySpeedModule.x.maxCurve version=3
+set RotationBySpeedModule.x.minCurve version=3
+set RotationBySpeedModule.y.maxCurve version=3
+set RotationBySpeedModule.y.minCurve version=3
+set RotationBySpeedModule.curve.maxCurve version=3
+set RotationBySpeedModule.curve.minCurve version=3
+set CollisionModule.m_Dampen.maxCurve version=3
+set CollisionModule.m_Dampen.minCurve version=3
+set CollisionModule.m_Bounce.maxCurve version=3
+set CollisionModule.m_Bounce.minCurve version=3
+set CollisionModule.m_EnergyLossOnCollision.maxCurve version=3
+set CollisionModule.m_EnergyLossOnCollision.minCurve version=3
+set LightsModule.rangeCurve.maxCurve version=3
+set LightsModule.rangeCurve.minCurve version=3
+set LightsModule.intensityCurve.maxCurve version=3
+set LightsModule.intensityCurve.minCurve version=3
+set TrailModule.lifetime.maxCurve version=3
+set TrailModule.lifetime.minCurve version=3
+set TrailModule.widthOverTrail.maxCurve version=3
+set TrailModule.widthOverTrail.minCurve version=3
+set CustomDataModule.vector0_0.maxCurve version=3
+set CustomDataModule.vector0_0.minCurve version=3
+set CustomDataModule.vector0_1.maxCurve version=3
+set CustomDataModule.vector0_1.minCurve version=3
+set CustomDataModule.vector0_2.maxCurve version=3
+set CustomDataModule.vector0_2.minCurve version=3
+set CustomDataModule.vector0_3.maxCurve version=3
+set CustomDataModule.vector0_3.minCurve version=3
+set CustomDataModule.vector1_0.maxCurve version=3
+set CustomDataModule.vector1_0.minCurve version=3
+set CustomDataModule.vector1_1.maxCurve version=3
+set CustomDataModule.vector1_1.minCurve version=3
+set CustomDataModule.vector1_2.maxCurve version=3
+set CustomDataModule.vector1_2.minCurve version=3
+set CustomDataModule.vector1_3.maxCurve version=3
+set CustomDataModule.vector1_3.minCurve version=3
+after startDelay.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after startDelay.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startLifetime.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startLifetime.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startSpeed.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startSpeed.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startSize.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startSize.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startSizeY.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startSizeY.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startSizeZ.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startSizeZ.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startRotationX.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startRotationX.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startRotationY.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startRotationY.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startRotation.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.startRotation.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.gravityModifier.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InitialModule.gravityModifier.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after EmissionModule.rateOverTime.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after EmissionModule.rateOverTime.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after EmissionModule.rateOverDistance.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after EmissionModule.rateOverDistance.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeModule.curve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeModule.curve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeModule.y.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeModule.y.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeModule.z.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeModule.z.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationModule.x.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationModule.x.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationModule.y.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationModule.y.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationModule.curve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationModule.curve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after UVModule.frameOverTime.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after UVModule.frameOverTime.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after UVModule.startFrame.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after UVModule.startFrame.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.x.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.x.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.y.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.y.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.z.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.z.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalX.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalX.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalY.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalY.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalZ.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalZ.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalOffsetX.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalOffsetX.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalOffsetY.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalOffsetY.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalOffsetZ.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.orbitalOffsetZ.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.radial.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.radial.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.speedModifier.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after VelocityModule.speedModifier.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InheritVelocityModule.m_Curve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after InheritVelocityModule.m_Curve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after LifetimeByEmitterSpeedModule.m_Curve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after LifetimeByEmitterSpeedModule.m_Curve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ForceModule.x.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ForceModule.x.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ForceModule.y.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ForceModule.y.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ForceModule.z.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ForceModule.z.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ExternalForcesModule.multiplierCurve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ExternalForcesModule.multiplierCurve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ClampVelocityModule.x.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ClampVelocityModule.x.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ClampVelocityModule.y.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ClampVelocityModule.y.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ClampVelocityModule.z.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ClampVelocityModule.z.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ClampVelocityModule.magnitude.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ClampVelocityModule.magnitude.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ClampVelocityModule.drag.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ClampVelocityModule.drag.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.strength.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.strength.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.strengthY.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.strengthY.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.strengthZ.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.strengthZ.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.scrollSpeed.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.scrollSpeed.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.remap.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.remap.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.remapY.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.remapY.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.remapZ.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.remapZ.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.positionAmount.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.positionAmount.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.rotationAmount.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.rotationAmount.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.sizeAmount.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after NoiseModule.sizeAmount.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeBySpeedModule.curve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeBySpeedModule.curve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeBySpeedModule.y.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeBySpeedModule.y.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeBySpeedModule.z.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after SizeBySpeedModule.z.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationBySpeedModule.x.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationBySpeedModule.x.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationBySpeedModule.y.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationBySpeedModule.y.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationBySpeedModule.curve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after RotationBySpeedModule.curve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CollisionModule.m_Dampen.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CollisionModule.m_Dampen.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CollisionModule.m_Bounce.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CollisionModule.m_Bounce.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CollisionModule.m_EnergyLossOnCollision.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CollisionModule.m_EnergyLossOnCollision.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after LightsModule.rangeCurve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after LightsModule.rangeCurve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after LightsModule.intensityCurve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after LightsModule.intensityCurve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after TrailModule.lifetime.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after TrailModule.lifetime.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after TrailModule.widthOverTrail.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after TrailModule.widthOverTrail.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector0_0.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector0_0.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector0_1.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector0_1.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector0_2.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector0_2.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector0_3.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector0_3.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector1_0.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector1_0.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector1_1.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector1_1.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector1_2.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector1_2.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector1_3.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after CustomDataModule.vector1_3.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ShapeModule.m_MeshSpawn.speed.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ShapeModule.m_MeshSpawn.speed.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ShapeModule.radius.speed.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ShapeModule.radius.speed.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ShapeModule.arc.speed.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after ShapeModule.arc.speed.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after EmissionModule.m_Bursts.countCurve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after EmissionModule.m_Bursts.countCurve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+
+class ParticleSystemRenderer only
+when RewindingCadence
+set Base version=7
+after m_TrailVertexStreams
+	bool m_UseOverrideRendererBoundsRuntime // align
+	AABB m_OverrideBounds
+		Vector3f m_Center
+			float x
+			float y
+			float z
+		Vector3f m_Extent
+			float x
+			float y
+			float z
+
+class LODGroup only
+when RewindingCadence
+set Base version=4
+set m_LastLODIsBillboard noalign
+after m_Size
+	int m_LocalLODOffset
+after m_LastLODIsBillboard
+	bool m_IsDistanceBased
+	bool m_LODMetricEditable // align
+after m_LODs.screenRelativeHeight
+	float distanceToCamera
+
+class AnimatorOverrideController only
+when RewindingCadence
+set Base version=4
+after m_Controller
+	bool m_UseBakedBinding
+	bool m_DynamicLoadClips // align
+	unsigned int m_AnimationSetBindingsBlobSize
+	AnimationSetBindings m_AnimationSetBindings
+		vector genericBindings
+			Array Array // array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		vector genericIntBindings
+			Array Array // array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		vector genericPPtrBindings
+			Array Array // array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		unsigned int transformBindingsNonConstantSize
+		vector transformBindings
+			Array Array // array
+				int size
+				TransformBinding data
+					unsigned int path
+					int bindType
+		vector constantCurveValues
+			Array Array // array
+				int size
+				float data
+		vector allGenericBindings
+			Array Array // array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		vector allBoundIndex
+			Array Array // array
+				int size
+				BoundIndex data
+					int type
+					int index
+					int constantType
+					staticvector constantValue
+						Array Array // array
+							int size
+							float data
+		OffsetPtr animationSet
+			AnimationSet data
+				vector m_ClipConstant
+					Array Array // array
+						int size
+						Clip data
+							SInt64 m_UserId
+							unsigned int m_TotalUsedOptimizedCurveCount
+							ClipBindings m_Bindings
+								vector m_Root // align
+									Array Array // array
+										int size
+										SInt16 data
+								int m_PositionIndexOffset
+								int m_QuaternionIndexOffset
+								int m_EulerIndexOffset
+								int m_EulerOrderOffset
+								int m_ScaleIndexOffset
+								int m_FloatIndexOffset
+								int m_IntIndexOffset
+								int m_IntRemapMaskOffset
+								int m_PositionInCurveIndexOffset
+								int m_QuaternionInCurveIndexOffset
+								int m_ScaleInCurveIndexOffset
+								int m_PositionIndexCompressMaskOffset
+								int m_ScaleIndexCompressMaskOffset
+								int m_PositionInCurveIndexCompressMaskOffset
+								int m_ScaleInCurveIndexCompressMaskOffset
+								bool m_DefaultPoseValid // align
+							float m_StartTime
+							float m_StopTime
+							float m_AverageDuration
+				OffsetPtr m_DynamicFullValuesConstant
+					ValueArrayConstant data
+						vector m_ValueArray
+							Array Array // array
+								int size
+								ValueConstant data
+									unsigned int m_ID
+									unsigned int m_Type
+									unsigned int m_Index
+				int m_GravityWeightIndex
+				int m_IntegerRemapStride
+				bool m_HasRootMotionCurves // align
+		unsigned int totalCurveCount
+		unsigned int positionCount
+		unsigned int rotationCount
+		unsigned int scaleCount
+	vector m_AnimationClips
+		Array Array // align array
+			int size
+			PPtr<AnimationClip> data
+	vector m_AnimatorsStreamHandles
+		Array Array // align array
+			int size
+			AnimationStreamHandleDefinition data
+				GenericBinding binding // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+				string path
+				string attribute
+				int bindType
+				int valueArrayIndex
+				int skeletonPoseIndex
+	vector m_AnimationClipUserIds
+		Array Array // align array
+			int size
+			SInt64 data
+	vector m_AnimationClipUserIdToState
+		Array Array // align array
+			int size
+			UserIdToState data
+				SInt64 m_UserId
+				string m_StateName
+	bool m_HasAnimationEvents // align
+after m_Clips
+	vector m_CurveDefaultValueArray
+		Array Array // align array
+			int size
+			CurveDefaultValue data
+				unsigned int attribute
+				float defaultValue
+	bool m_UseBindingCompress // align
+
+class NavMeshData only
+when RewindingCadence
+after m_NavMeshBuildSettings.debug
+	int highJobPriority
+
+class ParticleSystemForceField only
+when RewindingCadence
+set m_Parameters.m_DirectionCurveX.maxCurve version=3
+set m_Parameters.m_DirectionCurveX.minCurve version=3
+set m_Parameters.m_DirectionCurveY.maxCurve version=3
+set m_Parameters.m_DirectionCurveY.minCurve version=3
+set m_Parameters.m_DirectionCurveZ.maxCurve version=3
+set m_Parameters.m_DirectionCurveZ.minCurve version=3
+set m_Parameters.m_GravityCurve.maxCurve version=3
+set m_Parameters.m_GravityCurve.minCurve version=3
+set m_Parameters.m_RotationSpeedCurve.maxCurve version=3
+set m_Parameters.m_RotationSpeedCurve.minCurve version=3
+set m_Parameters.m_RotationAttractionCurve.maxCurve version=3
+set m_Parameters.m_RotationAttractionCurve.minCurve version=3
+set m_Parameters.m_DragCurve.maxCurve version=3
+set m_Parameters.m_DragCurve.minCurve version=3
+set m_Parameters.m_VectorFieldSpeedCurve.maxCurve version=3
+set m_Parameters.m_VectorFieldSpeedCurve.minCurve version=3
+set m_Parameters.m_VectorFieldAttractionCurve.maxCurve version=3
+set m_Parameters.m_VectorFieldAttractionCurve.minCurve version=3
+after m_Parameters.m_DirectionCurveX.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_DirectionCurveX.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_DirectionCurveY.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_DirectionCurveY.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_DirectionCurveZ.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_DirectionCurveZ.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_GravityCurve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_GravityCurve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_RotationSpeedCurve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_RotationSpeedCurve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_RotationAttractionCurve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_RotationAttractionCurve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_DragCurve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_DragCurve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_VectorFieldSpeedCurve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_VectorFieldSpeedCurve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_VectorFieldAttractionCurve.maxCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_Parameters.m_VectorFieldAttractionCurve.minCurve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+
+class 752891091 OccluderMesh : Behaviour when RewindingCadence
+	OccluderMesh Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<Mesh> m_Mesh
+		float m_LoadDistance
+		float m_CullDistance
+		bool m_CullBackface
+
+class RayTracingShader only
+when RewindingCadence
+set variants.resourceReflectionData noalign
+after variants.resourceReflectionData
+	int level // align
+
+class 1196786179 PipelineStateObjectCollection : NamedObject when RewindingCadence
+	PipelineStateObjectCollection Base
+		UInt8 m_TransferPPtr // align
+		vector m_PipelineStateObjectInfos
+			Array Array // align array
+				int size
+				PipelineStateObjectInfo data // version=3
+					UInt8 m_TransferPPtr // align
+					PPtr<Shader> m_Shader
+					string m_ShaderName
+					string m_PassName
+					string m_KeywordNames
+					int m_SubShaderLod
+					int m_GlobalMaxShaderLOD
+					unsigned int m_PassIndex
+					UInt64 m_PSOHashKey
+					UInt64 m_TimeStamp
+					float m_CreatePsoTime
+					VertexChannelInfo Channels0
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels1
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels2
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels3
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels4
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels5
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels6
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels7
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels8
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels9
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels10
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels11
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels12
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					VertexChannelInfo Channels13
+						UInt8 streamPacking
+						UInt8 offset
+						UInt8 format
+						UInt8 dimensionOriginalDim
+					UInt8 VertexStrides0
+					UInt8 VertexStrides1
+					UInt8 VertexStrides2
+					UInt8 VertexStrides3
+					UInt8 VertexStrides4
+					UInt8 VertexStrides5
+					UInt8 VertexStrides6
+					UInt8 VertexStrides7
+					DeviceBlendState m_BlendState
+						GfxBlendState sourceState
+							GfxRenderTargetBlendState sourceState0
+								UInt8 writeMask
+								UInt8 srcBlend
+								UInt8 dstBlend
+								UInt8 srcBlendAlpha
+								UInt8 dstBlendAlpha
+								UInt8 blendOp
+								UInt8 blendOpAlpha
+								UInt8 padding
+							GfxRenderTargetBlendState sourceState1
+								UInt8 writeMask
+								UInt8 srcBlend
+								UInt8 dstBlend
+								UInt8 srcBlendAlpha
+								UInt8 dstBlendAlpha
+								UInt8 blendOp
+								UInt8 blendOpAlpha
+								UInt8 padding
+							GfxRenderTargetBlendState sourceState2
+								UInt8 writeMask
+								UInt8 srcBlend
+								UInt8 dstBlend
+								UInt8 srcBlendAlpha
+								UInt8 dstBlendAlpha
+								UInt8 blendOp
+								UInt8 blendOpAlpha
+								UInt8 padding
+							GfxRenderTargetBlendState sourceState3
+								UInt8 writeMask
+								UInt8 srcBlend
+								UInt8 dstBlend
+								UInt8 srcBlendAlpha
+								UInt8 dstBlendAlpha
+								UInt8 blendOp
+								UInt8 blendOpAlpha
+								UInt8 padding
+							GfxRenderTargetBlendState sourceState4
+								UInt8 writeMask
+								UInt8 srcBlend
+								UInt8 dstBlend
+								UInt8 srcBlendAlpha
+								UInt8 dstBlendAlpha
+								UInt8 blendOp
+								UInt8 blendOpAlpha
+								UInt8 padding
+							GfxRenderTargetBlendState sourceState5
+								UInt8 writeMask
+								UInt8 srcBlend
+								UInt8 dstBlend
+								UInt8 srcBlendAlpha
+								UInt8 dstBlendAlpha
+								UInt8 blendOp
+								UInt8 blendOpAlpha
+								UInt8 padding
+							GfxRenderTargetBlendState sourceState6
+								UInt8 writeMask
+								UInt8 srcBlend
+								UInt8 dstBlend
+								UInt8 srcBlendAlpha
+								UInt8 dstBlendAlpha
+								UInt8 blendOp
+								UInt8 blendOpAlpha
+								UInt8 padding
+							GfxRenderTargetBlendState sourceState7
+								UInt8 writeMask
+								UInt8 srcBlend
+								UInt8 dstBlend
+								UInt8 srcBlendAlpha
+								UInt8 dstBlendAlpha
+								UInt8 blendOp
+								UInt8 blendOpAlpha
+								UInt8 padding
+							UInt8 separateMRTBlend
+							UInt8 alphaToMask
+							UInt16 padding
+					UInt8 m_GraphicsDeviceType // align
+					DeviceRasterState m_RasterState
+						GfxRasterState sourceState
+							int cullMode // align
+							int depthBias
+							float slopeScaledDepthBias
+							UInt8 depthClip
+							UInt8 conservative
+					DeviceDepthState m_DepthState
+						GfxDepthState sourceState
+							SInt8 depthFunc
+							UInt8 depthWrite
+					DeviceStencilState m_StencilState
+						GfxStencilState sourceState
+							UInt8 stencilEnable
+							UInt8 readMask
+							UInt8 writeMask
+							UInt8 padding
+							UInt8 stencilFuncFront
+							UInt8 stencilPassOpFront
+							UInt8 stencilFailOpFront
+							UInt8 stencilZFailOpFront
+							UInt8 stencilFuncBack
+							UInt8 stencilPassOpBack
+							UInt8 stencilFailOpBack
+							UInt8 stencilZFailOpBack
+					RenderPassDescription m_RenderPassDesc
+						UInt8 attachmentCount // align
+						vector attachments // align
+							Array Array // align array
+								int size
+								Attachment data
+									UInt8 format
+									UInt8 samplesAspect
+									UInt8 loadStoreOp
+						UInt8 subpassCount // align
+						vector subpasses // align
+							Array Array // align array
+								int size
+								Subpass data
+									UInt8 colorCount
+									UInt8 inputCount
+									UInt8 preserveCountHasDepth
+									UInt8 color0
+									UInt8 color1
+									UInt8 color2
+									UInt8 color3
+									UInt8 color4
+									UInt8 color5
+									UInt8 color6
+									UInt8 color7
+									UInt8 input0
+									UInt8 input1
+									UInt8 input2
+									UInt8 input3
+									UInt8 input4
+									UInt8 input5
+									UInt8 input6
+									UInt8 input7
+									UInt8 resolve0
+									UInt8 resolve1
+									UInt8 resolve2
+									UInt8 resolve3
+									UInt8 resolve4
+									UInt8 resolve5
+									UInt8 resolve6
+									UInt8 resolve7
+									UInt8 preserve0
+									UInt8 preserve1
+									UInt8 preserve2
+									UInt8 preserve3
+									UInt8 preserve4
+									UInt8 preserve5
+									UInt8 preserve6
+									UInt8 preserve7
+									UInt8 preserve8
+									UInt8 preserve9
+									UInt8 preserve10
+									UInt8 preserve11
+									UInt8 preserve12
+									UInt8 preserve13
+									UInt8 preserve14
+									UInt8 preserve15
+									UInt8 preserve16
+									UInt8 preserve17
+									UInt8 preserve18
+									UInt8 depth
+									UInt8 depthResolve
+									UInt8 shadingRate
+									bool readOnlyDepth
+									bool readOnlyStencil // align
+						int foveationImageIdx
+					unsigned int m_PackedData
+					UInt8 RenderTargetFormats0
+					UInt8 RenderTargetFormats1
+					UInt8 RenderTargetFormats2
+					UInt8 RenderTargetFormats3
+					UInt8 RenderTargetFormats4
+					UInt8 RenderTargetFormats5
+					UInt8 RenderTargetFormats6
+					UInt8 RenderTargetFormats7
+					UInt8 m_DSFormat
+					UInt8 m_SampleCount // align
+					unsigned int m_Topology
+					float m_DepthBias
+					float m_SlopeDepthBias
+					int m_ForceCullMode
+					unsigned int m_UserBackfaceMode
+					unsigned int m_AppBackfaceMode
+					unsigned int m_InvertProjectionMatrix
+					unsigned int m_Wireframe
+					UInt8 m_HaveVertexDec
+					UInt8 m_HaveBlendState
+					UInt8 m_HaveDepthState
+					UInt8 m_HaveRasterState
+					UInt8 m_HaveStencilState // align
+
+class 1762992873 BakedAnimationSetBindings : NamedObject when RewindingCadence
+	BakedAnimationSetBindings Base
+		string m_Name
+		vector m_GenericBindings
+			Array Array // align array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		vector m_GenericIntBindings
+			Array Array // align array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		vector m_GenericPPtrBindings
+			Array Array // align array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		unsigned int m_TransformBindingsNonConstantSize
+		vector m_TransformBindings
+			Array Array // align array
+				int size
+				TransformBinding data
+					unsigned int path
+					int bindType
+		vector m_ConstantCurveValues
+			Array Array // align array
+				int size
+				float data
+		AnimationSetClipsBindingSerialization m_ClipsBinding
+			unsigned int clipCount
+			unsigned int positionCount
+			unsigned int rotationCount
+			unsigned int scaleCount
+			unsigned int genericCount
+			unsigned int genericMapCount
+			vector clipBindings
+				Array Array // align array
+					int size
+					ClipBindingSerialization data
+						vector indexData // align
+							Array Array // align array
+								int size
+								SInt16 data
+						vector retargetIndexData // align
+							Array Array // align array
+								int size
+								SInt16 data
+						bool defaultPoseValid // align
+			vector totalCurveCounts
+				Array Array // align array
+					int size
+					unsigned int data
+			vector dynamicFullValuesConstant
+				Array Array // align array
+					int size
+					ValueConstant data
+						unsigned int m_ID
+						unsigned int m_Type
+						unsigned int m_Index
+			int gravityWeightIndex
+			bool hasRootMotionCurves // align
+		vector m_ClipsIndex
+			Array Array // align array
+				int size
+				AnimationClipId data
+					string m_Name
+					unsigned int m_BindingHash
+
+class VisualEffectAsset only
+when RewindingCadence
+set m_Infos.m_PropertySheet.m_AnimationCurve.m_Array.m_Value version=3
+after m_Infos.m_PropertySheet.m_AnimationCurve.m_Array.m_Value.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+
+class VisualEffect only
+when RewindingCadence
+set m_PropertySheet.m_AnimationCurve.m_Array.m_Value version=3
+after m_PropertySheet.m_AnimationCurve.m_Array.m_Value.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd

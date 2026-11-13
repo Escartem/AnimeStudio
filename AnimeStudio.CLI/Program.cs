@@ -81,7 +81,7 @@ namespace AnimeStudio.CLI
                     MiHoYoBinData.Key = o.Key;
                 }
 
-                if (o.AIFile != null && game.Type.IsGISubGroup())
+                if (o.AIFile != null && game.Hooks.UsesAssetIndex)
                 {
                     ResourceIndex.FromFile(o.AIFile.FullName);
                 }

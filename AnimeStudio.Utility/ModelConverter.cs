@@ -904,7 +904,7 @@ namespace AnimeStudio
                     var m_ClipBindingConstant = animationClip.m_ClipBindingConstant ?? m_Clip.ConvertValueArrayToGenericBinding();
                     var m_ACLClip = m_Clip.m_ACLClip;
                     var aclCount = m_ACLClip.CurveCount;
-                    if (m_ACLClip.IsSet && !options.game.Type.IsSRGroup())
+                    if (m_ACLClip.IsSet && options.game.Hooks.AclFormat != AclFormat.StarRail)
                     {
                         m_ACLClip.Process(options.game, out var values, out var times);
                         for (int frameIndex = 0; frameIndex < times.Length; frameIndex++)
@@ -926,7 +926,7 @@ namespace AnimeStudio
                         for (int curveIndex = 0; curveIndex < frame.keyList.Count;)
                         {
                             var index = frame.keyList[curveIndex].index;
-                            if (!options.game.Type.IsSRGroup())
+                            if (options.game.Hooks.AclFormat != AclFormat.StarRail)
                                 index += (int)aclCount;
                             ReadCurveData(iAnim, m_ClipBindingConstant, index, frame.time, streamedValues, 0, ref curveIndex);
                         }
@@ -940,12 +940,12 @@ namespace AnimeStudio
                         for (int curveIndex = 0; curveIndex < m_DenseClip.m_CurveCount;)
                         {
                             var index = streamCount + curveIndex;
-                            if (!options.game.Type.IsSRGroup())
+                            if (options.game.Hooks.AclFormat != AclFormat.StarRail)
                                 index += (int)aclCount;
                             ReadCurveData(iAnim, m_ClipBindingConstant, (int)index, time, m_DenseClip.m_SampleArray, (int)frameOffset, ref curveIndex);
                         }
                     }
-                    if (m_ACLClip.IsSet && options.game.Type.IsSRGroup())
+                    if (m_ACLClip.IsSet && options.game.Hooks.AclFormat == AclFormat.StarRail)
                     {
                         m_ACLClip.Process(options.game, out var values, out var times);
                         for (int frameIndex = 0; frameIndex < times.Length; frameIndex++)

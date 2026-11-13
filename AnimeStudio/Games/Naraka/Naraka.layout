@@ -1,0 +1,6 @@
+# Naraka: Bladepoint. Not checked against the game's files, the field's real name isn't known.
+game Naraka
+
+class Material
+after stringTagMap
+	int m_NarakaUnknown

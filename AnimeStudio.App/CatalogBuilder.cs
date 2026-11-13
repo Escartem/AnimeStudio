@@ -219,7 +219,7 @@ namespace AnimeStudio.App
                     if (pptr.TryGetInfo(out var targetFile, out var targetInfo) && rowByKey.TryGetValue((targetFile, targetInfo.m_PathID), out var row))
                         row.Container = container;
                 }
-                if (context.Game.Type.IsGISubGroup() || context.Game.Type.IsZZZ())
+                if (context.Game.Hooks.UsesAssetIndex || context.Game.Hooks.UsesHashedContainers)
                     ContainerResolver.Update(rows, context.Game, context.Z3Paths);
             }
 
@@ -475,8 +475,7 @@ namespace AnimeStudio.App
             return typeMap.Select(x => new ClassStructureGroup(x.Key, x.Value.Values.ToList())).ToList();
         }
 
-        // Loose AFK Journey files (.jsone text, DXT textures) that are not Unity files but can be previewed.
-        public static List<AssetRow> CollectAfkJourneyFiles(IEnumerable<string> sourcePaths, IEnumerable<AssetRow> existing)
+        public static List<AssetRow> CollectLooseFiles(GameHooks hooks, IEnumerable<string> sourcePaths, IEnumerable<AssetRow> existing)
         {
             var known = new HashSet<string>(existing.Where(x => x.IsVirtual).Select(x => x.ExternalPath), StringComparer.OrdinalIgnoreCase);
             var result = new List<AssetRow>();
@@ -487,25 +486,26 @@ namespace AnimeStudio.App
                     var root = Path.GetFullPath(sourcePath);
                     foreach (var file in Directory.EnumerateFiles(sourcePath, "*.*", SearchOption.AllDirectories))
                     {
-                        if (!AFKJourneyUtils.IsPreviewableSpecialFile(file))
+                        var kind = hooks.GetLooseAssetKind(file);
+                        if (kind == LooseAssetKind.None)
                             continue;
                         var directory = Path.GetDirectoryName(Path.GetFullPath(file)) ?? root;
                         var container = Path.GetRelativePath(root, directory);
-                        Add(file, container == "." ? string.Empty : container);
+                        Add(file, kind, container == "." ? string.Empty : container);
                     }
                 }
-                else if (File.Exists(sourcePath) && AFKJourneyUtils.IsPreviewableSpecialFile(sourcePath))
+                else if (File.Exists(sourcePath) && hooks.GetLooseAssetKind(sourcePath) is var kind and not LooseAssetKind.None)
                 {
-                    Add(sourcePath, string.Empty);
+                    Add(sourcePath, kind, string.Empty);
                 }
             }
             return result;
 
-            void Add(string file, string container)
+            void Add(string file, LooseAssetKind kind, string container)
             {
                 if (!known.Add(file))
                     return;
-                var type = Path.GetExtension(file).Equals(".jsone", StringComparison.OrdinalIgnoreCase) ? ClassIDType.TextAsset : ClassIDType.Texture2D;
+                var type = kind == LooseAssetKind.Text ? ClassIDType.TextAsset : ClassIDType.Texture2D;
                 result.Add(new AssetRow(Path.GetFileName(file), type, file, new FileInfo(file).Length, container) { InfoText = $"Path: {file}" });
             }
         }

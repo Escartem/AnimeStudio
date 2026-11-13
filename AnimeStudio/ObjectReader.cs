@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 
 namespace AnimeStudio
@@ -15,6 +15,10 @@ namespace AnimeStudio
         public SerializedType serializedType;
         public BuildTarget platform;
         public SerializedFileFormatVersion m_Version;
+
+        public FieldReader Fields;
+        // The layout failed on this object.
+        public bool LegacyOnly { get; internal set; }
 
         public int[] version => assetsFile.version;
         public BuildType buildType => assetsFile.buildType;

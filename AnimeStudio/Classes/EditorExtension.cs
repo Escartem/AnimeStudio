@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -9,7 +9,7 @@ namespace AnimeStudio
     {
         protected EditorExtension(ObjectReader reader) : base(reader)
         {
-            if (platform == BuildTarget.NoTarget)
+            if (!reader.Fields.IsActive && platform == BuildTarget.NoTarget)
             {
                 var m_PrefabParentObject = new PPtr<EditorExtension>(reader);
                 var m_PrefabInternal = new PPtr<Object>(reader); //PPtr<Prefab>

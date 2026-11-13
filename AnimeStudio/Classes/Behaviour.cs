@@ -11,6 +11,11 @@ namespace AnimeStudio
 
         protected Behaviour(ObjectReader reader) : base(reader)
         {
+            if (reader.Fields.IsActive)
+            {
+                m_Enabled = (byte)reader.Fields.Integer("m_Enabled");
+                return;
+            }
             m_Enabled = reader.ReadByte();
             reader.AlignStream();
         }

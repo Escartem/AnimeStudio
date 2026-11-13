@@ -85,7 +85,7 @@ static libstreamfile_t* mf_create(const uint8_t* data, int64_t size, const char*
     return libsf;
 }
 
-/* ---- decoder ---- */
+/* decoder */
 
 struct as_stream {
     uint8_t* data;
@@ -169,7 +169,7 @@ AS_API void as_stream_close(as_stream* stream) {
     free(stream);
 }
 
-/* ---- player ---- */
+/* player */
 
 struct as_player {
     ma_device device;

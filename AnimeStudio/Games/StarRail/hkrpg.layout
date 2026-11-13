@@ -1,0 +1,184 @@
+# Honkai: Star Rail, live and closed beta 2. Names and versions come from the game's type trees, SR_CB2 has none.
+# More fields in hkrpg.dumps.layout.
+game SR SR_CB2
+unity 2019.4.34f1
+versions SR 1.0 1.1 1.2 1.3 1.4 1.5 1.6 2.0 2.1 2.2 2.3 2.4 2.5 2.6 2.7 3.0 4.0 4.1 4.2 4.5
+
+# A render flag after the sorting order, the streaming mip bias from 2.5, and no probe fields in 1.6.
+class Renderer
+when SR
+after m_SortingOrder
+	unsigned int _RenderFlag
+when SR 2.5..
+after _RenderFlag
+	float m_StreamingMipmapBias
+when SR 1.6
+set m_StaticBatchRoot align
+remove m_ProbeAnchor
+remove m_LightProbeVolumeOverride
+class MeshRenderer
+hash 9255FA54269ADD294011FDA525B5FCAC when SR 1.6
+class SkinnedMeshRenderer
+hash F622BC5EE0E86D7BDF8C912DD94DCBF5 when SR 1.6
+hash 3086DE02B7269C6DE7E840C57C244649 when SR 2.5..
+
+# Unused so far.
+class SkinnedMeshRenderer only
+when SR ..2.4
+after m_DirtyAABB
+	bool m_EnableSkinning // align
+when SR 2.3..2.4
+set m_DirtyAABB noalign
+after m_DirtyAABB
+	Vector3f m_BoundExpandingScale // align
+		float x
+		float y
+		float z
+when SR 2.3..
+remove m_Bones
+after m_Mesh
+	vector m_Bones // align
+		Array Array // align array
+			int size
+			PPtr<Transform> data
+when SR 2.5..
+after m_DirtyAABB
+	Vector3f m_BoundExpandingScale
+		float x
+		float y
+		float z
+	bool m_EnableSkinning
+
+# Motion skeleton mode after the update mode.
+class Animator
+when SR
+after m_UpdateMode
+	int m_MotionSkeletonMode
+when SR 2.1..
+after m_KeepAnimatorControllerStateOnDisable
+	PPtr<AvatarMask> m_ForceSamplingBonesMask
+when SR 2.2..
+after m_ForceSamplingBonesMask
+	bool OptimizeConstantScaleCurves // align
+
+# Register spaces in texture and buffer bindings, platform infos in place of the compressed blob and the multi draw
+# variant of passes. The type trees only have the first from 4.0 and the second from 2.2.
+struct TextureParameter when SR 4.0.. or SR_CB2
+after m_Index
+	int m_RegisterSpace
+	int m_BindCount
+struct TextureParameter when SR 4.0..
+after m_SamplerIndex
+	int m_SamplerSpace
+struct BufferBinding when SR 4.0.. or SR_CB2
+after m_Index
+	int m_RegisterSpace
+	int m_BindCount
+struct SerializedPass when SR 4.0..
+set m_HasProceduralInstancingVariant noalign
+after m_HasProceduralInstancingVariant
+	bool m_HasMultiDrawVariant // align
+struct SerializedPass when SR 4.5..
+after m_Tags
+	vector m_defaultKeywords // align
+		UInt16 data
+struct SerializedShader when SR 4.5..
+after m_DisableNoSubshadersMessage
+	vector m_defaultKeywords // align
+		string data
+	int m_globalKeywordCount
+class Shader
+when SR 2.2.. or SR_CB2
+remove offsets
+remove compressedLengths
+remove decompressedLengths
+remove compressedBlob
+after platforms
+	vector platformInfos // align
+		ShaderPlatformInfo data
+			vector m_SubProgramInfoOffsets // align
+				unsigned int data
+			vector m_SubProgramInfoLengths // align
+				unsigned int data
+			vector m_SubProgramInfoBlob // align
+				UInt8 data
+			vector m_CompressDictionary // align
+				UInt8 data
+			vector m_SubProgramCodeOffsets // align
+				unsigned int data
+			vector m_SubProgramCodeCompressedLengths // align
+				unsigned int data
+			vector m_SubProgramCodeDecompressedLengths // align
+				unsigned int data
+			vector m_CompressMask // align
+				UInt64 data
+			vector m_CompressedCodeBlob // align
+				UInt8 data
+when SR 2.2..
+set Base version=3
+
+# ACL clip after the dense clip (its data is unsigned ints), the clip's ACL data and bindings after the muscle clip,
+# 16 bit index arrays from 1.4.
+struct Clip
+after m_DenseClip
+	AclClip m_AclClip
+		vector data
+			Array Array // array
+				int size
+				unsigned int data
+		unsigned int curveCount
+		unsigned int constCurveCount
+struct ClipMuscleConstant when SR 1.4..
+remove m_IndexArray
+after m_AverageAngularSpeed
+	staticvector m_IndexArray
+		Array Array // array
+			int size
+			SInt16 data
+struct ClipMuscleConstant when SR 1.5..
+set m_HeightFromFeet noalign
+after m_HeightFromFeet
+	bool m_ReducedDeltaValues // align
+class AnimationClip
+after m_MuscleClip
+	TypelessData Acl Clip Data // align array
+		int size
+		UInt8 data
+	vector m_AclBindings // align
+		GenericBinding data // version=2
+			unsigned int path
+			unsigned int attribute
+			PPtr<Object> script
+			int typeID
+			UInt8 customType
+			UInt8 isPPtrCurve // align
+	pair m_AclRange
+		float first
+		float second
+when SR 1.5..
+set m_HasMotionFloatCurves noalign
+after m_HasMotionFloatCurves
+	bool m_ReducedDeltaValues // align
+when SR 2.5..
+set m_MuscleClip align
+when SR 4.5..
+set Base version=7
+after m_Events
+	vector m_SyncMarkerTracks // align
+		SyncMarkerTrack data
+			StringID trackName
+				string str
+			vector syncMarkers // align
+				SyncMarker data
+					StringID markerName
+						string str
+			vector markerTimes // align
+				float data
+when SR 1.4
+hash E708B1872AE48FD688AC012DF4A7A178
+when SR 1.5..2.4
+hash 055AA41C7639327940F8900103A10356
+when SR 2.5..4.2
+hash 82E1E738FBDE87C5A8DAE868F0578A4D
+when SR 4.5
+hash AC7ACA4D7AF2D1C1A4498E0FC82DA456

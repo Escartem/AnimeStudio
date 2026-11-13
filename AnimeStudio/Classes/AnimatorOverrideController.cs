@@ -10,10 +10,10 @@ namespace AnimeStudio
         public PPtr<AnimationClip> m_OriginalClip;
         public PPtr<AnimationClip> m_OverrideClip;
 
-        public AnimationClipOverride(ObjectReader reader)
+        public AnimationClipOverride(ref FieldReader f)
         {
-            m_OriginalClip = new PPtr<AnimationClip>(reader);
-            m_OverrideClip = new PPtr<AnimationClip>(reader);
+            m_OriginalClip = f.PPtr<AnimationClip>("m_OriginalClip");
+            m_OverrideClip = f.PPtr<AnimationClip>("m_OverrideClip");
         }
     }
 
@@ -24,14 +24,9 @@ namespace AnimeStudio
 
         public AnimatorOverrideController(ObjectReader reader) : base(reader)
         {
-            m_Controller = new PPtr<RuntimeAnimatorController>(reader);
-
-            int numOverrides = reader.ReadInt32();
-            m_Clips = new List<AnimationClipOverride>();
-            for (int i = 0; i < numOverrides; i++)
-            {
-                m_Clips.Add(new AnimationClipOverride(reader));
-            }
+            ref var f = ref reader.Fields;
+            m_Controller = f.PPtr<RuntimeAnimatorController>("m_Controller");
+            m_Clips = f.List("m_Clips", static (ref FieldReader c) => new AnimationClipOverride(ref c));
         }
     }
 }

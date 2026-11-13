@@ -57,7 +57,7 @@ namespace AnimeStudio
             var lastSampleFrame = streamedFrames.Count > 1 ? streamedFrames[streamedFrames.Count - 2].time : 0.0f;
             var lastFrame = Math.Max(lastDenseFrame, lastSampleFrame);
 
-            if (m_Clip.m_ACLClip.IsSet && !game.Type.IsSRGroup())
+            if (m_Clip.m_ACLClip.IsSet && game.Hooks.AclFormat != AclFormat.StarRail)
             {
                 var lastACLFrame = ProcessACLClip(m_Clip, bindings, tos);
                 lastFrame = Math.Max(lastFrame, lastACLFrame);
@@ -65,7 +65,7 @@ namespace AnimeStudio
             }
             ProcessStreams(streamedFrames, bindings, tos, m_Clip.m_DenseClip.m_SampleRate);
             ProcessDenses(m_Clip, bindings, tos);
-            if (m_Clip.m_ACLClip.IsSet && game.Type.IsSRGroup())
+            if (m_Clip.m_ACLClip.IsSet && game.Hooks.AclFormat == AclFormat.StarRail)
             {
                 var lastACLFrame = ProcessACLClip(m_Clip, bindings, tos);
                 lastFrame = Math.Max(lastFrame, lastACLFrame);
@@ -111,7 +111,7 @@ namespace AnimeStudio
                 {
                     var curve = frame.keyList[curveIndex];
                     var index = curve.index;
-                    if (!game.Type.IsSRGroup())
+                    if (game.Hooks.AclFormat != AclFormat.StarRail)
                         index += (int)animationClip.m_MuscleClip.m_Clip.m_ACLClip.CurveCount;
                     var binding = bindings.FindBinding(index);
 
@@ -160,7 +160,7 @@ namespace AnimeStudio
                 for (var curveIndex = 0; curveIndex < dense.m_CurveCount;)
                 {
                     var index = (int)streamCount + curveIndex;
-                    if (!game.Type.IsSRGroup())
+                    if (game.Hooks.AclFormat != AclFormat.StarRail)
                         index += (int)clip.m_ACLClip.CurveCount;
                     var binding = bindings.FindBinding(index);
                     var path = GetCurvePath(tos, binding.path);
@@ -197,7 +197,7 @@ namespace AnimeStudio
                 for (int curveIndex = 0; curveIndex < acl.CurveCount;)
                 {
                     var index = curveIndex;
-                    if (game.Type.IsSRGroup())
+                    if (game.Hooks.AclFormat == AclFormat.StarRail)
                         index += (int)(clip.m_DenseClip.m_CurveCount + clip.m_StreamedClip.curveCount);
                     GenericBinding binding = bindings.FindBinding(index);
                     string path = GetCurvePath(tos, binding.path);

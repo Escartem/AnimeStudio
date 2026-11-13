@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
@@ -36,6 +36,7 @@ namespace AnimeStudio
         public List<SerializedType> m_RefTypes;
         public string userInformation;
         public List<(int Key, TypeTree Tree)> ClassTrees;
+        internal System.Collections.Concurrent.ConcurrentDictionary<int, LayoutPlan> LayoutPlans;
 
         // Opens the file again when it was parked.
         public FileReader reader
@@ -185,10 +186,10 @@ namespace AnimeStudio
                         Logger.Verbose($"Parsed target format {m_TargetPlatform} doesn't match any of supported formats, defaulting to {BuildTarget.UnknownPlatform}");
                         m_TargetPlatform = BuildTarget.UnknownPlatform;
                     }
-                    else if (m_TargetPlatform == BuildTarget.NoTarget && game.Type.IsMhyGroup())
+                    else if (m_TargetPlatform == BuildTarget.NoTarget && game.Hooks.DefaultTargetPlatform is { } platform)
                     {
-                        Logger.Verbose($"Selected game {game.Name} is a mhy game, forcing target format {BuildTarget.StandaloneWindows64}");
-                        m_TargetPlatform = BuildTarget.StandaloneWindows64;
+                        Logger.Verbose($"Selected game {game.Name} forces target format {platform}");
+                        m_TargetPlatform = platform;
                     }
                     Logger.Verbose($"Target format {m_TargetPlatform}");
                 }
@@ -394,13 +395,7 @@ namespace AnimeStudio
             Logger.Verbose($"Attempting to parse serialized" + (isRefType ? " reference" : " ") + "type");
             var type = new SerializedType();
 
-            type.classID = reader.ReadInt32();
-
-            if (game.Type.IsGIGroup() && BitConverter.ToBoolean(header.m_Reserved))
-            {
-                Logger.Verbose($"Encoded class ID {type.classID}, decoding...");
-                type.classID = DecodeClassID(type.classID);
-            }
+            type.classID = game.Hooks.ReadClassID(reader.ReadInt32(), header);
 
             if (header.m_Version >= SerializedFileFormatVersion.RefactoredClassId)
             {
@@ -1299,14 +1294,6 @@ namespace AnimeStudio
             }
         }
         #endregion
-
-        private static int DecodeClassID(int value)
-        {
-            var bytes = BitConverter.GetBytes(value);
-            Array.Reverse(bytes);
-            value = BitConverter.ToInt32(bytes, 0);
-            return (value ^ 0x23746FBE) - 3;
-        }
 
         public bool IsVersionStripped => unityVersion == strippedVersion;
 

@@ -1,0 +1,317 @@
+# Zenless Zone Zero, live and closed betas. Names and versions come from the type trees of 1.0 to 1.6, the betas have
+# none. 1.7 stands for any later version. More fields in nap.dumps.layout.
+game ZZZ ZZZ_CB1 ZZZ_CB2
+unity 2019.4.40f1
+versions ZZZ 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7
+
+# Ray traced procedural geometry from Unity 2020, HiZ culling and shading flags after the sorting order, the culling
+# distance from 1.4. Not in the betas.
+class Renderer when ZZZ
+set m_RayTracingMode noalign
+after m_RayTracingMode
+	UInt8 m_RayTraceProcedural // align
+set m_SortingOrder noalign
+after m_SortingOrder
+	UInt8 m_NeedHizCulling
+when ZZZ ..1.3
+after m_NeedHizCulling
+	UInt8 m_HighShadingRate // align
+when ZZZ 1.4..
+after m_NeedHizCulling
+	UInt8 m_HighShadingRate
+	UInt8 m_RayTracingLayerMask // align
+	float m_CullingDistance
+
+class MeshRenderer only when ZZZ
+before m_AdditionalVertexStreams
+	float m_SortingFudge // align
+when ZZZ ..1.3
+set Base version=2
+when ZZZ 1.4..
+set Base version=3
+after m_CullingDistance
+	Vector3f m_BoundsScale
+		float x
+		float y
+		float z
+
+# A sorting fudge after the bones.
+class SkinnedMeshRenderer only when ZZZ
+set Base version=4
+after m_Bones
+	float m_SortingFudge
+hash BFA28DBFE9993C2ABE21B3408666CFD3 when ZZZ 1.4..1.6
+
+# Unused so far, everything after the controller.
+class Animator when ZZZ
+set Base version=4
+after m_Controller
+	PPtr<MDBAvatar> m_MDBAvatar
+after m_LinearVelocityBlending
+	int m_SkipStep
+	int m_SkipStepInFixedUpdateOnly
+	bool m_DisableInterpolation
+after m_KeepAnimatorControllerStateOnDisable
+	bool m_WriteDefaultValueOnlyOnAwake // align
+
+# A flag after the root motion skeleton, in no dump up to 1.6.
+struct AvatarConstant when ZZZ 1.7..
+after m_RootMotionSkeletonIndexArray
+	bool m_UseNextLevelForRootMotionSkeleton
+
+# A compressed flag after the streaming priority, the external mip index before the streamed data.
+class Texture2D when ZZZ
+set Base version=4
+set m_StreamingMipmapsPriority noalign
+after m_StreamingMipmapsPriority
+	bool m_IsCompressed // align
+after image data
+	unsigned int m_ExternalMipRelativeIndex
+
+# The enabled pass mask from 1.4.
+class Material when ZZZ
+set m_DoubleSidedGI noalign
+after m_DoubleSidedGI
+	bool m_HighShadingRate // align
+when ZZZ 1.4..
+set Base version=7
+after disabledShaderPasses
+	unsigned int enabledPassMask
+hash 6BDB1CD05E80C82ABB24930CD37AEE88 when ZZZ 1.4..1.6
+
+# Metrics flags, compression levels, skin packing and BVH data after the mesh metrics. CB1 has the compression flag and
+# levels after the baked collision meshes. The fields after the streamed data aren't used.
+class Mesh when ZZZ
+set m_MeshMetrics[1] noalign
+after m_MeshMetrics[1]
+	bool m_MetricsDirty // align
+	bool m_CloseMeshDynamicCompression // align
+	int m_CompressLevelVertexData
+	int m_CompressLevelNormalAndTangent
+	int m_CompressLevelTexCoordinates // align
+	bool m_PackSkinDataToUV2UV3 // align
+	bool m_BakeBVHData
+	bool m_BakeRefittableBVH // align
+	vector m_BVHBakeLevels // align
+		UInt8 data
+	UInt64 m_BakedBVHSize
+	vector m_BVHDataBuffer // align
+		Array Array // align array
+			int size
+			UInt8 data
+after m_StreamData
+	vector m_LoopSubdivisionData // align
+		LoopSubdiv::SerializedInternalData data
+			LoopSubdiv::Properties properties
+				bool hasNormal // align
+				bool hasTangent // align
+				staticvector V
+					int data
+				staticvector E
+					int data
+				staticvector N
+					int data
+				staticvector F
+					int data
+				staticvector H
+					int data
+				staticvector channels
+					ChannelInfo data
+						UInt8 stream
+						UInt8 offset
+						UInt8 format
+						UInt8 dimension
+				int channelMask
+				int staticStreamCount
+				staticvector staticStreamStrides
+					unsigned int data
+				int submeshCount
+				staticvector submeshOffsetInIndexBuffer
+					unsigned int data
+				staticvector submeshFaceCount
+					unsigned int data
+			LoopSubdiv::UncompressedWideData uncompressedData
+				vector halfEdgeToWedgeInfo // align
+					LoopSubdiv::HalfEdgeWedgeInfo data
+						unsigned int edge
+						unsigned int rawi
+				vector halfEdgeToNewRawi // align
+					unsigned int data
+				vector interpolatedRawiPairs // align
+					unsigned int data
+				vector vertToFirstRule // align
+					int data
+				vector vertPointCalcRules // align
+					int data
+				vector edgePointCalcRules // align
+					int data
+				staticvector staticStreams
+					vector data // align
+						UInt8 data
+				vector rawiToVert // align
+					int data
+				vector vertFlags // align
+					unsigned int data
+				vector edgeFlags // align
+					unsigned int data
+				vector faceToSubmeshIndex // align
+					UInt8 data
+				vector vertLengthAndNormalCone // align
+					LoopSubdiv::UInt2 data
+						unsigned int x
+						unsigned int y
+				vector edgeToVertPairs // align
+					unsigned int data
+when ZZZ ..1.3
+set Base version=14
+when ZZZ 1.4..
+set Base version=17
+after m_LoopSubdivisionData
+	vector m_MeshletResourceData // align
+		MeshletBufferResources data
+			vector VertexPositionData // align
+				Vector3f data
+					float x
+					float y
+					float z
+			vector VertexNormalData // align
+				Vector3f data
+					float x
+					float y
+					float z
+			vector VertexTangentData // align
+				Vector4f data
+					float x
+					float y
+					float z
+					float w
+			vector VertexUV0Data // align
+				Vector4f data
+					float x
+					float y
+					float z
+					float w
+			vector VertexUV1Data // align
+				Vector4f data
+					float x
+					float y
+					float z
+					float w
+			vector VertexUV2Data // align
+				Vector4f data
+					float x
+					float y
+					float z
+					float w
+			vector VertexUV3Data // align
+				Vector4f data
+					float x
+					float y
+					float z
+					float w
+			vector VertexColorData // align
+				unsigned int data
+			UInt8 VertexIndexStride // align
+			unsigned int NumVertices
+			vector m_SubMesletBuffers // align
+				SubMeshletBuffers data
+					vector MeshletData // align
+						Meshlet data
+							unsigned int Packed0
+							unsigned int Packed1
+					vector PrimitiveData // align
+						PackedTriangle data
+							unsigned int Packed
+					vector VertexIndexData // align
+						UInt8 data
+					vector CullingData // align
+						MeshletCullData data
+							AABB BoundingBox
+								Vector3f m_Center
+									float x
+									float y
+									float z
+								Vector3f m_Extent
+									float x
+									float y
+									float z
+							unsigned int PackedNormalCone
+							float ApexOffset
+					unsigned int NumMeshlets
+					unsigned int NumPrimitives
+					unsigned int NumVertexIndices
+class Mesh when ZZZ_CB1
+after m_BakedTriangleCollisionMesh
+	bool m_CloseMeshDynamicCompression // align
+	int m_CompressLevelVertexData
+	int m_CompressLevelNormalAndTangent
+	int m_CompressLevelTexCoordinates
+
+# Frame counted transitions (also CB2), the MDB blend rate in 1.0 and 1.1.
+struct TransitionConstant when ZZZ or ZZZ_CB2
+after m_TransitionOffset
+	float m_AutoTransitionOffsetValue
+	float m_AutoTransitionOffsetRatio
+after m_ExitTime
+	int m_FrameCount
+	int m_TransitionOffsetCount
+	int m_TotalFramesSrc
+	int m_TotalFramesDest
+after m_HasExitTime
+	bool m_UseFrameCount
+set m_HasFixedDuration noalign
+after m_HasFixedDuration
+	bool m_AutoTransitionOffset // align
+struct TransitionConstant when ZZZ 1.3..
+set m_CanTransitionToSelf noalign
+after m_CanTransitionToSelf
+	bool m_ListenTransition // align
+struct StateConstant when ZZZ ..1.1
+after m_CycleOffset
+	float m_MDBBlendRate
+class AnimatorController
+hash EC609A57E104C0459D2694035D42E771 when ZZZ ..1.1
+
+# ACL clip after the constant clip (CB1 without the database), 16 bit index arrays and a reduced delta flag in the
+# muscle clip, streamed data after the events.
+struct Clip when ZZZ or ZZZ_CB1
+set Base version=2
+struct Clip when ZZZ
+after m_ConstantClip
+	ACLClipWrapper m_aclClip // align
+		vector m_clipData // align
+			Array Array // array
+				int size
+				UInt8 data
+		unsigned int m_CurveCount // align
+		vector m_databaseData // align
+			Array Array // array
+				int size
+				UInt8 data
+struct Clip when ZZZ_CB1
+after m_ConstantClip
+	ACLClipWrapper m_aclClip // align
+		vector m_clipData // align
+			Array Array // array
+				int size
+				UInt8 data
+		unsigned int m_CurveCount
+struct ClipMuscleConstant when ZZZ
+set Base version=4
+remove m_IndexArray
+after m_AverageAngularSpeed
+	staticvector m_IndexArray // align
+		Array Array // array
+			int size
+			SInt16 data
+set m_HeightFromFeet noalign
+after m_HeightFromFeet
+	bool m_ReducedDeltaValue // align
+class AnimationClip when ZZZ
+set Base version=9
+set m_Events align
+after m_Events
+	StreamingInfo m_StreamData // align
+		unsigned int offset
+		unsigned int size
+		string path

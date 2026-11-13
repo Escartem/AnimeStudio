@@ -3,7 +3,7 @@ using System.IO;
 
 namespace AnimeStudio.App
 {
-    // Resolves hashed containers: ZZZ through the Z3 asset index, Genshin through the loaded AssetIndex.
+    // ZZZ uses the Z3 asset index, GI the loaded AssetIndex
     public static class ContainerResolver
     {
         public static int Update(IReadOnlyList<AssetRow> rows, Game game, Dictionary<ulong, string> z3Paths)
@@ -13,7 +13,7 @@ namespace AnimeStudio.App
 
             Logger.Info("Updating Containers...");
             var updated = 0;
-            var isZZZ = game.Type.IsZZZ();
+            var isZZZ = game.Hooks.UsesHashedContainers;
             foreach (var asset in rows)
             {
                 if (isZZZ && ulong.TryParse(asset.Container, out var hash) && z3Paths.TryGetValue(hash, out var z3Path))

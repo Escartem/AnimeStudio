@@ -1,0 +1,753 @@
+# Rewinding Cadence. Everything comes from the type trees of 0.0.0.154, more fields in rc.dumps.layout.
+game RewindingCadence
+unity 2022.3.34f1
+
+# Unused so far.
+class Renderer
+set m_SortingOrder noalign
+after m_SortingOrder
+	unsigned int m_EnvmapId
+	unsigned int m_RepeatInstancingCount // align
+class SkinnedMeshRenderer only
+set Base version=4
+set m_SkinnedMotionVectors noalign
+after m_SkinnedMotionVectors
+	bool m_VertexSkinToggle // align
+
+after m_DirtyAABB
+	vector m_OverrideBindposes
+		Array Array // align array
+			int size
+			Matrix4x4f data
+				float e00
+				float e01
+				float e02
+				float e03
+				float e10
+				float e11
+				float e12
+				float e13
+				float e20
+				float e21
+				float e22
+				float e23
+				float e30
+				float e31
+				float e32
+				float e33
+
+class Material
+set Base version=9
+after m_Shader
+	unsigned int m_VertexSkinningFlag
+after m_CustomRenderQueue
+	unsigned int m_RenderingUsageMask
+
+class Texture2D
+after m_MipmapLimitGroupName
+	bool m_IsDisableAutoUpload
+
+class Mesh
+set m_KeepIndices noalign
+after m_KeepIndices
+	bool m_VertexAttributePacking
+	bool m_IsDisableAutoUpload // align
+	unsigned int m_VertexAttributePackingMask,
+
+class Shader
+set Base version=4
+after decompressedLengths
+	StreamingInfo m_StreamData // version=2
+		UInt64 offset
+		unsigned int size
+		string path
+after stageCounts
+	vector dictBlob
+		Array Array // align array
+			int size
+			UInt8 data
+after m_ParsedForm.m_SubShaders.m_Passes.m_State.stencilRef
+	SerializedShaderFloatValue shadingrate
+		float val
+		string name
+after m_ParsedForm.m_SubShaders.m_Passes.progVertex.m_SerializedKeywordStateMask
+	vector m_UserGlobal
+		Array Array // align array
+			int size
+			string data
+	vector m_UserLocal
+		Array Array // align array
+			int size
+			string data
+	vector m_Builtin
+		Array Array // align array
+			int size
+			string data
+after m_ParsedForm.m_SubShaders.m_Passes.progFragment.m_SerializedKeywordStateMask
+	vector m_UserGlobal
+		Array Array // align array
+			int size
+			string data
+	vector m_UserLocal
+		Array Array // align array
+			int size
+			string data
+	vector m_Builtin
+		Array Array // align array
+			int size
+			string data
+after m_ParsedForm.m_SubShaders.m_Passes.progGeometry.m_SerializedKeywordStateMask
+	vector m_UserGlobal
+		Array Array // align array
+			int size
+			string data
+	vector m_UserLocal
+		Array Array // align array
+			int size
+			string data
+	vector m_Builtin
+		Array Array // align array
+			int size
+			string data
+after m_ParsedForm.m_SubShaders.m_Passes.progHull.m_SerializedKeywordStateMask
+	vector m_UserGlobal
+		Array Array // align array
+			int size
+			string data
+	vector m_UserLocal
+		Array Array // align array
+			int size
+			string data
+	vector m_Builtin
+		Array Array // align array
+			int size
+			string data
+after m_ParsedForm.m_SubShaders.m_Passes.progDomain.m_SerializedKeywordStateMask
+	vector m_UserGlobal
+		Array Array // align array
+			int size
+			string data
+	vector m_UserLocal
+		Array Array // align array
+			int size
+			string data
+	vector m_Builtin
+		Array Array // align array
+			int size
+			string data
+after m_ParsedForm.m_SubShaders.m_Passes.progRayTracing.m_SerializedKeywordStateMask
+	vector m_UserGlobal
+		Array Array // align array
+			int size
+			string data
+	vector m_UserLocal
+		Array Array // align array
+			int size
+			string data
+	vector m_Builtin
+		Array Array // align array
+			int size
+			string data
+after m_ParsedForm.m_SubShaders.m_Passes.progVertex.m_SubPrograms.m_BlobIndex
+	unsigned int m_BlobDecompressSize
+after m_ParsedForm.m_SubShaders.m_Passes.progFragment.m_SubPrograms.m_BlobIndex
+	unsigned int m_BlobDecompressSize
+after m_ParsedForm.m_SubShaders.m_Passes.progGeometry.m_SubPrograms.m_BlobIndex
+	unsigned int m_BlobDecompressSize
+after m_ParsedForm.m_SubShaders.m_Passes.progHull.m_SubPrograms.m_BlobIndex
+	unsigned int m_BlobDecompressSize
+after m_ParsedForm.m_SubShaders.m_Passes.progDomain.m_SubPrograms.m_BlobIndex
+	unsigned int m_BlobDecompressSize
+after m_ParsedForm.m_SubShaders.m_Passes.progRayTracing.m_SubPrograms.m_BlobIndex
+	unsigned int m_BlobDecompressSize
+
+class Animator
+set Base version=7
+set m_WriteDefaultValuesOnDisable noalign
+after m_WriteDefaultValuesOnDisable
+	bool m_UseAvatarDefaultPose // align
+	bool m_UseBakedInit // align
+	PPtr<Transform> m_BakedAvatarRoot
+	unsigned int m_SkeletonNodeCount
+	int m_RootMotionIndex
+	Skeleton m_BakedSkeleton
+		vector m_Node
+			Array Array // array
+				int size
+				Node data
+					int m_ParentId
+					int m_AxesId
+		vector m_ID
+			Array Array // array
+				int size
+				unsigned int data
+		vector m_AxesArray
+			Array Array // array
+				int size
+				Axes data
+					float4 m_PreQ
+						float x
+						float y
+						float z
+						float w
+					float4 m_PostQ
+						float x
+						float y
+						float z
+						float w
+					float3 m_Sgn
+						float x
+						float y
+						float z
+					Limit m_Limit
+						float3 m_Min
+							float x
+							float y
+							float z
+						float3 m_Max
+							float x
+							float y
+							float z
+					float m_Length
+					unsigned int m_Type
+	vector m_BakedNameIDArray
+		Array Array // array
+			int size
+			unsigned int data
+	vector m_BakedBoneIndexArray
+		Array Array // array
+			int size
+			int data
+	int m_UseDefaultPoseMask
+	vector m_BakedTransformBinding
+		Array Array // array
+			int size
+			BoundTransform data
+				unsigned int pathHash
+				PPtr<Transform> transform
+				int bindIndexForSkeleton
+	bool m_BakedTransformBinidngUseAvatar // align
+
+class Avatar
+set m_Avatar version=5
+after m_Avatar.m_DefaultPose
+	vector m_RetargetTypeArray
+		Array Array // array
+			int size
+			unsigned int data
+	int m_RetargetRootMotionIndex
+after m_Avatar.m_RootMotionSkeletonIndexArray
+	bool m_UseBakedInitData // align
+
+class AnimatorController
+set Base version=14
+set m_Controller.m_StateMachineArray.data.m_StateConstantArray.data.m_TransitionConstantArray.data version=2
+set m_Controller.m_StateMachineArray.data.m_StateConstantArray.data version=4
+set m_Controller.m_StateMachineArray.data.m_AnyStateTransitionConstantArray.data version=2
+after m_Name
+	bool m_ReadOnly // align
+	bool m_HasAnimationEvents
+	bool m_UseBakedBinding
+	bool m_DynamicLoadClips // align
+after m_TOS
+	unsigned int m_AnimationSetBindingsBlobSize
+	AnimationSetBindings m_AnimationSetBindings
+		vector genericBindings
+			Array Array // array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		vector genericIntBindings
+			Array Array // array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		vector genericPPtrBindings
+			Array Array // array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		unsigned int transformBindingsNonConstantSize
+		vector transformBindings
+			Array Array // array
+				int size
+				TransformBinding data
+					unsigned int path
+					int bindType
+		vector constantCurveValues
+			Array Array // array
+				int size
+				float data
+		vector allGenericBindings
+			Array Array // array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+		vector allBoundIndex
+			Array Array // array
+				int size
+				BoundIndex data
+					int type
+					int index
+					int constantType
+					staticvector constantValue
+						Array Array // array
+							int size
+							float data
+		OffsetPtr animationSet
+			AnimationSet data
+				vector m_ClipConstant
+					Array Array // array
+						int size
+						Clip data
+							SInt64 m_UserId
+							unsigned int m_TotalUsedOptimizedCurveCount
+							ClipBindings m_Bindings
+								vector m_Root // align
+									Array Array // array
+										int size
+										SInt16 data
+								int m_PositionIndexOffset
+								int m_QuaternionIndexOffset
+								int m_EulerIndexOffset
+								int m_EulerOrderOffset
+								int m_ScaleIndexOffset
+								int m_FloatIndexOffset
+								int m_IntIndexOffset
+								int m_IntRemapMaskOffset
+								int m_PositionInCurveIndexOffset
+								int m_QuaternionInCurveIndexOffset
+								int m_ScaleInCurveIndexOffset
+								int m_PositionIndexCompressMaskOffset
+								int m_ScaleIndexCompressMaskOffset
+								int m_PositionInCurveIndexCompressMaskOffset
+								int m_ScaleInCurveIndexCompressMaskOffset
+								bool m_DefaultPoseValid // align
+							float m_StartTime
+							float m_StopTime
+							float m_AverageDuration
+				OffsetPtr m_DynamicFullValuesConstant
+					ValueArrayConstant data
+						vector m_ValueArray
+							Array Array // array
+								int size
+								ValueConstant data
+									unsigned int m_ID
+									unsigned int m_Type
+									unsigned int m_Index
+				int m_GravityWeightIndex
+				int m_IntegerRemapStride
+				bool m_HasRootMotionCurves // align
+		unsigned int totalCurveCount
+		unsigned int positionCount
+		unsigned int rotationCount
+		unsigned int scaleCount
+	vector m_AnimatorsStreamHandles
+		Array Array // align array
+			int size
+			AnimationStreamHandleDefinition data
+				GenericBinding binding // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve
+					UInt8 isIntCurve
+					UInt8 isSerializeReferenceCurve // align
+				string path
+				string attribute
+				int bindType
+				int valueArrayIndex
+				int skeletonPoseIndex
+	vector m_AnimationClipUserIds
+		Array Array // align array
+			int size
+			SInt64 data
+	vector m_AnimationClipUserIdToState // align
+		Array Array // align array
+			int size
+			UserIdToState data
+				SInt64 m_UserId
+				string m_StateName
+after m_MultiThreadedStateMachine
+	vector m_CurveDefaultValueArray
+		Array Array // align array
+			int size
+			CurveDefaultValue data
+				unsigned int attribute
+				float defaultValue
+	bool m_UseBindingCompress // align
+	bool m_StreamHandleOptimize // align
+	PPtr<AvatarMask> m_RetargetAvatarMask
+	unsigned int m_RetargetMaskSize
+	ValueArrayMask m_RetargetMask
+		vector m_PositionValues
+			Array Array // align array
+				int size
+				bool data
+		vector m_QuaternionValues
+			Array Array // align array
+				int size
+				bool data
+		vector m_ScaleValues
+			Array Array // align array
+				int size
+				bool data
+		vector m_FloatValues
+			Array Array // align array
+				int size
+				bool data
+		vector m_IntValues
+			Array Array // align array
+				int size
+				bool data
+	unsigned int m_LayerValueArrayMaskSize
+	LayerValueArrayMask m_LayerValueArrayMask
+		vector m_MaskArray
+			Array Array // array
+				int size
+				OffsetPtr data
+					ValueArrayMask data
+						vector m_PositionValues
+							Array Array // align array
+								int size
+								bool data
+						vector m_QuaternionValues
+							Array Array // align array
+								int size
+								bool data
+						vector m_ScaleValues
+							Array Array // align array
+								int size
+								bool data
+						vector m_FloatValues
+							Array Array // align array
+								int size
+								bool data
+						vector m_IntValues
+							Array Array // align array
+								int size
+								bool data
+after m_Controller.m_StateMachineArray
+	vector m_PoseMatchArray
+		Array Array // array
+			int size
+			OffsetPtr data
+				PoseMatchConstant data
+					unsigned int m_SrcClipIndex
+					unsigned int m_DstClipIndex
+					vector m_MatchFrameValues // align
+						Array Array // array
+							int size
+							UInt16 data
+after m_Controller.m_StateMachineArray.data.m_SynchronizedLayerCount
+	unsigned int m_MaxBlendedClipCount
+	unsigned int m_MaxNodeCount
+after m_Controller.m_StateMachineArray.data.m_StateConstantArray.data.m_Mirror
+	vector m_StateEnterEvent
+		Array Array // array
+			int size
+			StateEnterEvent data
+				int m_EventKey
+				int m_TriggerCondition
+	vector m_StateExitEvent
+		Array Array // array
+			int size
+			StateExitEvent data
+				int m_EventKey
+				int m_TriggerCondition
+				bool m_TriggerNotInSelfTransition // align
+	vector m_StateFrameEvent
+		Array Array // array
+			int size
+			StateFrameEvent data
+				int m_EventKey
+				float m_TriggerTime
+				bool m_LoopTrigger
+				bool m_NotInTransition // align
+after m_Controller.m_StateMachineArray.data.m_AnyStateTransitionConstantArray.data.m_HasFixedDuration
+	int m_ExitTimeType
+	int m_TransitionCurveType
+after m_Controller.m_StateMachineArray.data.m_AnyStateTransitionConstantArray.data.m_InterruptionSource
+	int m_TransitionOffsetType
+after m_Controller.m_StateMachineArray.data.m_AnyStateTransitionConstantArray.data.m_CanTransitionToSelf
+	StreamedClip m_TransitionOffsetCurve // version=2
+		vector data
+			Array Array // array
+				int size
+				unsigned int data
+		UInt16 curveCount
+		UInt16 discreteCurveCount
+	float m_RootMotionScale
+	StreamedClip m_RootMotionCurve // version=2
+		vector data
+			Array Array // array
+				int size
+				unsigned int data
+		UInt16 curveCount
+		UInt16 discreteCurveCount
+	bool m_EnableRootMotionCurve // align
+after m_Controller.m_StateMachineArray.data.m_StateConstantArray.data.m_TransitionConstantArray.data.m_HasFixedDuration
+	int m_ExitTimeType
+	int m_TransitionCurveType
+after m_Controller.m_StateMachineArray.data.m_StateConstantArray.data.m_TransitionConstantArray.data.m_InterruptionSource
+	int m_TransitionOffsetType
+after m_Controller.m_StateMachineArray.data.m_StateConstantArray.data.m_TransitionConstantArray.data.m_CanTransitionToSelf
+	StreamedClip m_TransitionOffsetCurve // version=2
+		vector data
+			Array Array // array
+				int size
+				unsigned int data
+		UInt16 curveCount
+		UInt16 discreteCurveCount
+	float m_RootMotionScale
+	StreamedClip m_RootMotionCurve // version=2
+		vector data
+			Array Array // array
+				int size
+				unsigned int data
+		UInt16 curveCount
+		UInt16 discreteCurveCount
+	bool m_EnableRootMotionCurve // align
+
+class AnimationClip
+set Base version=9
+set m_RotationCurves.curve version=3
+set m_EulerCurves.curve version=3
+set m_PositionCurves.curve version=3
+set m_ScaleCurves.curve version=3
+set m_FloatCurves.curve version=3
+set m_MuscleClip.m_Clip.data version=2
+after m_HasMotionFloatCurves
+	TransformInfo m_AvatarDefaultPose
+		vector PositionValues
+			Array Array // align array
+				int size
+				float3 data
+					float x
+					float y
+					float z
+		vector QuaternionValues
+			Array Array // align array
+				int size
+				float4 data
+					float x
+					float y
+					float z
+					float w
+		vector ScaleValues
+			Array Array // align array
+				int size
+				float3 data
+					float x
+					float y
+					float z
+after m_Events
+	bool m_UseDefaultPoseAdditive
+	int m_AvatarDefaultPoseHash
+after m_ClipBindingConstant.pptrCurveMapping
+	BindingToCurveIndices bindingToCurveIndices
+		vector positionIndices
+			Array Array // align array
+				int size
+				unsigned int data
+		vector quaternionIndices
+			Array Array // align array
+				int size
+				unsigned int data
+		vector scaleIndices
+			Array Array // align array
+				int size
+				unsigned int data
+	unsigned int bindingsHash
+after m_Events.messageOptions
+	bool enableCustomEventExtension
+after m_RotationCurves.curve.m_RotationOrder
+	Quaternionf m_Range
+		float x
+		float y
+		float z
+		float w
+	Quaternionf m_Min
+		float x
+		float y
+		float z
+		float w
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				Quaternionf m_Range
+					float x
+					float y
+					float z
+					float w
+				Quaternionf m_Min
+					float x
+					float y
+					float z
+					float w
+				Quaternionf m_BitRate
+					float x
+					float y
+					float z
+					float w
+				Quaternionf m_BitFixed
+					float x
+					float y
+					float z
+					float w
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_EulerCurves.curve.m_RotationOrder
+	Vector3f m_Range
+		float x
+		float y
+		float z
+	Vector3f m_Min
+		float x
+		float y
+		float z
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				Vector3f m_Range
+					float x
+					float y
+					float z
+				Vector3f m_Min
+					float x
+					float y
+					float z
+				Vector3f m_BitRate
+					float x
+					float y
+					float z
+				Vector3f m_BitFixed
+					float x
+					float y
+					float z
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_PositionCurves.curve.m_RotationOrder
+	Vector3f m_Range
+		float x
+		float y
+		float z
+	Vector3f m_Min
+		float x
+		float y
+		float z
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				Vector3f m_Range
+					float x
+					float y
+					float z
+				Vector3f m_Min
+					float x
+					float y
+					float z
+				Vector3f m_BitRate
+					float x
+					float y
+					float z
+				Vector3f m_BitFixed
+					float x
+					float y
+					float z
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_ScaleCurves.curve.m_RotationOrder
+	Vector3f m_Range
+		float x
+		float y
+		float z
+	Vector3f m_Min
+		float x
+		float y
+		float z
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				Vector3f m_Range
+					float x
+					float y
+					float z
+				Vector3f m_Min
+					float x
+					float y
+					float z
+				Vector3f m_BitRate
+					float x
+					float y
+					float z
+				Vector3f m_BitFixed
+					float x
+					float y
+					float z
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_FloatCurves.curve.m_RotationOrder
+	float m_Range
+	float m_Min
+	bool m_IsBitCompress // align
+	vector m_MetaData
+		Array Array // align array
+			int size
+			CompressMetaData data
+				float m_Range
+				float m_Min
+				float m_BitRate
+				float m_BitFixed
+				int m_SegmentBegin
+				int m_SegmentEnd
+after m_MuscleClip.m_Clip.data.m_DenseClip
+	QuantizedClip m_QuantizedClip
+		int m_FrameCount
+		unsigned int m_CurveCount
+		float m_SampleRate
+		float m_BeginTime
+		unsigned int m_KeyDataOffset
+		unsigned int m_CurveOffsetIndicesSize
+		vector m_DataBuffer // align
+			Array Array // array
+				int size
+				UInt8 data

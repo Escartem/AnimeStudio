@@ -29,8 +29,8 @@ namespace AnimeStudio.App
 
         public static bool CanSave(Game game, out string reason)
         {
-            // ProcessAssets swaps meshes into renderers at load, which a restore can't redo.
-            if (game.Type.IsZZZGroup())
+            // ZZZ swaps meshes at load, a restore can't redo it
+            if (game.Hooks.ChangesAssetsOnLoad)
             {
                 reason = $"{game.Name} can't be saved: its meshes are matched to the renderers while loading";
                 return false;

@@ -27,23 +27,14 @@ namespace AnimeStudio
 
         public static ArchiveFile Open(FileReader reader, Game game) => reader.FileType switch
         {
-            FileType.ENCRFile or FileType.BundleFile => new BundleFile(reader, game),
-            FileType.Blb3File => new Blb3File(reader, reader.FullPath),
-            FileType.MhyFile => new MhyFile(reader, (Mhy)game),
-            FileType.HygFile => new HygFile(reader, reader.FullPath),
-            FileType.VFSFile => new VFSFile(reader, reader.FullPath, game.Type),
-            _ => throw new NotSupportedException($"Unsupported game block file type {reader.FileType}"),
+            FileType.BundleFile => new BundleFile(reader, game),
+            _ => GameManager.GetFormat(reader.FileType) is { } format
+                ? format.Open(reader, game)
+                : throw new NotSupportedException($"Unsupported game block file type {reader.FileType}"),
         };
 
-        // Name of the Game class a file type needs, for the error shown when the selected game doesn't match.
-        public static string ExpectedGameClass(FileType fileType) => fileType switch
-        {
-            FileType.MhyFile => nameof(Mhy),
-            FileType.Blb3File => nameof(Blb3File),
-            FileType.HygFile => nameof(HygFile),
-            FileType.VFSFile => nameof(VFSFile),
-            _ => nameof(Mr0k),
-        };
+        // For the error shown when the selected game doesn't match.
+        public static string ExpectedGameClass(FileType fileType) => GameManager.GetFormat(fileType)?.ExpectedGameClass ?? nameof(Mr0k);
 
         // False when the format's crypto keeps static state.
         protected internal virtual bool ParallelDecode => false;

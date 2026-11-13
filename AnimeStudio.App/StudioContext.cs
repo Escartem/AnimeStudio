@@ -52,7 +52,7 @@ namespace AnimeStudio.App
         {
             if (Game is UnityCNGame unityCNGame)
             {
-                if (Game.Type == GameType.UnityCNCustomKey && customKey != null)
+                if (unityCNGame.AsksForKey && customKey != null)
                     UnityCNManager.SetKey(new("UnityCN Custom Key", customKey));
                 else
                     UnityCNManager.SetKey(unityCNGame.Key);

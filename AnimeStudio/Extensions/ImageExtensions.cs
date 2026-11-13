@@ -67,7 +67,7 @@ namespace AnimeStudio
             return bytes;
         }
 
-        // Keep transforms in straight-alpha BGRA space. SKCanvas draws can destroy RGB hidden by alpha.
+        // SKCanvas loses the color of transparent pixels
         public static SKBitmap Resize(this SKBitmap image, int width, int height)
         {
             if (width <= 0)

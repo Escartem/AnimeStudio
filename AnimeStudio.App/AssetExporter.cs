@@ -78,7 +78,7 @@ namespace AnimeStudio.App
             }
         }
 
-        #region Virtual (loose AFK Journey files)
+        #region Virtual (loose files of the game, read through its hooks)
         private bool ExportVirtual(AssetRow item, string exportPath, ExportType exportType)
         {
             switch (exportType)
@@ -87,7 +87,7 @@ namespace AnimeStudio.App
                     switch (item.Type)
                     {
                         case ClassIDType.Texture2D:
-                            return AFKJourneyUtils.DecodeDxtFile(item.ExternalPath, Path.Combine(exportPath, item.Name)) != null;
+                            return context.Game.Hooks.ExportLooseTexture(item.ExternalPath, Path.Combine(exportPath, item.Name)) != null;
                         case ClassIDType.TextAsset:
                             return ExportVirtualText(item, exportPath);
                         default:
@@ -116,7 +116,7 @@ namespace AnimeStudio.App
         {
             if (!TryExportFile(exportPath, item, ".json", out var textPath))
                 return false;
-            var text = item.VirtualContent ?? AFKJourneyUtils.DecryptJsoneToText(File.ReadAllBytes(item.ExternalPath));
+            var text = item.VirtualContent ?? context.Game.Hooks.ReadLooseText(item.ExternalPath);
             File.WriteAllText(textPath, text);
             return true;
         }

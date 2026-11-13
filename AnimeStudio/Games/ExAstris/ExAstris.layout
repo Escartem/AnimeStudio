@@ -1,0 +1,31 @@
+# Ex Astris. Not checked against the game's files, the field names are unconfirmed.
+game ExAstris
+
+# The dense clip carries ACL compressed curves, and the clip says which ACL it uses.
+class AnimationClip
+set m_MuscleClip.m_Clip.data.m_DenseClip type=ACLDenseClip
+after m_MuscleClip.m_Clip.data.m_DenseClip.m_SampleArray
+	int m_ACLType
+	unsigned int m_nPositionCurves
+	unsigned int m_nRotationCurves
+	unsigned int m_nEulerCurves
+	unsigned int m_nScaleCurves
+	unsigned int m_nGenericCurves
+	float m_PositionFactor
+	float m_EulerFactor
+	float m_ScaleFactor
+	float m_FloatFactor
+	vector m_ACLArray
+		Array Array // array align
+			int size
+			UInt8 data
+after m_CompressedRotationCurves
+	int m_aclType
+
+class Mesh
+before m_MeshUsageFlags
+	int m_ColliderType
+
+class Texture2D
+after m_TextureSettings.m_MipBias
+	int m_TextureGroup

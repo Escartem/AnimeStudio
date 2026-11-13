@@ -133,9 +133,9 @@ namespace AnimeStudio
                 Progress.Silent = true;
             }
           
-            if (Game?.Type == GameType.AFKJourney)
+            if (Game != null)
             {
-                files = OrderFilesForLoading(files);
+                files = Game.Hooks.OrderFiles(files);
             }
 
             string[] toReadFile;
@@ -171,9 +171,9 @@ namespace AnimeStudio
 
             MergeSplitAssets(path, true);
             var files = Directory.GetFiles(path, "*.*", SearchOption.AllDirectories).ToList();
-            if (Game?.Type == GameType.AFKJourney)
+            if (Game != null)
             {
-                files = OrderFilesForLoading(files).ToList();
+                files = Game.Hooks.OrderFiles(files.ToArray()).ToList();
             }
             var toReadFile = ProcessingSplitFiles(files);
             Load(toReadFile);
@@ -260,7 +260,7 @@ namespace AnimeStudio
         private bool CanLoadInParallel() =>
             LoadThreads > 1 && importFiles.Count > 1 && !SkipProcess && FilterData.Items.Count == 0
             && Game != null
-            && (Game.Type == GameType.Normal || Game.Type.IsGI() || Game.Type.IsSR() || Game.Type.IsZZZ());
+            && Game.Hooks.LoadsFilesInParallel;
 
         private void LoadInParallel()
         {
@@ -373,37 +373,15 @@ namespace AnimeStudio
             }
         }
 
-        private static string[] OrderFilesForLoading(IEnumerable<string> files)
-        {
-            return files
-                .OrderBy(file => GetLoadPriority(Path.GetFileName(file)))
-                .ThenBy(file => new FileInfo(file).Length)
-                .ThenBy(file => file, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-        }
-
-        private static int GetLoadPriority(string fileName)
-        {
-            return fileName.ToLowerInvariant() switch
-            {
-                "globalgamemanagers" => 0,
-                "data.unity3d" => 1,
-                _ => 2,
-            };
-        }
-
         private void LoadFile(string fullName)
         {
             var previousSource = loadingSource;
             loadingSource = fullName;
             try
             {
-                if (Game?.Type == GameType.AFKJourney && AFKJourneyUtils.IsLpakPath(fullName))
+                if (Game != null && Game.Hooks.LoadFile(this, fullName))
                 {
-                    if (LoadAfkJourneyLpakFile(fullName))
-                    {
-                        return;
-                    }
+                    return;
                 }
 
                 var reader = new FileReader(fullName);
@@ -414,39 +392,6 @@ namespace AnimeStudio
             {
                 loadingSource = previousSource;
             }
-        }
-
-        private bool LoadAfkJourneyLpakFile(string fullName)
-        {
-            var chunks = AFKJourneyUtils.ScanLpakUnityFsChunks(fullName);
-            if (chunks.Count == 0)
-            {
-                Logger.Warning($"AFK Journey lpak {fullName} did not contain valid UnityFS chunks. Falling back to normal loading.");
-                return false;
-            }
-
-            Logger.Info($"Loading AFK Journey lpak {fullName} ({chunks.Count} UnityFS chunks)");
-            try
-            {
-                using var stream = File.Open(fullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                Progress.Reset();
-                for (var i = 0; i < chunks.Count; i++)
-                {
-                    var chunk = chunks[i];
-                    var chunkPath = AFKJourneyUtils.GetLpakChunkVirtualPath(fullName, chunk);
-                    Logger.Verbose($"Loading AFK Journey lpak chunk {i + 1}/{chunks.Count} at 0x{chunk.Offset:X8}, size 0x{chunk.Size:X8}");
-                    var chunkStream = new BoundedStream(stream, chunk.Offset, chunk.Size, leaveOpen: true);
-                    var reader = new FileReader(chunkPath, chunkStream);
-                    LoadGameBlockFile(reader, fullName, chunk.Offset, false);
-                    Progress.Report(i + 1, chunks.Count);
-                }
-            }
-            catch (Exception e)
-            {
-                Logger.Error($"Error while reading AFK Journey lpak {fullName}", e);
-            }
-
-            return true;
         }
 
         private List<AssetFilterDataItem> FilterItemsFor(string fileName)
@@ -660,37 +605,12 @@ namespace AnimeStudio
                 return SpecifyUnityVersion;
             }
 
-            if (Game?.Type != GameType.AFKJourney || string.IsNullOrEmpty(originalPath))
+            if (Game == null || string.IsNullOrEmpty(originalPath))
             {
                 return unityVersion;
             }
 
-            try
-            {
-                var directory = Path.GetDirectoryName(Path.GetFullPath(originalPath));
-                while (!string.IsNullOrEmpty(directory))
-                {
-                    var globalGameManagersPath = Path.Combine(directory, "globalgamemanagers");
-                    if (File.Exists(globalGameManagersPath))
-                    {
-                        using var versionReader = new FileReader(globalGameManagersPath);
-                        var versionFile = new SerializedFile(versionReader, this);
-                        if (!string.IsNullOrEmpty(versionFile.unityVersion) && versionFile.unityVersion != "0.0.0")
-                        {
-                            Logger.Verbose($"Resolved AFK Journey Unity version {versionFile.unityVersion} from {globalGameManagersPath}");
-                            return versionFile.unityVersion;
-                        }
-                    }
-
-                    directory = Path.GetDirectoryName(directory);
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.Verbose($"Failed to resolve AFK Journey Unity version from install root: {ex.Message}");
-            }
-
-            return unityVersion;
+            return Game.Hooks.ResolveUnityVersion(this, originalPath) ?? unityVersion;
         }
 
         private void LoadWebFile(FileReader reader)
@@ -839,9 +759,8 @@ namespace AnimeStudio
             Logger.Info("Loading " + reader.FullPath);
             try
             {
-                OffsetStream stream = reader.FileType == FileType.BlkFile
-                    ? BlkUtils.Decrypt(reader, (Blk)Game)
-                    : new OffsetStream(reader.BaseStream, 0);
+                OffsetStream stream = GameManager.GetFormat(reader.FileType)?.OpenBlocks(reader, Game)
+                    ?? new OffsetStream(reader.BaseStream, 0);
 
                 Progress.Reset();
                 using (stream)
@@ -849,7 +768,7 @@ namespace AnimeStudio
                     var total = stream.Length;
 
                     OffsetData.TryGetValue(reader.FileName, out var manualOffsets);
-                    bool isManualOffsets = (manualOffsets != null && manualOffsets.Count > 0) && Game.Type.IsArknightsEndfieldGroup();
+                    bool isManualOffsets = (manualOffsets != null && manualOffsets.Count > 0) && Game.Hooks.UsesManualOffsets;
                     IEnumerable<long> offsetsEnumerable = isManualOffsets
                         ? manualOffsets
                         : stream.GetOffsets(reader.FullPath);
@@ -885,7 +804,7 @@ namespace AnimeStudio
                 reader.Dispose();
             }
         }
-        private void LoadGameBlockFile(FileReader reader, string originalPath = null, long originalOffset = 0, bool log = true)
+        internal void LoadGameBlockFile(FileReader reader, string originalPath = null, long originalOffset = 0, bool log = true)
         {
             if (log)
             {
@@ -1133,12 +1052,12 @@ namespace AnimeStudio
 
         public void CheckStrippedVersion(SerializedFile assetsFile)
         {
-            if (Game != null && Game.Type.IsAzurPromiliaCBT2() && assetsFile.IsVersionStripped)
+            if (Game?.Hooks.StrippedUnityVersion is { } strippedVersion && assetsFile.IsVersionStripped)
             {
-                SpecifyUnityVersion = "2022.3.62f3";
+                SpecifyUnityVersion = strippedVersion;
             }
 
-            if (Game?.Type == GameType.AFKJourney && !assetsFile.IsVersionStripped && string.IsNullOrEmpty(SpecifyUnityVersion) && !string.IsNullOrEmpty(assetsFile.unityVersion) && assetsFile.unityVersion != "0.0.0")
+            if (Game != null && Game.Hooks.PinsUnityVersion && !assetsFile.IsVersionStripped && string.IsNullOrEmpty(SpecifyUnityVersion) && !string.IsNullOrEmpty(assetsFile.unityVersion) && assetsFile.unityVersion != "0.0.0")
             {
                 SpecifyUnityVersion = assetsFile.unityVersion;
             }
@@ -1248,44 +1167,10 @@ namespace AnimeStudio
         {
             Logger.Info("Process Assets...");
 
-            var separateMeshes = new Dictionary<string, PPtr<Mesh>>();
-            var avatars = new List<GameObject>();
-            var fileID = 0;
-
-            if (Game.Type.IsZZZGroup())
-            {   
-                // TODO: Refactor this to decrease the number of meshes. Possibly do this after we build the hierarchy to discover unused meshes (which are likely to be SeparateMeshes...)
-                // TODO: Somehow RE the behavior used to swap meshes to determine exact mappings instead of guessing by name...
-                foreach (var assetsFile in assetsFileList)
-                {
-                    foreach (var obj in assetsFile.EnumerateObjects(ClassIDType.Mesh))
-                    {
-                        if (tokenSource.IsCancellationRequested)
-                        {
-                            Logger.Info("Processing assets has been cancelled !!");
-                            return;
-                        }
-                        var pptr = new PPtr<Mesh>(0, obj.m_PathID, assetsFile);
-                        if (pptr.TryGet(out var mesh))
-                        {
-                            if (separateMeshes.ContainsKey(obj.Name))
-                            {
-                                // Logger.Warning($"Found possible duplicate SeparateMesh: {obj.Name}, {mesh.Name}");
-                            }
-                            else
-                            {
-                                Logger.Verbose($"Found SeparateMesh {mesh.Name}");
-                                separateMeshes.Add(obj.Name, pptr);
-                            }
-                        }
-                        else
-                        {
-                            throw new Exception($"Invalid PPtr for {obj.Name}");
-                        }
-                    }
-                    fileID++;
-                }
-                Logger.Info($"Found {separateMeshes.Count} SeparateMeshes");
+            var processor = Game.Hooks.CreateAssetProcessor(this);
+            if (processor != null && !processor.Begin())
+            {
+                return;
             }
             
             Progress.Reset();
@@ -1303,10 +1188,7 @@ namespace AnimeStudio
                     if (obj is GameObject m_GameObject)
                     {
                         m_GameObject.LinkComponents();
-                        if (Game.Type.IsZZZGroup() && (m_GameObject.m_Animator != null || m_GameObject.Name.StartsWith("Avatar_") || m_GameObject.Name.EndsWith("_Model")))
-                        {
-                            avatars.Add(m_GameObject);
-                        }
+                        processor?.OnGameObject(m_GameObject);
                     }
                     else if (obj is SpriteAtlas m_SpriteAtlas)
                     {
@@ -1338,115 +1220,7 @@ namespace AnimeStudio
                 }
             }
 
-            if (Game.Type.IsZZZGroup())
-            {
-                Logger.Info($"Found {avatars.Count} Avatars");
-                foreach (var avatar in avatars)
-                {
-                    var rootName = avatar.Name;
-                    Logger.Verbose($"Attempting to process SeparateMesh for {rootName}");
-
-
-                    if (avatar.m_Transform != null)
-                    {
-                        foreach (var childPtr in avatar.m_Transform.m_Children)
-                        {
-                            if (childPtr.TryGet(out var child) && child.m_GameObject.TryGet(out var childGO))
-                            {
-                                var childName = childGO.Name;
-                                foreach (var i in childGO.m_Components)
-                                {
-                                    if (i.TryGet<MonoBehaviour>(out var comp))
-                                    {
-                                        if(comp.Name == "NapLodController")
-                                        {
-                                            // Safely decode raw bytes to string
-                                            var raw = comp.GetRawData();
-                                            string Path = raw != null ? System.Text.Encoding.UTF8.GetString(raw) : string.Empty;
-                                            if (string.IsNullOrEmpty(Path))
-                                                continue;
-
-                                            int assetIndex = Path.IndexOf("Assets", StringComparison.Ordinal);
-
-                                            string trimmed;
-                                            if (assetIndex != -1)
-                                            {
-                                                // Return the substring starting from the found index
-                                                trimmed = Path.Substring(assetIndex);
-                                            }
-                                            else if (Path.Length > 40)
-                                            {
-                                                // only take substring if long enough
-                                                trimmed = Path.Substring(40);
-                                            }
-                                            else
-                                            {
-                                                // too short to be useful
-                                                Logger.Verbose($"NapLodController path too short ({Path.Length}), skipping");
-                                                continue;
-                                            }
-
-                                            trimmed = trimmed?.Trim();
-                                            if (string.IsNullOrEmpty(trimmed))
-                                                continue;
-
-                                            // ensure ".mesh" exists before taking substring
-                                            int meshIndex = trimmed.IndexOf(".mesh", StringComparison.OrdinalIgnoreCase);
-                                            if (meshIndex <= 0)
-                                            {
-                                                Logger.Verbose($".mesh not found in '{trimmed}', skipping");
-                                                continue;
-                                            }
-
-                                            trimmed = trimmed.Substring(0, meshIndex);
-
-                                            // safely get last token after '/', if present
-                                            int lastSlash = trimmed.LastIndexOf('/');
-                                            if (lastSlash >= 0 && lastSlash < trimmed.Length - 1)
-                                                trimmed = trimmed.Substring(lastSlash + 1);
-
-                                            trimmed = trimmed.Trim();
-                                            if (string.IsNullOrEmpty(trimmed))
-                                                continue;
-
-
-                                            if (separateMeshes.TryGetValue(trimmed, out var meshPPtr))
-                                            {
-                                                Logger.Verbose($"Trying to attach {trimmed} to {childName}");
-                                                if (childGO.m_SkinnedMeshRenderer != null && childGO.m_SkinnedMeshRenderer.m_Mesh.IsNull)
-                                                {
-                                                    Logger.Info($"Attached {trimmed} to {childName}");
-                                                    childGO.m_SkinnedMeshRenderer.m_Mesh = meshPPtr;
-                                                }
-                                                else if (childGO.m_MeshFilter != null && childGO.m_MeshFilter.m_Mesh.IsNull)
-                                                {
-                                                    Logger.Info($"Attached {trimmed} to {childName}");
-                                                    childGO.m_MeshFilter.m_Mesh = meshPPtr;
-                                                }
-                                            }
-                                            else if (separateMeshes.TryGetValue(childName, out meshPPtr))
-                                            {
-                                                Logger.Verbose($"Trying to attach {childName} to {childName}");
-                                                if (childGO.m_SkinnedMeshRenderer != null && childGO.m_SkinnedMeshRenderer.m_Mesh.IsNull)
-                                                {
-                                                    Logger.Info($"Attached {childName} to {childName}");
-                                                    childGO.m_SkinnedMeshRenderer.m_Mesh = meshPPtr;
-                                                }
-                                                else if (childGO.m_MeshFilter != null && childGO.m_MeshFilter.m_Mesh.IsNull)
-                                                {
-                                                    Logger.Info($"Attached {childName} to {childName}");
-                                                    childGO.m_MeshFilter.m_Mesh = meshPPtr;
-                                                }
-                                            }
-
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            processor?.End();
         }
     }
 }

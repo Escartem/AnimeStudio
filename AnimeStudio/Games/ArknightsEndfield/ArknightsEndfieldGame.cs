@@ -1,0 +1,48 @@
+using System;
+
+namespace AnimeStudio
+{
+    public sealed class ArknightsEndfieldGame : IGameModule
+    {
+        public void Register(GameRegistry registry)
+        {
+            registry.AddLayout("akef.layout");
+            registry.AddLayout("akef.dumps.layout");
+            registry.AddFormat(new VfsFormat());
+            registry.Add(new Game(GameType.ArknightsEndfield, "Arknights Endfield") { Hooks = new EndfieldHooks(null, manualOffsets: true, bundlesInBlocks: false) });
+            registry.Add(new Game(GameType.ArknightsEndfieldCB3, "Arknights Endfield CBT3") { Hooks = new EndfieldHooks(null, manualOffsets: true, bundlesInBlocks: false) });
+            registry.Add(new Game(GameType.ArknightsEndfieldCB2, "Arknights Endfield CBT2") { Hooks = new EndfieldHooks(BlockCodec.Lz4Inv, manualOffsets: true, bundlesInBlocks: true) });
+            registry.Add(new Game(GameType.ArknightsEndfieldCB1, "Arknights Endfield CBT1") { Hooks = new EndfieldHooks(BlockCodec.Lz4Ak, manualOffsets: false, bundlesInBlocks: false) });
+        }
+
+        // the first block is encrypted when it starts with several 0xA6
+        private sealed class EndfieldHooks : GameHooks
+        {
+            private readonly BlockCodec? fairGuard;
+            private readonly bool manualOffsets;
+            private readonly bool bundlesInBlocks;
+
+            public EndfieldHooks(BlockCodec? fairGuard, bool manualOffsets, bool bundlesInBlocks)
+            {
+                this.fairGuard = fairGuard;
+                this.manualOffsets = manualOffsets;
+                this.bundlesInBlocks = bundlesInBlocks;
+            }
+
+            public override bool UsesManualOffsets => manualOffsets;
+
+            public override bool MayHoldManyArchives(FileReader reader) => bundlesInBlocks && reader.FileType == FileType.BundleFile;
+
+            public override BlockCodec GetCodec(CompressionType type) => fairGuard != null && type == CompressionType.Lz4Inv ? fairGuard.Value : base.GetCodec(type);
+
+            public override Span<byte> DecryptBlock(BundleFile bundle, in BundleBlock block, Span<byte> data)
+            {
+                if (fairGuard != null && block.Codec is BlockCodec.Lz4 or BlockCodec.Lz4Inv or BlockCodec.Lz4Ak && block.Index == 0 && data[..32].Count((byte)0xa6) > 5)
+                {
+                    FairGuardUtils.Decrypt(data, bundle.Game.Type);
+                }
+                return data;
+            }
+        }
+    }
+}

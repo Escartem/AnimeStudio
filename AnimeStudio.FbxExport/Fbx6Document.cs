@@ -18,7 +18,6 @@ namespace AnimeStudio.FbxExport
             AssignNames();
         }
 
-        // Names
 
         private void AssignNames()
         {
@@ -181,7 +180,6 @@ namespace AnimeStudio.FbxExport
             return d;
         }
 
-        // Objects
 
         private FbxRecord Objects()
         {

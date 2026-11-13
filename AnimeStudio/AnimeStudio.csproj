@@ -20,6 +20,9 @@
 
 	<ItemGroup>
 		<EmbeddedResource Include="TypeTrees\unity.astt" LogicalName="AnimeStudio.TypeTrees.unity.astt" />
+		<!-- What the games change in the Unity classes, see GameLayout. -->
+		<EmbeddedResource Include="TypeTrees\common.layout" LogicalName="AnimeStudio.Layouts.common.layout" />
+		<EmbeddedResource Include="Games\**\*.layout" LogicalName="AnimeStudio.Layouts.%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>

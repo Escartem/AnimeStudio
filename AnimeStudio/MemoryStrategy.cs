@@ -52,9 +52,8 @@ namespace AnimeStudio
             }
         }
 
-        // Whether a load keeps the scene objects (ObjectFactory.KeepScene). ZZZ loads always do: they attach
-        // meshes to the loaded renderers, which an object read again wouldn't have.
-        internal static bool KeepScene(Game game) => Strategy != MemoryStrategy.Disk || (game?.Type.IsZZZGroup() ?? false);
+        // ZZZ meshes are attached to the loaded renderers
+        internal static bool KeepScene(Game game) => Strategy != MemoryStrategy.Disk || (game?.Hooks.KeepsScenes ?? false);
 
         public static void SetCacheDirectory(string directory)
         {

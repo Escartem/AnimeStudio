@@ -1,0 +1,48 @@
+# Honkai: Nexus Anima closed beta 1. Names and versions come from the game's type trees, more fields in
+# hna.dumps.layout.
+game HNA_CB1
+unity 2022.3.14f1
+versions HNA_CB1 0.3 0.50
+
+# Additional normals in blend shapes, each shape says whether it has them.
+struct MeshBlendShape
+after hasTangents
+	bool hasAdditionalNormals // align
+struct BlendShapeData
+after fullWeights
+	vector additionalVertices // align
+		BlendShapeAdditionalVertex data
+			Vector3f additionalNormal
+				float x
+				float y
+				float z
+class Mesh when HNA_CB1 0.50..
+set Base version=12
+
+# Unused so far.
+class Renderer when HNA_CB1 0.50..
+after m_SortingOrder
+	bool m_UseHighestMip // align
+class SkinnedMeshRenderer only
+set m_DirtyAABB noalign
+after m_DirtyAABB
+	bool m_AnimageOptimizeMode // align
+class Texture2D when HNA_CB1 0.50..
+set Base version=3
+set m_StreamingMipmapsPriority noalign
+after m_StreamingMipmapsPriority
+	int m_TextureGroup // align
+class Animator
+set Base version=7
+set m_StabilizeFeet noalign
+after m_StabilizeFeet
+	bool m_SampleAnimationWhenEnabled // align
+after m_WriteDefaultValuesOnDisable
+	int m_UpdatePriority
+class Shader
+set Base version=5
+remove stageCounts
+after compressedBlob
+	vector compressDictionaries // align
+		vector data // align
+			UInt8 data

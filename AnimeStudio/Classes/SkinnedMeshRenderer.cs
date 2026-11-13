@@ -16,56 +16,17 @@ namespace AnimeStudio
 
         public SkinnedMeshRenderer(ObjectReader reader) : base(reader)
         {
-            int m_Quality = reader.ReadInt32();
-            var m_UpdateWhenOffscreen = reader.ReadBoolean();
-            if (!reader.Game.Type.IsHYGCB1())
-            {
-                var m_SkinNormals = reader.ReadBoolean(); //3.1.0 and below
-            }
-            if (reader.Game.Type.IsHYGCB1())
-            {
-                var m_UpdateBoundsWhenOffscreen = reader.ReadBoolean();
-                var m_SkinnedMotionVectors = reader.ReadBoolean();
-                var m_CanSkipSkinning = reader.ReadBoolean();
-            }
-            reader.AlignStream();
-
-            if (version[0] == 2 && version[1] < 6) //2.6 down
-            {
-                var m_DisableAnimationWhenOffscreen = new PPtr<Animation>(reader);
-            }
-
-            m_Mesh = new PPtr<Mesh>(reader);
-
-            var numBones = reader.ReadInt32();
-            m_Bones = new List<PPtr<Transform>>();
-            for (int b = 0; b < numBones; b++)
-            {
-                m_Bones.Add(new PPtr<Transform>(reader));
-            }
-
-            if (reader.Game.Type.IsZZZ())
-            {
-                var m_SortingFudge = reader.ReadSingle();
-            }
-
-            if (version[0] > 4 || (version[0] == 4 && version[1] >= 3)) //4.3 and up
-            {
-                m_BlendShapeWeights = reader.ReadSingleArray();
-            }
-
-            if (reader.Game.Type.IsGIGroup() || reader.Game.Type.IsZZZ() || reader.Game.Type.IsHYGCB1() || reader.Game.Type.IsArknightsEndfieldCB3() || reader.Game.Type.IsArknightsEndfield())
-            {
-                m_RootBone = new PPtr<Transform>(reader);
-                m_AABB = new AABB(reader);
-                m_DirtyAABB = reader.ReadBoolean();
-                reader.AlignStream();
-            }
-
-            if (reader.Game.Type.IsArknightsEndfieldCB3() || reader.Game.Type.IsArknightsEndfield())
-            {
-                var m_SkinningRoot = new PPtr<Transform>(reader);
-            }
+            ref var f = ref reader.Fields;
+            m_Mesh = f.PPtr<Mesh>("m_Mesh");
+            m_Bones = f.PPtrList<Transform>("m_Bones");
+            if (f.Has("m_BlendShapeWeights"))
+                m_BlendShapeWeights = f.Array<float>("m_BlendShapeWeights");
+            if (f.Has("m_RootBone"))
+                m_RootBone = f.PPtr<Transform>("m_RootBone");
+            if (f.Has("m_AABB"))
+                m_AABB = f.Struct("m_AABB", static (ref FieldReader a) => new AABB(ref a));
+            if (f.Has("m_DirtyAABB"))
+                m_DirtyAABB = f.Bool("m_DirtyAABB");
         }
     }
 }

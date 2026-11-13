@@ -210,27 +210,28 @@ namespace AnimeStudio.GUI.Core.Preview
             return new AudioPreview(data, "audio" + new AudioClipConverter(m_AudioClip).GetExtensionName()) { InfoText = info };
         }
 
-        private static PreviewResult CreateVirtual(AssetRow row)
+        private PreviewResult CreateVirtual(AssetRow row)
         {
+            var game = context.Game;
             switch (row.Type)
             {
                 case ClassIDType.Texture2D:
-                    var decoded = AFKJourneyUtils.DecodeDxtToBitmapData(row.ExternalPath);
+                    var decoded = game.Hooks.ReadLooseTexture(row.ExternalPath);
                     FlipVertically(decoded.Pixels, decoded.Width, decoded.Height);
                     return new TexturePreview(decoded.Pixels, decoded.Width, decoded.Height, ShowChannels: false)
                     {
                         InfoText = $"Width: {decoded.Width}\nHeight: {decoded.Height}\nFormat: {decoded.Format}\nPath: {row.ExternalPath}",
-                        Status = "AFK Journey loose DXT texture preview",
+                        Status = $"{game.DisplayName} loose texture preview",
                     };
                 case ClassIDType.TextAsset:
-                    row.VirtualContent ??= AFKJourneyUtils.DecryptJsoneToText(File.ReadAllBytes(row.ExternalPath));
+                    row.VirtualContent ??= game.Hooks.ReadLooseText(row.ExternalPath);
                     return new TextPreview(row.VirtualContent)
                     {
                         InfoText = $"Path: {row.ExternalPath}",
-                        Status = "AFK Journey loose JSOne preview",
+                        Status = $"{game.DisplayName} loose text preview",
                     };
                 default:
-                    return new NoPreview { Status = "Unsupported AFK Journey loose asset preview." };
+                    return new NoPreview { Status = $"Unsupported {game.DisplayName} loose asset preview." };
             }
         }
 

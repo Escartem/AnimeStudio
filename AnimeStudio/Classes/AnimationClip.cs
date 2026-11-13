@@ -705,6 +705,12 @@ namespace AnimeStudio
         public Vector3 m_Center;
         public Vector3 m_Extent;
 
+        public AABB(ref FieldReader f)
+        {
+            m_Center = f.Vector3("m_Center");
+            m_Extent = f.Vector3("m_Extent");
+        }
+
         public AABB(ObjectReader reader)
         {
             m_Center = reader.ReadVector3();

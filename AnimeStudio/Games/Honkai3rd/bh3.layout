@@ -1,0 +1,94 @@
+# Honkai Impact 3rd, live and pre builds. Names and versions come from the type trees of 7.8 to 8.1, "old" is anything
+# before. BH3Pre and BH3PrePre have none. More fields in bh3.dumps.layout.
+game BH3 BH3Pre BH3PrePre
+unity 2017.4.18f1
+versions BH3 old 7.8 7.9 8.0 8.1
+
+# Half resolution (also BH3Pre), render query, rendering layer mask and highest mip flag.
+class Renderer
+when BH3 or BH3Pre
+after m_DynamicOccludee
+	UInt8 m_AllowHalfResolution
+when BH3 7.8..
+after m_AllowHalfResolution
+	UInt8 m_EnableRenderQuery
+after m_ReflectionProbeUsage
+	unsigned int m_RenderingLayerMask
+when BH3
+after m_SortingOrder
+	bool m_UseHighestMip // align
+
+class MeshRenderer only when BH3 8.0..
+set Base version=2
+after m_AdditionalVertexStreams
+	UInt8 m_DisableHiZOC // align
+class SkinnedMeshRenderer only when BH3 8.0..
+set Base version=3
+after m_DirtyAABB
+	UInt8 m_DisableHiZOC // align
+
+# FBIK avatar after the controller.
+class Animator when BH3
+after m_Controller
+	PPtr<MDBAvatar> m_MDBAvatar
+
+# The streaming flag Unity 2017.4 lacks.
+class Texture2D when BH3
+set m_IsReadable noalign
+after m_IsReadable
+	bool m_StreamingMipmaps // align
+
+# High precision flags, vertex color skinning and UV2/UV3 skin packing from 7.8. The old optimized flag after the baked
+# collision meshes became mesh metrics.
+class Mesh when BH3
+after m_IsReadable
+	bool m_IsHighPrecisionPosition
+	bool m_IsHighPrecisionTangent
+	bool m_IsHighPrecisionUv
+when BH3 old
+after m_BakedTriangleCollisionMesh
+	bool m_MeshOptimized // align
+when BH3 7.8..
+set Base version=10
+set m_KeepIndices noalign
+after m_KeepIndices
+	bool m_VertexColorSkinning // align
+	bool m_PackSkinDataToUV2UV3 // align
+after m_BakedTriangleCollisionMesh
+	float m_MeshMetrics[0]
+	float m_MeshMetrics[1]
+	bool m_MetricsDirty // align
+hash 413A501B79022BF2DF389A82002FC81F
+
+class Shader when BH3 7.8..
+set Base version=2
+
+# ACL clip after the constant clip, also BH3Pre.
+struct Clip when BH3 or BH3Pre
+set Base version=2
+after m_ConstantClip
+	ACLClip m_aclClip // align
+		vector m_clipData // align
+			Array Array // array
+				int size
+				UInt8 data
+		unsigned int m_CurveCount
+class AnimationClip when BH3 7.8..
+set Base version=8
+
+# The fields after the container aren't used.
+class AssetBundle when BH3 7.8..
+set Base version=4
+remove m_MainAsset
+remove m_RuntimeCompatibility
+remove m_Dependencies
+remove m_IsStreamedSceneAssetBundle
+remove m_ExplicitDataLayout
+remove m_PathFlags
+remove m_SceneHashes
+after m_AssetBundleName
+	vector m_Dependencies // align
+		Array Array // align array
+			int size
+			string data
+	int m_Flags

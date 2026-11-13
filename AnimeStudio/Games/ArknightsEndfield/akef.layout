@@ -1,0 +1,700 @@
+# Arknights: Endfield, live and closed betas. Field names come from the type trees of CB3 and 1.0.
+# CB2 has none, only what is known to differ is listed. CB1 has no known change. More fields in akef.dumps.layout.
+game ArknightsEndfield ArknightsEndfieldCB3 ArknightsEndfieldCB2 ArknightsEndfieldCB1
+unity 2021.3.34f1
+versions ArknightsEndfield 1.0
+
+# Shadow and character flags after the static shadow caster (also CB2), foliage occlusion, per platform shadow
+# casting, then a shadow proxy mesh and outline and lighting settings after the sorting order.
+class Renderer
+when ArknightsEndfield ArknightsEndfieldCB3 ArknightsEndfieldCB2
+after m_StaticShadowCaster
+	UInt8 m_RealtimeShadowCaster
+	UInt8 m_SubMeshRenderMode
+	UInt8 m_CharacterIndex
+when ArknightsEndfield ArknightsEndfieldCB3
+set m_RayTraceProcedural noalign
+after m_RayTraceProcedural
+	UInt8 m_RenderFoliageOccluder // align
+	PlatformSpecificParam m_PlatformSpecificCastShadows
+		unsigned int defaultParam
+set m_LightProbeVolumeOverride noalign
+after m_LightProbeVolumeOverride
+	PPtr<Mesh> m_ShadowProxyMesh // align
+set m_SortingOrder noalign
+after m_SortingOrder
+	bool m_EnableCharacterOutline
+	bool m_EnablePerRendererLighting // align
+	Vector3f m_PerRendererLightingOffset
+		float x
+		float y
+		float z
+	PPtr<Transform> m_PerRendererLightingAnchor
+	unsigned int m_LightModeMask
+	float m_RendererSortingFudge
+
+class MeshRenderer only when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=2
+
+# A skinning root after the bounds.
+class SkinnedMeshRenderer only when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=4
+after m_DirtyAABB
+	PPtr<Transform> m_SkinningRoot
+
+# A texture group in the texture settings.
+struct GLTextureSettings when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=3
+after m_WrapW
+	unsigned int m_TextureGroup
+
+# A UV set per texture (also CB2) and a subsurface profile.
+struct UnityTexEnv when ArknightsEndfield ArknightsEndfieldCB3 ArknightsEndfieldCB2
+after m_Offset
+	int m_UVSetIndex
+class Material when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=9
+after m_BuildTextureStacks
+	PPtr<HGSubsurfaceProfile> m_SubsurfaceProfile
+
+# Collision mesh flags after the keep flags and a third mesh metric (also CB2), bones per vertex in 1.0.
+# Baked collision meshes have no compressed mesh, Mesh.cs handles that.
+class Mesh when ArknightsEndfield ArknightsEndfieldCB3 ArknightsEndfieldCB2
+set m_KeepIndices noalign
+after m_KeepIndices
+	bool m_CollisionMeshOnly
+	bool m_CollisionMeshBaked
+	bool m_CollisionMeshConvex // align
+set m_MeshMetrics[1] noalign
+after m_MeshMetrics[1]
+	float m_MeshMetrics[2] // align
+when ArknightsEndfieldCB3
+set Base version=11
+when ArknightsEndfield
+set Base version=13
+after m_StreamData
+	unsigned int m_BonesPerVertex
+
+# Additions to layers, transitions, states and blend trees. CB2 has the state sync group and the state name hash.
+struct LayerConstant when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=9
+set m_SyncedLayerAffectsTiming noalign
+after m_SyncedLayerAffectsTiming
+	bool m_MeshSpace
+	bool m_UseThreePoseBlender
+	unsigned int m_curveMaskIndex
+	bool m_DisableRootMotionPass
+	bool m_ConvertSimpleBlend
+	bool m_PostProcessLayer // align
+	int (int&)m_layerOptMode
+	int m_LODThreshold
+	int m_AbilityThreshold
+	bool m_UseIdentifyValues // align
+struct TransitionConstant when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=3
+after m_ConditionConstantArray
+	vector m_TransitionBlockParamConstantArray
+		Array Array // array
+			int size
+			OffsetPtr data
+				TransitionBlockParamConstant data
+					int m_HashId
+					float m_OutputValue
+after m_InterruptionSource
+	int m_BlendStyle
+set m_CanTransitionToSelf noalign
+after m_CanTransitionToSelf
+	bool m_EnableBlendRootMotion // align
+struct SelectorTransitionConstant when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=2
+after m_ConditionConstantArray
+	vector m_TransitionBlockParamConstantArray
+		Array Array // array
+			int size
+			OffsetPtr data
+				TransitionBlockParamConstant data
+					int m_HashId
+					float m_OutputValue
+struct StateConstant when ArknightsEndfield ArknightsEndfieldCB3 ArknightsEndfieldCB2
+after m_Mirror
+	unsigned int m_SyncGroupID
+	unsigned int m_SyncGroupRole
+struct StateConstant when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=4
+set m_Mirror noalign
+after m_SyncGroupRole
+	unsigned int m_CullingMode // align
+	vector m_StateParameterConstantArray
+		Array Array // array
+			int size
+			StateParameterConstant data
+				int m_NameID
+				float m_Value
+struct StateMachineConstant when ArknightsEndfield ArknightsEndfieldCB3
+after m_SynchronizedLayerCount
+	bool m_ImmediateTransition
+	bool m_InterruptDynamicTransitions // align
+struct BlendTreeNodeConstant when ArknightsEndfield ArknightsEndfieldCB3 ArknightsEndfieldCB2
+after m_CycleOffset
+	unsigned int m_StateNameHash
+struct BlendTreeNodeConstant when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=4
+after m_BlendDirectData
+	OffsetPtr m_BlendSequenceData
+		BlendSequenceDataConstant data
+			vector m_ChildBlendEventIDArray
+				Array Array // array
+					int size
+					unsigned int data
+			vector m_ChildPoseTimeEventIDArray
+				Array Array // array
+					int size
+					unsigned int data
+			bool m_NormalizedBlendValues
+			bool m_UsePoseTimeValues // align
+			HumanPoseMask m_BodyMask
+				unsigned int word0
+				unsigned int word1
+				unsigned int word2
+			OffsetPtr m_SkeletonMask
+				SkeletonMask data
+					vector m_Data
+						Array Array // array
+							int size
+							SkeletonMaskElement data
+								unsigned int m_PathHash
+								float m_Weight
+			vector m_BlendingMode // align
+				Array Array // array
+					int size
+					UInt8 data
+			vector m_ChildBodyMask
+				Array Array // array
+					int size
+					OffsetPtr data
+						HumanPoseMask data
+							unsigned int word0
+							unsigned int word1
+							unsigned int word2
+			vector m_ChildSkeletonMask
+				Array Array // array
+					int size
+					OffsetPtr data
+						SkeletonMask data
+							vector m_Data
+								Array Array // array
+									int size
+									SkeletonMaskElement data
+										unsigned int m_PathHash
+										float m_Weight
+			vector m_ChildSpeed
+				Array Array // array
+					int size
+					float data
+			vector m_ChildLodThreshold
+				Array Array // array
+					int size
+					int data
+			vector m_ChildAbilityThreshold
+				Array Array // array
+					int size
+					int data
+			vector m_ChildCullingMode
+				Array Array // array
+					int size
+					UInt8 data
+			bool m_UseBlendDuration // align
+struct BlendDirectDataConstant when ArknightsEndfield ArknightsEndfieldCB3
+after m_ChildBlendEventIDArray
+	vector m_ChildPoseTimeEventIDArray
+		Array Array // array
+			int size
+			unsigned int data
+set m_NormalizedBlendValues noalign
+after m_NormalizedBlendValues
+	bool m_UsePoseTimeValues // align
+struct ControllerConstant when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=2
+struct ControllerConstant when ArknightsEndfieldCB3
+after m_DefaultValues
+	int (int&)m_ClothCalculatorType
+struct ControllerConstant when ArknightsEndfield
+after m_DefaultValues
+	int m_ClothCalculatorType
+class AnimatorController when ArknightsEndfield ArknightsEndfieldCB3
+after m_MultiThreadedStateMachine
+	int m_ClothCalculatorType
+	bool m_EnableOptClipBindings // align
+	UInt8 m_ReserveCount // align
+when ArknightsEndfieldCB3
+set Base version=8
+after m_TOS
+	vector m_AnimationCurveMask // align
+		PPtr<HGAnimationCurveMask> data
+when ArknightsEndfield
+set Base version=9
+remove m_TOS
+after m_Controller
+	vector m_TOSData // align
+		string data
+	vector m_AnimationCurveMask // align
+		PPtr<HGAnimationCurveMask> data
+
+# Descriptor sets in program parameters, SRP and ECS instancing variants of passes, keywords with different
+# material buffers, sub shader blobs (CB3: external, 1.0: per LOD) and the compression type.
+struct SerializedPass when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=3
+set m_HasProceduralInstancingVariant noalign
+after m_HasProceduralInstancingVariant
+	bool m_HasSRPInstancingVariant
+	bool m_HasHGECSInstancingVariant // align
+struct SerializedShaderState when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=3
+struct SerializedSubProgram when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=6
+struct ConstantBuffer when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=3
+struct SerializedProgramParameters when ArknightsEndfield ArknightsEndfieldCB3
+after m_Samplers
+	vector m_DescriptorSetParams // align
+		DescriptorSetParameter data // version=3
+			int m_NameIndex
+			int m_SetId
+			int m_MaxBindingIndex
+			vector m_Bindings // align
+				SetBinding data // version=4
+					int m_NameIndex
+					int m_BindingIndex
+					int m_DescriptorType
+					unsigned int m_PackedBinding
+					unsigned int m_PackedInfo
+struct SerializedShader when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=4
+after m_KeywordNames
+	vector m_DifferentMaterialCbKeywordNames // align
+		string data
+class Shader when ArknightsEndfield ArknightsEndfieldCB3
+after stageCounts
+	int m_CompressionType
+when ArknightsEndfieldCB3
+set Base version=6
+after m_ParsedForm
+	bool m_UseExternalBlobs // align
+	vector m_SubShaderBinaryDataLODs // align
+		int data
+	vector m_SubShaderBinaryData // align
+		PPtr<SubShaderBinaryData> data
+when ArknightsEndfield
+set Base version=7
+after m_ParsedForm
+	bool m_EnableShaderLODStreaming // align
+	vector subShaderBlobs // align
+		SubShaderBlob data
+			int m_ShaderLOD
+			vector m_CompressedBlob // align
+				UInt8 data
+			vector m_Offsets // align
+				vector data // align
+					unsigned int data
+			vector m_CompressedLengths // align
+				vector data // align
+					unsigned int data
+			vector m_DecompressedLengths // align
+				vector data // align
+					unsigned int data
+
+# ACL dense clip (also CB2), compressed curve counts, ACL type after the wrap mode (also CB2), then an ACL
+# compressed buffer, clip tags and transition rotation after the events, and the event hash code type.
+struct DenseClip when ArknightsEndfield ArknightsEndfieldCB3 ArknightsEndfieldCB2
+after m_SampleArray
+	int m_ACLType
+	vector m_ACLArray // align
+		Array Array // array
+			int size
+			UInt8 data
+	float m_PositionFactor
+	float m_EulerFactor
+	float m_ScaleFactor
+	float m_FloatFactor
+	unsigned int m_nPositionCurves
+	unsigned int m_nRotationCurves
+	unsigned int m_nEulerCurves
+	unsigned int m_nScaleCurves
+struct Clip when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=7
+after m_ConstantClip
+	unsigned int m_CompressedCurveCount
+struct AnimationEvent when ArknightsEndfield ArknightsEndfieldCB3
+set Base version=2
+after messageOptions
+	int hashCodeType
+class AnimationClip when ArknightsEndfield ArknightsEndfieldCB3 ArknightsEndfieldCB2
+after m_WrapMode
+	int m_aclType
+when ArknightsEndfield ArknightsEndfieldCB3
+after m_Compressed
+	bool m_TransferCompressed
+after m_Events
+	UInt16 m_ClipTag
+	UInt8 m_TransitionRotateMode
+	UInt8 m_TransitionRotateDirType // align
+	unsigned int m_TotalSize
+	UInt16 m_TransitionRotateCurveIndex // align
+after m_ClipBindingConstant
+	AnimClipAclCompressedBuffer m_AclCompressedBuffer
+		AclCompressedBuffer::BufferHead Header
+			unsigned int Version
+		vector TransformBufferData // align
+			UInt8 data
+		vector RootMotionBufferData // align
+			UInt8 data
+		vector FloatBufferData // align
+			UInt8 data
+		vector TransformSubTrackMasks // align
+			UInt8 data
+		vector TransformSubTrackConstantMasks // align
+			UInt8 data
+		UInt16 OutputTrackCount
+		UInt16 RootPosIndex
+		UInt16 RootRotIndex
+		UInt16 RootScaleIndex
+		UInt16 RootTrackCount
+		UInt16 FloatCurveCount
+		vector m_DefaultIndexs // align
+			UInt16 data
+		vector m_ConstantIndexs // align
+			UInt16 data
+		vector m_ConstantValues // align
+			float data
+when ArknightsEndfieldCB3
+set Base version=11
+when ArknightsEndfield
+set Base version=13
+set m_AclCompressedBuffer.Header version=3
+
+# Path flags after the name. The fields after the container aren't used.
+class AssetBundle when ArknightsEndfield ArknightsEndfieldCB3
+remove m_PathFlags
+after m_Name
+	int m_PathFlags
+after m_Container
+	map m_HashContainer
+		pair data
+			SInt64 first
+			AssetInfo second
+				int preloadIndex
+				int preloadSize
+				PPtr<Object> asset
+after m_SceneHashes
+	map m_GUIDPathMap
+		pair data
+			Hash128 first
+				UInt8 bytes[0]
+				UInt8 bytes[1]
+				UInt8 bytes[2]
+				UInt8 bytes[3]
+				UInt8 bytes[4]
+				UInt8 bytes[5]
+				UInt8 bytes[6]
+				UInt8 bytes[7]
+				UInt8 bytes[8]
+				UInt8 bytes[9]
+				UInt8 bytes[10]
+				UInt8 bytes[11]
+				UInt8 bytes[12]
+				UInt8 bytes[13]
+				UInt8 bytes[14]
+				UInt8 bytes[15]
+			string second
+
+# Unused so far, everything after the controller.
+class Animator
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=10
+set m_StabilizeFeet noalign
+after m_Controller
+	PPtr<RuntimeAnimatorStateOverride> m_StateOverride
+	PPtr<LodBoneMask> m_LodBoneMask
+	PPtr<HGSkeletalMorphAvatar> m_MorphAvatar
+after m_ApplyRootMotion
+	bool m_EnableLOD
+after m_StabilizeFeet
+	unsigned int m_CurrentLODLevel
+	int m_abilityLevel // align
+after m_WriteDefaultValuesOnDisable
+	vector m_LODs
+		Array Array // align array
+			int size
+			AnimatorLOD data // version=2
+				float worldAbsoluteDistance
+				float maxDeltaTime
+				int framesPerUpdate
+				float maxBlendDeltaTime
+				int framesPerWrite
+				int delayFrame
+				int uroMode
+after m_LODs
+	bool m_EnableOptCliBindings
+	bool m_EnableOptBindingByAvatar
+	bool m_EnableCacheClipBinding // align
+when ArknightsEndfieldCB3
+after m_LODs
+	vector m_RigConstraintData
+		Array Array // align array
+			int size
+			SkeletonConstrainData data // version=2
+				string name
+				string bone
+				vector dirverBones
+					Array Array // align array
+						int size
+						SkeletonConstraintDriverBoneData data
+							string bone
+							float weight
+							Vector3f positionOffset
+								float x
+								float y
+								float z
+							Quaternionf rotationOffset
+								float x
+								float y
+								float z
+								float w
+				int constraintType
+				Vector3f positionOffset
+					float x
+					float y
+					float z
+				Quaternionf rotationOffset
+					float x
+					float y
+					float z
+					float w
+				bool defaultEnabled
+				bool customOffset
+				UInt8 maxIterCount // align
+				vector sphereCollisions
+					Array Array // align array
+						int size
+						SkeletonConstraintDriverBoneData data
+							string bone
+							Vector3f positionOffset
+								float x
+								float y
+								float z
+							Quaternionf rotationOffset
+								float x
+								float y
+								float z
+								float w
+							float radius
+							UInt8 allowReverse // align
+	vector m_SkeletonConstraintData
+		Array Array // align array
+			int size
+			SkeletonConstrainData data // version=2
+				string name
+				string bone
+				vector dirverBones
+					Array Array // align array
+						int size
+						SkeletonConstraintDriverBoneData data
+							string bone
+							float weight
+							Vector3f positionOffset
+								float x
+								float y
+								float z
+							Quaternionf rotationOffset
+								float x
+								float y
+								float z
+								float w
+				int constraintType
+				Vector3f positionOffset
+					float x
+					float y
+					float z
+				Quaternionf rotationOffset
+					float x
+					float y
+					float z
+					float w
+				bool defaultEnabled
+				bool customOffset
+				UInt8 maxIterCount // align
+				vector sphereCollisions
+					Array Array // align array
+						int size
+						SkeletonConstraintDriverBoneData data
+							string bone
+							Vector3f positionOffset
+								float x
+								float y
+								float z
+							Quaternionf rotationOffset
+								float x
+								float y
+								float z
+								float w
+							float radius
+							UInt8 allowReverse // align
+when ArknightsEndfield
+after m_LODs
+	vector m_RigConstraintData
+		Array Array // align array
+			int size
+			SkeletonConstrainData data // version=3
+				string name
+				string bone
+				vector dirverBones
+					Array Array // align array
+						int size
+						SkeletonConstraintDriverBoneData data
+							string bone
+							float weight
+							Vector3f posOffset
+								float x
+								float y
+								float z
+							Quaternionf rotOffset
+								float x
+								float y
+								float z
+								float w
+							Vector3f originPos
+								float x
+								float y
+								float z
+							Quaternionf originRot
+								float x
+								float y
+								float z
+								float w
+							Quaternionf originLocalRot
+								float x
+								float y
+								float z
+								float w
+				int constraintType
+				Vector3f positionOffset
+					float x
+					float y
+					float z
+				Quaternionf rotationOffset
+					float x
+					float y
+					float z
+					float w
+				bool defaultEnabled
+				bool customOffset
+				UInt8 maxIterCount // align
+				vector sphereCollisions
+					Array Array // align array
+						int size
+						SkeletonConstraintDriverBoneData data
+							string bone
+							Vector3f positionOffset
+								float x
+								float y
+								float z
+							Quaternionf rotationOffset
+								float x
+								float y
+								float z
+								float w
+							float radius
+							UInt8 allowReverse // align
+				Vector3f originPos
+					float x
+					float y
+					float z
+				Quaternionf originRot
+					float x
+					float y
+					float z
+					float w
+				Quaternionf originLocalRot
+					float x
+					float y
+					float z
+					float w
+	vector m_SkeletonConstraintData
+		Array Array // align array
+			int size
+			SkeletonConstrainData data // version=3
+				string name
+				string bone
+				vector dirverBones
+					Array Array // align array
+						int size
+						SkeletonConstraintDriverBoneData data
+							string bone
+							float weight
+							Vector3f posOffset
+								float x
+								float y
+								float z
+							Quaternionf rotOffset
+								float x
+								float y
+								float z
+								float w
+							Vector3f originPos
+								float x
+								float y
+								float z
+							Quaternionf originRot
+								float x
+								float y
+								float z
+								float w
+							Quaternionf originLocalRot
+								float x
+								float y
+								float z
+								float w
+				int constraintType
+				Vector3f positionOffset
+					float x
+					float y
+					float z
+				Quaternionf rotationOffset
+					float x
+					float y
+					float z
+					float w
+				bool defaultEnabled
+				bool customOffset
+				UInt8 maxIterCount // align
+				vector sphereCollisions
+					Array Array // align array
+						int size
+						SkeletonConstraintDriverBoneData data
+							string bone
+							Vector3f positionOffset
+								float x
+								float y
+								float z
+							Quaternionf rotationOffset
+								float x
+								float y
+								float z
+								float w
+							float radius
+							UInt8 allowReverse // align
+				Vector3f originPos
+					float x
+					float y
+					float z
+				Quaternionf originRot
+					float x
+					float y
+					float z
+					float w
+				Quaternionf originLocalRot
+					float x
+					float y
+					float z
+					float w
+

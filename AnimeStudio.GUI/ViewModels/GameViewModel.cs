@@ -10,17 +10,13 @@ namespace AnimeStudio.GUI.ViewModels
 {
     public partial class GameViewModel : ToolViewModel
     {
-        private static readonly GameType[][] hoyoGames =
-        {
-            new[] { GameType.GI, GameType.GI_Pack, GameType.GI_CB1, GameType.GI_CB2, GameType.GI_CB3, GameType.GI_CB3Pre },
-            new[] { GameType.BH3, GameType.BH3Pre, GameType.BH3PrePre },
-            new[] { GameType.SR, GameType.SR_CB2 },
-            new[] { GameType.ZZZ, GameType.ZZZ_CB1, GameType.ZZZ_CB2 },
-            new[] { GameType.HNA_CB1 },
-            new[] { GameType.HYG_CB1 },
-            new[] { GameType.TOT },
-        };
-        private static readonly string[] hoyoNames = { "Genshin Impact", "Honkai Impact 3rd", "Honkai: Star Rail", "Zenless Zone Zero", "Nexus Anima", "Petit Planet", "Tears of Themis" };
+        private static readonly (string Name, GameType[] Versions)[] hoyoFamilies = GameManager.GetGames()
+            .Where(x => x.Category == GameCategory.Hoyo)
+            .GroupBy(x => x.Family)
+            .Select(x => (x.Key, x.Select(game => game.Type).ToArray()))
+            .ToArray();
+        private static readonly GameType[][] hoyoGames = hoyoFamilies.Select(x => x.Versions).ToArray();
+        private static readonly string[] hoyoNames = hoyoFamilies.Select(x => x.Name).ToArray();
 
         private readonly StudioSession session;
         private Game[] games = Array.Empty<Game>();
@@ -113,7 +109,7 @@ namespace AnimeStudio.GUI.ViewModels
                 VersionNames = hoyoGames[value].Select(x => GameManager.GetGame(x).DisplayName).ToList();
                 VersionIndex = 0;
             }
-            else if (Selected?.Type == GameType.UnityCNCustomKey)
+            else if (Selected is UnityCNGame { AsksForKey: true })
             {
                 IsCustomKey = true;
                 CustomKey = session.Settings.LastUnityCNKey;

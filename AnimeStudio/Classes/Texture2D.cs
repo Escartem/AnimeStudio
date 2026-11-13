@@ -9,6 +9,13 @@ namespace AnimeStudio
         public uint size;
         public string path;
 
+        public StreamingInfo(ref FieldReader f)
+        {
+            offset = f.Integer("offset");
+            size = f.UInt32("size");
+            path = f.String("path");
+        }
+
         public StreamingInfo(ObjectReader reader)
         {
             var version = reader.version;
@@ -33,36 +40,12 @@ namespace AnimeStudio
         public float m_MipBias;
         public int m_WrapMode;
 
-        public GLTextureSettings(ObjectReader reader)
+        public GLTextureSettings(ref FieldReader f)
         {
-            var version = reader.version;
-
-            m_FilterMode = reader.ReadInt32();
-            m_Aniso = reader.ReadInt32();
-            m_MipBias = reader.ReadSingle();
-            if (reader.Game.Type.IsExAstris())
-            {
-                var m_TextureGroup = reader.ReadInt32();
-            }
-            if (version[0] >= 2017)//2017.x and up
-            {
-                m_WrapMode = reader.ReadInt32(); //m_WrapU
-                int m_WrapV = reader.ReadInt32();
-                int m_WrapW = reader.ReadInt32();
-            }
-            else
-            {
-                m_WrapMode = reader.ReadInt32();
-            }
-            if (reader.Game.Type.IsArknightsEndfieldCB3() || reader.Game.Type.IsArknightsEndfield())
-            {
-                var m_TextureGroup = reader.ReadUInt32();
-            }
-            if (reader.Game.Type.IsHYGCB1())
-            {
-                var m_UseGlobalTrilinearSetting = reader.ReadInt32();
-                reader.AlignStream();
-            }
+            m_FilterMode = f.Int32("m_FilterMode");
+            m_Aniso = f.Int32("m_Aniso");
+            m_MipBias = f.Single("m_MipBias");
+            m_WrapMode = f.Has("m_WrapU") ? f.Int32("m_WrapU") : f.Int32("m_WrapMode");
         }
     }
 
@@ -77,146 +60,27 @@ namespace AnimeStudio
         public ResourceReader image_data;
         public StreamingInfo m_StreamData;
 
-        private static bool HasGNFTexture(SerializedType type) => type.Match("1D52BB98AA5F54C67C22C39E8B2E400F");
-        private static bool HasExternalMipRelativeOffset(SerializedType type) => type.Match("1D52BB98AA5F54C67C22C39E8B2E400F", "5390A985F58D5524F95DB240E8789704");
-        private static bool TypeTreeHasField(SerializedType type, string fieldName)
-        {
-            if (type?.m_Type?.m_Nodes == null)
-            {
-                return true;
-            }
-
-            return type.m_Type.m_Nodes.Any(node => node.m_Name == fieldName);
-        }
-
         public Texture2D(ObjectReader reader) : base(reader)
         {
-            m_Width = reader.ReadInt32();
-            m_Height = reader.ReadInt32();
-            var m_CompleteImageSize = reader.ReadInt32();
-            if (version[0] >= 2020) //2020.1 and up
-            {
-                var m_MipsStripped = reader.ReadInt32();
-            }
-            m_TextureFormat = (TextureFormat)reader.ReadInt32();
-  
-            if (version[0] < 5 || (version[0] == 5 && version[1] < 2)) //5.2 down
-            {
-                m_MipMap = reader.ReadBoolean();
-            }
+            ref var f = ref reader.Fields;
+            m_Width = f.Int32("m_Width");
+            m_Height = f.Int32("m_Height");
+            m_TextureFormat = (TextureFormat)f.Int32("m_TextureFormat");
+            if (f.Has("m_MipMap"))
+                m_MipMap = f.Bool("m_MipMap");
             else
+                m_MipCount = f.Int32("m_MipCount");
+            m_TextureSettings = f.Struct("m_TextureSettings", static (ref FieldReader s) => new GLTextureSettings(ref s));
+            var image = f.Blob("image data");
+            if (f.Has("m_StreamData"))
             {
-                m_MipCount = reader.ReadInt32();
+                var streamData = f.Struct("m_StreamData", static (ref FieldReader s) => new StreamingInfo(ref s));
+                if (image.Size == 0)
+                    m_StreamData = streamData;
             }
-            if (version[0] > 2 || (version[0] == 2 && version[1] >= 6)) //2.6.0 and up
-            {
-                var m_IsReadable = reader.ReadBoolean();
-                if (reader.Game.Type.IsGI() && HasGNFTexture(reader.serializedType))
-                {
-                    var m_IsGNFTexture = reader.ReadBoolean();
-                }
-            }
-            if (version[0] >= 2020 || reader.Game.Type.IsZZZ()) //2020.1 and up
-            {
-                var m_IsPreProcessed = reader.ReadBoolean();
-            }
-            if (version[0] > 2019 || (version[0] == 2019 && version[1] >= 3)) //2019.3 and up
-            {
-                var m_IgnoreMasterTextureLimit = reader.ReadBoolean();
-            }
-            var hasMipmapLimitGroupName = reader.Game.Type != GameType.AFKJourney || TypeTreeHasField(reader.serializedType, "m_MipmapLimitGroupName");
-            if (hasMipmapLimitGroupName && (version[0] > 2022 || (version[0] == 2022 && version[1] >= 2))) //2022.2 and up
-            {
-                reader.AlignStream(); //m_IgnoreMipmapLimit
-                var m_MipmapLimitGroupName = reader.ReadAlignedString();
-            }
-            if (reader.Game.Type.IsRewindingCadence())
-            {
-                var m_IsDisableAutoUpload = reader.ReadBoolean();
-            }
-            if (version[0] >= 3) //3.0.0 - 5.4
-            {
-                if (version[0] < 5 || (version[0] == 5 && version[1] <= 4))
-                {
-                    var m_ReadAllowed = reader.ReadBoolean();
-                }
-            }
-            if (version[0] > 2018 || (version[0] == 2018 && version[1] >= 2)) //2018.2 and up
-            {
-                if (reader.Game.Type.IsHYGCB1())
-                {
-                    reader.AlignStream();
-                }
-                var m_StreamingMipmaps = reader.ReadBoolean();
-            }
-            reader.AlignStream();
-            if (reader.Game.Type.IsGI() && HasGNFTexture(reader.serializedType))
-            {
-                var m_TextureGroup = reader.ReadInt32();
-            }
-            if (version[0] > 2018 || (version[0] == 2018 && version[1] >= 2)) //2018.2 and up
-            {
-                var m_StreamingMipmapsPriority = reader.ReadInt32();
-            }
-            if (reader.Game.Type.IsZZZ())
-            {
-                var m_IsCompressed = reader.ReadBoolean();
-                reader.AlignStream();
-            }
-            if (reader.Game.Type.IsHYGCB1())
-            {
-                reader.AlignStream();
-            }
-            var m_ImageCount = reader.ReadInt32();
-            var m_TextureDimension = reader.ReadInt32();
-            m_TextureSettings = new GLTextureSettings(reader);
-            if (version[0] >= 3) //3.0 and up
-            {
-                var m_LightmapFormat = reader.ReadInt32();
-            }
-            if (version[0] > 3 || (version[0] == 3 && version[1] >= 5)) //3.5.0 and up
-            {
-                var m_ColorSpace = reader.ReadInt32();
-            }
-            var hasPlatformBlob = reader.Game.Type != GameType.AFKJourney || TypeTreeHasField(reader.serializedType, "m_PlatformBlob");
-            if (hasPlatformBlob && (version[0] > 2020 || (version[0] == 2020 && version[1] >= 2))) //2020.2 and up
-            {
-                var blobLength = reader.ReadInt32();
-                var remainingBytes = reader.byteSize - (reader.Position - reader.byteStart);
-                if (blobLength > 0 && blobLength <= remainingBytes)
-                {
-                    var m_PlatformBlob = reader.ReadBytes(blobLength);
-                }
-                else if (blobLength > 0)
-                {
-                    reader.Position -= 4;
-                }
-                reader.AlignStream();
-            }
-            var image_data_size = reader.ReadInt32();
-            if (image_data_size == 0 && ((version[0] == 5 && version[1] >= 3) || version[0] > 5))//5.3.0 and up
-            {
-                if (reader.Game.Type.IsGI() && HasExternalMipRelativeOffset(reader.serializedType))
-                {
-                    var m_externalMipRelativeOffset = reader.ReadUInt32();
-                }
-                if (reader.Game.Type.IsZZZ())
-                {
-                    var m_ExternalMipRelativeIndex = reader.ReadUInt32();
-                }
-                m_StreamData = new StreamingInfo(reader);
-            }
-
-            ResourceReader resourceReader;
-            if (!string.IsNullOrEmpty(m_StreamData?.path))
-            {
-                resourceReader = new ResourceReader(m_StreamData.path, assetsFile, m_StreamData.offset, m_StreamData.size);
-            }
-            else
-            {
-                resourceReader = new ResourceReader(reader, reader.BaseStream.Position, image_data_size);
-            }
-            image_data = resourceReader;
+            image_data = !string.IsNullOrEmpty(m_StreamData?.path)
+                ? new ResourceReader(m_StreamData.path, assetsFile, m_StreamData.offset, m_StreamData.size)
+                : new ResourceReader(reader, image.Offset, image.Size);
         }
     }
 

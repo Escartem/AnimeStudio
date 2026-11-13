@@ -8,7 +8,6 @@ using System.Text.RegularExpressions;
 
 namespace AnimeStudio.App
 {
-    // Collects ZZZ resource paths, VO names and audio events found in raw MonoBehaviour strings.
     public sealed class MonoStringScraper
     {
         private static readonly Regex folderRegex = new(@"(?:Assets|UI|IconRole|Data|Scenes|OriginalResRepos|Comic|Weapon)(?:/[^\s"",]+)*", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -67,7 +66,7 @@ namespace AnimeStudio.App
             File.WriteAllLines(Path.Combine(directory, "EventStrings_Sorted.txt"), eventStrings.Distinct().OrderBy(p => p));
         }
 
-        // Single zero bytes are alignment padding between strings, runs of zeros are kept as length prefixes.
+        // a single zero is padding between strings, longer runs are length prefixes
         private static byte[] StripIsolatedNulls(byte[] s)
         {
             var cleaned = new List<byte>(s.Length);

@@ -46,9 +46,9 @@ namespace AnimeStudio.App
 
         public int ExtractFile(string fileName, string savePath)
         {
-            if (game?.Type == GameType.AFKJourney && AFKJourneyUtils.IsSupportedSpecialFile(fileName))
+            if (game?.Hooks.ExtractFile(fileName, savePath) is { } extracted)
             {
-                return AFKJourneyUtils.TryExtractSpecialFile(fileName, savePath);
+                return extracted;
             }
 
             var reader = new FileReader(fileName).PreProcessing(game);

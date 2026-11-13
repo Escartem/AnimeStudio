@@ -10,11 +10,7 @@ namespace AnimeStudio
         public PPtr<Mesh> m_AdditionalVertexStreams;
         public MeshRenderer(ObjectReader reader) : base(reader)
         {
-            m_AdditionalVertexStreams = new PPtr<Mesh>(reader);
-            if (reader.Game.Type.IsHYGCB1())
-            {
-                var m_EnlightenVertexStream = new PPtr<Mesh>(reader);
-            }
+            m_AdditionalVertexStreams = reader.Fields.PPtr<Mesh>("m_AdditionalVertexStreams");
         }
     }
 }

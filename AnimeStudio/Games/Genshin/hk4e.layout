@@ -1,0 +1,363 @@
+# Genshin Impact, live and closed betas. Names and versions come from the game's type trees, the betas and GI_Pack
+# have none. More fields in hk4e.dumps.layout.
+game GI GI_Pack GI_CB1 GI_CB2 GI_CB3 GI_CB3Pre
+unity 2017.4.30f1
+versions GI 1.0 1.1 1.2 1.3 1.4 1.5 1.6 2.0 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 3.0 3.1 3.2 3.3 3.4 3.5 3.6 3.7 3.8 4.0-pre 4.0 4.1 4.2 4.3 4.4 4.5 4.6 4.7 4.8 5.0 5.1 5.2 5.3 5.4 5.5 5.6 5.7 5.8 6.0 6.1 6.2 6.3 6.4 6.5
+
+# The flags after m_DynamicOccludee differ between the betas, more were added at 1.4, 2.1 and 2.5.
+class Renderer
+after m_DynamicOccludee
+	UInt8 m_ReceiveDecals
+	UInt8 m_EnableShadowCulling
+	UInt8 m_EnableGpuQuery
+	UInt8 m_AllowHalfResolution
+after m_LightmapTilingOffsetDynamic
+	float m_ViewDistanceRatio
+	float m_ShaderLODDistanceRatio
+after m_StaticBatchRoot
+	int m_MatLayers
+after m_SortingOrder
+	bool m_UseHighestMip // align
+when not GI_CB1
+after m_AllowHalfResolution
+	UInt8 m_IsRainOccluder
+when GI GI_Pack GI_CB3 GI_CB3Pre
+after m_IsRainOccluder
+	UInt8 m_IsDynamicAOOccluder
+when GI
+after m_IsDynamicAOOccluder
+	UInt8 m_IsHQDynamicAOOccluder
+	UInt8 m_IsCloudObject
+when GI 1.2..
+after m_IsCloudObject
+	UInt8 m_IsInteriorVolume
+when not GI_CB1 GI_Pack
+before m_MotionVectors
+	UInt8 m_IsDynamic
+when GI 1.2..
+after m_IsDynamic
+	UInt8 m_UseTessellation
+when GI 1.4..
+after m_UseTessellation
+	UInt8 m_IsTerrainTessInfo
+when GI 2.1..
+after m_IsTerrainTessInfo
+	UInt8 m_UseVertexLightInForward
+	UInt8 m_CombineSubMeshInGeoPass
+when GI 2.5..
+after m_AllowHalfResolution
+	UInt8 m_AllowPerMaterialProp
+when GI GI_CB3 GI_CB3Pre
+set m_ReflectionProbeUsage noalign
+after m_ReflectionProbeUsage
+	UInt8 m_MeshShowQuality // align
+
+class MeshRenderer only
+when GI
+set Base version=6
+when GI 2.0..
+after m_AdditionalVertexStreams
+	PPtr<Transform> m_PerObjectShadowGroupRoot
+	UInt8 m_PerObjectShadowUsage // align
+	float m_PerObjectShadowBoundingRatio
+when GI 2.2..
+after m_PerObjectShadowBoundingRatio
+	UInt8 m_IsReflectedInWaterPlane // align
+when GI 2.5..
+after m_IsReflectedInWaterPlane
+	UInt8 m_DistantShadowUsage // align
+
+class SkinnedMeshRenderer only
+when GI
+set Base version=6
+when GI 2.0..
+after m_DirtyAABB
+	PPtr<Transform> m_PerObjectShadowGroupRoot
+	UInt8 m_PerObjectShadowUsage // align
+	float m_PerObjectShadowBoundingRatio
+when GI 2.2..
+after m_PerObjectShadowBoundingRatio
+	UInt8 m_IsReflectedInWaterPlane // align
+
+# FBIK avatar after the controller, except in CB1 and GI_Pack.
+class Animator
+when GI
+set Base version=5
+when GI GI_CB2 GI_CB3 GI_CB3Pre
+after m_Controller
+	PPtr<FBIKAvatar> m_FBIKAvatar
+when GI 1.5..
+set m_AllowConstantClipSamplingOptimization noalign
+after m_AllowConstantClipSamplingOptimization
+	bool m_KeepAnimatorControllerStateOnDisable
+	bool m_WriteDefaultValueOnlyOnAwake // align
+
+# GNF textures, a texture group and the external mip offset from 4.0. 4.0-pre is a build without a dump: it has the
+# GNF flag and the offset but no texture group. The 4.0 dump has no node versions, 4.1's are used.
+class Texture2D
+set m_IsReadable noalign
+after m_IsReadable
+	bool m_StreamingMipmaps // align
+when GI 4.0-pre..
+set Base version=3
+after m_IsReadable
+	bool m_IsGNFTexture
+after image data
+	unsigned int m_externalMipRelativeOffset
+hash 5390A985F58D5524F95DB240E8789704 when GI 4.0-pre
+when GI 4.0..
+after m_StreamingMipmaps
+	int m_TextureGroup // align
+hash 1D52BB98AA5F54C67C22C39E8B2E400F
+
+# Skin data packed in UV2/UV3 and streaming flags (not in CB1 and GI_Pack), and the mesh metrics of later Unity versions.
+class Mesh
+when GI
+set Base version=11
+when GI GI_CB2 GI_CB3 GI_CB3Pre
+after m_KeepIndices
+	bool m_PackSkinDataToUV2UV3 // align
+when
+after m_BakedTriangleCollisionMesh
+	float m_MeshMetrics[0]
+	float m_MeshMetrics[1]
+	bool m_MetricsDirty // align
+	bool m_CloseMeshDynamicCompression // align
+when not GI_CB1 GI_Pack
+after m_CloseMeshDynamicCompression
+	bool m_IsStreamingMesh // align
+
+# A max mip level per texture from 4.7.
+struct UnityTexEnv when GI 4.7..
+set Base version=2
+after m_Offset
+	UInt8 m_maxMipLevel // align
+struct UnityPropertySheet when GI 4.7..
+set Base version=4
+class Material
+hash E1EE5B1091AC21B95BAED1351F8FB1C2 when GI 4.7..
+
+# Blend tree triangles from 6.4.
+struct TransitionConstant when GI
+set m_CanTransitionToSelf noalign
+after m_CanTransitionToSelf
+	bool m_CantInterupted // align
+struct LayerConstant when GI 4.1..4.4
+set Base version=2
+struct LayerConstant when GI 4.3..
+set m_SyncedLayerAffectsTiming noalign
+after m_SyncedLayerAffectsTiming
+	bool m_MeshSpaceBlend // align
+struct LayerConstant when GI 4.5..
+set Base version=3
+set m_MeshSpaceBlend noalign
+after m_MeshSpaceBlend
+	bool m_NoHumanDynamicAdd // align
+struct BlendTreeNodeConstant when GI 6.4..
+set Base version=3
+after m_BlendDirectData
+	vector m_Triangles
+		BlendTreeTriangle data
+			int VertexIndex0
+			int VertexIndex1
+			int VertexIndex2
+			BlendTreeTriangleEdgeInfo EdgeInfo0
+				Vector2f m_Normal
+					float x
+					float y
+				int m_NeighbourTriangleIndex
+				int Triangle0
+				int Triangle1
+				int Vertex0
+				int Vertex1
+			BlendTreeTriangleEdgeInfo EdgeInfo1
+				Vector2f m_Normal
+					float x
+					float y
+				int m_NeighbourTriangleIndex
+				int Triangle0
+				int Triangle1
+				int Vertex0
+				int Vertex1
+			BlendTreeTriangleEdgeInfo EdgeInfo2
+				Vector2f m_Normal
+					float x
+					float y
+				int m_NeighbourTriangleIndex
+				int Triangle0
+				int Triangle1
+				int Vertex0
+				int Vertex1
+class AnimatorController
+hash 6226663645CFE20F51EFFE2F89DDB650 when GI 6.4..
+
+# Sub program fields that come and go with the version. A first blob starting with -1 means a second one follows,
+# Shader.cs handles that.
+# Four known hashes have no version here: E997.. and 3FD5.. (keywords and instanced buffers, 3.6 to 4.3) and 6683..
+# and 0B07.. (with the program hash, likely 5.5 to 6.3). They share the structure of those versions.
+class Shader
+when GI ..4.0
+set Base version=2
+when GI 4.1..6.3
+set Base version=3
+when GI 6.4..
+set Base version=4
+after m_ShaderIsBaked
+	SerializedShaderUsedParamMap m_UsedParamMap
+		bool m_EnableUsedNameMap // align
+		map m_AllUsedShaderFeatureIndexMap
+			pair data
+				string first
+				int second
+		vector m_AllUsedParamNameGroupList // align
+			vector data // align
+				string data
+		map m_CalculatedShaderFeatureSetIndexMap
+			pair data
+				fixed_bitset first
+					Array Array // align array
+						int size
+						UInt64 data
+				int second
+		vector m_CalculatedParamNameGroupSetList // align
+			fixed_bitset data
+				Array Array // align array
+					int size
+					UInt64 data
+when GI 3.5
+hash 450A058C218DAF000647948F2F59DA6D
+when GI 4.4..5.4
+hash B239746E4EC6E4D6D7BA27C84178610A
+struct SerializedSubProgram when GI ..4.0
+set Base version=3
+struct SerializedSubProgram when GI 4.1..6.3
+set Base version=5
+struct SerializedSubProgram when GI 6.4..
+set Base version=7
+struct SerializedSubProgram when GI 3.5..
+remove m_KeywordIndices
+after m_Channels
+	vector m_GlobalKeywordIndices // align
+		UInt16 data
+	vector m_LocalKeywordIndices // align
+		UInt16 data
+struct SerializedSubProgram when GI 3.6..
+after m_ShaderRequirements
+	vector m_InstancedStructuredBuffers // align
+		ConstantBuffer data
+			int m_NameIndex
+			vector m_MatrixParams // align
+				MatrixParameter data
+					int m_NameIndex
+					int m_Index
+					int m_ArraySize
+					SInt8 m_Type
+					SInt8 m_RowCount // align
+			vector m_VectorParams // align
+				VectorParameter data
+					int m_NameIndex
+					int m_Index
+					int m_ArraySize
+					SInt8 m_Type
+					SInt8 m_Dim // align
+			vector m_StructParams // align
+				StructParameter data
+					int m_NameIndex
+					int m_Index
+					int m_ArraySize
+					int m_StructSize
+					vector m_VectorMembers // align
+						VectorParameter data
+							int m_NameIndex
+							int m_Index
+							int m_ArraySize
+							SInt8 m_Type
+							SInt8 m_Dim // align
+					vector m_MatrixMembers // align
+						MatrixParameter data
+							int m_NameIndex
+							int m_Index
+							int m_ArraySize
+							SInt8 m_Type
+							SInt8 m_RowCount // align
+			int m_Size
+struct SerializedSubProgram when GI 4.4..
+after m_BlobIndex
+	bool m_IsAdditionalBlob // align
+struct SerializedSubProgram when GI 6.4..
+after m_IsAdditionalBlob
+	Hash128 m_ProgramHash
+		UInt8 bytes[0]
+		UInt8 bytes[1]
+		UInt8 bytes[2]
+		UInt8 bytes[3]
+		UInt8 bytes[4]
+		UInt8 bytes[5]
+		UInt8 bytes[6]
+		UInt8 bytes[7]
+		UInt8 bytes[8]
+		UInt8 bytes[9]
+		UInt8 bytes[10]
+		UInt8 bytes[11]
+		UInt8 bytes[12]
+		UInt8 bytes[13]
+		UInt8 bytes[14]
+		UInt8 bytes[15]
+	int m_DependentBlobIndex
+after m_InstancedStructuredBuffers
+	unsigned int m_MaxInstanceStructSize
+	unsigned int m_Reserved0
+	unsigned int m_Reserved1
+	unsigned int m_Reserved2
+	unsigned int m_Reserved3
+
+# ACL clip after the constant clip. From 4.0 the muscle clip is raw bytes with streamed data after the events, see
+# ClipMuscleConstant.ParseGI.
+struct Clip when GI ..3.8
+set Base version=2
+after m_ConstantClip
+	ACLClip m_aclClip // align
+		vector m_clipData // align
+			Array Array // array
+				int size
+				UInt8 data
+		unsigned int m_CurveCount
+struct Clip when not GI
+set Base version=2
+after m_ConstantClip
+	ACLClip m_aclClip // align
+		vector m_clipData // align
+			Array Array // array
+				int size
+				UInt8 data
+		unsigned int m_CurveCount
+class AnimationClip
+when GI ..4.0
+set Base version=8
+when GI 4.1..
+set Base version=10
+when GI 4.0..
+set m_Events align
+replace m_MuscleClip
+	TypelessData m_MuscleClip // align array
+		int size
+		UInt8 data
+after m_Events
+	StreamingInfo m_StreamData // align
+		unsigned int offset
+		unsigned int size
+		string path
+
+# IndexObject is a game class, the betas and GI_Pack have the same one as the live builds.
+class 1210 IndexObject : NamedObject when GI_Pack GI_CB1 GI_CB2 GI_CB3 GI_CB3Pre
+	IndexObject Base
+		string m_Name
+		map m_AssetIndex
+			Array Array // array
+				int size
+				pair data
+					string first
+					AssetIndex second
+						int m_FileID
+						SInt64 m_PathID
+						UInt64 m_FileSize

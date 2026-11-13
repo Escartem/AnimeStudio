@@ -57,7 +57,7 @@ namespace AnimeStudio
                     var compressedLength = shader.compressedLengths[i][j];
                     var decompressedLength = shader.decompressedLengths[i][j];
                     var decompressedBytes = new byte[decompressedLength];
-                    if (shader.assetsFile.game.Type.IsGISubGroup())
+                    if (shader.assetsFile.game.Hooks.StoresRawShaderBlobs)
                     {
                         Buffer.BlockCopy(shader.compressedBlob, (int)offset, decompressedBytes, 0, (int)decompressedLength);
                     }
@@ -925,7 +925,7 @@ namespace AnimeStudio
                 entries[i] = new ShaderSubProgramEntry(reader, shader.version);
             }
             m_SubPrograms = new ShaderSubProgram[subProgramsCapacity];
-            if (shader.assetsFile.game.Type.IsGI())
+            if (shader.assetsFile.game.Hooks.MayHaveUpdatedGpuPrograms)
             {
                 hasUpdatedGpuProgram = SerializedSubProgram.HasInstancedStructuredBuffers(shader.serializedType) || SerializedSubProgram.HasGlobalLocalKeywordIndices(shader.serializedType);
             }
@@ -1176,7 +1176,7 @@ namespace AnimeStudio
         private const string DLL_NAME = "AnimeStudio.HLSLDecompiler";
         static HLSLDecompiler()
         {
-            // x64 only, so it lives in the application directory rather than in x86/x64.
+            // x64 only, next to the executable.
             DllLoader.PreloadDll(DLL_NAME, archSpecific: false);
         }
         public static void DecompileShader(byte[] shaderByteCode, int shaderByteCodeSize, out string hlslText)

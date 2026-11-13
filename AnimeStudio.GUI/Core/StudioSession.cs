@@ -105,7 +105,7 @@ namespace AnimeStudio.GUI.Core
             SaveSettings();
             Context.Game = game;
             Logger.Info($"Target Game is {game.Name}");
-            Context.ApplyUnityCNKey(game.Type == GameType.UnityCNCustomKey ? Settings.LastUnityCNKey : null);
+            Context.ApplyUnityCNKey(game is UnityCNGame { AsksForKey: true } ? Settings.LastUnityCNKey : null);
         }
 
         // game objects are recreated when the UnityCN keys change
@@ -118,7 +118,7 @@ namespace AnimeStudio.GUI.Core
             Settings.SelectedGame = GameManager.GetGameIndex(game);
             SaveSettings();
             Context.Game = game;
-            Context.ApplyUnityCNKey(game.Type == GameType.UnityCNCustomKey ? Settings.LastUnityCNKey : null);
+            Context.ApplyUnityCNKey(game is UnityCNGame { AsksForKey: true } ? Settings.LastUnityCNKey : null);
         }
 
         public static Task<long> GetTotalSizeAsync(IEnumerable<string> paths, CancellationToken token = default) => Task.Run(() =>
@@ -196,13 +196,14 @@ namespace AnimeStudio.GUI.Core
             var files = AssetsManager.assetsFileList;
             if (files.Count == 0)
             {
-                if (Game?.Type == GameType.AFKJourney)
+                if (Game?.Hooks.HasLooseAssets == true)
                 {
-                    var loose = await Task.Run(() => CatalogBuilder.CollectAfkJourneyFiles(sourcePaths, Array.Empty<AssetRow>()), token);
+                    var hooks = Game.Hooks;
+                    var loose = await Task.Run(() => CatalogBuilder.CollectLooseFiles(hooks, sourcePaths, Array.Empty<AssetRow>()), token);
                     if (loose.Count > 0)
                     {
                         Catalog = new AssetCatalog(loose, new SceneGraph(), Array.Empty<ClassStructureGroup>(), null);
-                        return new LoadResult("AFK Journey loose assets", 0, loose.Count, $"Loaded {loose.Count} AFK Journey loose files for preview.");
+                        return new LoadResult($"{Game.DisplayName} loose assets", 0, loose.Count, $"Loaded {loose.Count} {Game.DisplayName} loose files for preview.");
                     }
                 }
                 return new LoadResult(null, 0, 0, "No Unity file can be loaded.");
@@ -226,14 +227,14 @@ namespace AnimeStudio.GUI.Core
                 return new LoadResult(null, files.Count, 0, "Loading cancelled");
             }
 
-            if (Game?.Type == GameType.AFKJourney)
-                catalog.Rows.AddRange(CatalogBuilder.CollectAfkJourneyFiles(sourcePaths, catalog.Rows));
+            if (Game?.Hooks.HasLooseAssets == true)
+                catalog.Rows.AddRange(CatalogBuilder.CollectLooseFiles(Game.Hooks, sourcePaths, catalog.Rows));
             Catalog = catalog;
 
             var productName = catalog.ProductName;
             if (string.IsNullOrEmpty(productName))
             {
-                productName = !Game.Type.IsNormal() ? Game.Name
+                productName = Game.Type != GameType.Normal ? Game.Name
                     : Game is UnityCNGame unityCN ? unityCN.Name
                     : "no productName";
             }

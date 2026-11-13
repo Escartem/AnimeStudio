@@ -1,4 +1,4 @@
-﻿using AnimeStudio;
+using AnimeStudio;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Metrics;
@@ -22,20 +22,12 @@ namespace AnimeStudio
         public override string Name => m_Name;
         public GameObject(ObjectReader reader) : base(reader)
         {
-            int m_Component_size = reader.ReadInt32();
-            m_Components = new List<PPtr<Component>>();
-            for (int i = 0; i < m_Component_size; i++)
-            {
-                if ((version[0] == 5 && version[1] < 5) || version[0] < 5) //5.5 down
-                {
-                    int first = reader.ReadInt32();
-                }
-                m_Components.Add(new PPtr<Component>(reader));
-            }
-
-            var m_Layer = reader.ReadInt32();
-            // Names repeat a lot (bones, LODs), pooled.
-            m_Name = reader.assetsFile.assetsManager.Intern(reader.ReadAlignedString());
+            ref var f = ref reader.Fields;
+            // class id and pointer pairs before 5.5
+            m_Components = f.ElementTypeOf("m_Component") == "pair"
+                ? f.List("m_Component", static (ref FieldReader c) => c.PPtr<Component>("second"))
+                : f.List("m_Component", static (ref FieldReader c) => c.PPtr<Component>("component"));
+            m_Name = reader.assetsFile.assetsManager.Intern(f.String("m_Name"));
         }
 
         // last component of each kind wins

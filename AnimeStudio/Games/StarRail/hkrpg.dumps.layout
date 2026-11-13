@@ -1,0 +1,4524 @@
+# Honkai: Star Rail, from the type trees of 1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 2.0.0, 2.1.0, 2.2.0, 2.3.0, 2.4.0, 2.5.0, 2.6.0, 2.7.0, 3.0.0, 4.0.0, 4.1.0, 4.2.0, 4.5.0.
+game SR
+unity 2019.4.34f1
+versions SR 1.0 1.1 1.2 1.3 1.4 1.5 1.6 2.0 2.1 2.2 2.3 2.4 2.5 2.6 2.7 3.0 4.0 4.1 4.2 4.5
+
+class AudioManager only
+when SR
+set m_RealVoiceCount noalign
+
+class Camera only
+when SR 1.1..
+set m_OcclusionCulling noalign
+after m_OcclusionCulling
+	bool m_DeformationEnable // align
+
+class GraphicsSettings only
+when SR
+after m_AllowEnlightenSupportForUpgradedProject
+	bool m_CRPEnable
+when SR 1.2..
+after m_CRPEnable
+	bool m_ShaderCodeCompression
+when SR 1.2..2.3
+after m_ShaderCodeCompression
+	bool m_ParticleTrailCustomDataEnable // align
+when SR 2.4..
+after m_ShaderCodeCompression
+	bool m_EnableLocalLightShadowBaking
+	bool m_EnableMobileLocalLightShadowBaking
+when SR 1.6..2.3
+after m_ParticleTrailCustomDataEnable
+	bool m_EnableRenderQuery
+when SR 4.0..
+after m_EnableMobileLocalLightShadowBaking
+	bool m_EnableRenderQuery
+when SR 1.3..2.3
+after m_ParticleTrailCustomDataEnable
+	bool m_EnableLocalLightShadowBaking // align
+when SR 1.4..2.3
+after m_EnableLocalLightShadowBaking
+	bool m_EnableMobileLocalLightShadowBaking // align
+when SR 2.4..3.0
+after m_ShaderCodeCompression
+	bool m_ParticleTrailCustomDataEnable
+after m_EnableMobileLocalLightShadowBaking
+	bool m_EnableRenderQuery // align
+when SR 2.6..3.0
+after m_EnableRenderQuery
+	bool m_EnableParticleFixedRandom
+when SR 1.0..1.1
+after m_CRPEnable
+	bool m_ShaderCodeCompression // align
+
+class QualitySettings only
+when SR
+set m_QualitySettings.customRenderPipeline noalign
+after m_QualitySettings.customRenderPipeline
+	int particleEmitLevel // align
+	float particleDecreaseThresh
+	bool useUILightDeactiveAnmRebind // align
+when SR 1.3..
+after m_QualitySettings.customRenderPipeline
+	bool useParticleDistanceLOD // align
+when SR 1.0..1.2
+after m_QualitySettings.customRenderPipeline
+	bool useParticleDistanceLOD
+
+class MeshCollider only
+when SR 2.3..
+after m_IsTrigger
+	bool m_IsWalkable
+
+class BoxCollider only
+when SR 2.3..
+after m_IsTrigger
+	bool m_IsWalkable
+
+class 69 MeshColliderEx : MeshCollider when SR 2.3..
+	MeshColliderEx Base // version=4
+		PPtr<GameObject> m_GameObject
+		PPtr<PhysicMaterial> m_Material
+		bool m_IsTrigger
+		bool m_IsWalkable
+		bool m_Enabled // align
+		bool m_Convex // align
+		int m_CookingOptions // align
+		PPtr<Mesh> m_Mesh
+		unsigned int m_multiLayerMask
+
+class ComputeShader only
+when SR 4.0..
+after variants.kernels.cbs.texDimension
+	int bufferType
+after variants.kernels.textures.texDimension
+	int bufferType
+after variants.kernels.inBuffers.texDimension
+	int bufferType
+after variants.kernels.outBuffers.texDimension
+	int bufferType
+
+class TrailRenderer only
+when SR 2.4..
+after m_Parameters.numCapVertices
+	int numHorizontalVertices
+
+class Light only
+when SR
+after m_UseBoundingSphereOverride
+	int m_RuntimeAreaLightShape
+	PPtr<Texture> m_AreaLightTex
+after m_AreaLightTex
+	float m_LineRadius
+	int m_NumLinePoints
+after m_NumLinePoints
+	Vector3f m_LinePoints0
+		float x
+		float y
+		float z
+	Vector3f m_LineDirections0
+		float x
+		float y
+		float z
+	Vector3f m_LinePoints1
+		float x
+		float y
+		float z
+	Vector3f m_LineDirections1
+		float x
+		float y
+		float z
+	Vector3f m_LinePoints2
+		float x
+		float y
+		float z
+	Vector3f m_LineDirections2
+		float x
+		float y
+		float z
+	Vector3f m_LinePoints3
+		float x
+		float y
+		float z
+	Vector3f m_LineDirections3
+		float x
+		float y
+		float z
+	Vector3f m_LinePoints4
+		float x
+		float y
+		float z
+	Vector3f m_LineDirections4
+		float x
+		float y
+		float z
+	Vector3f m_LinePoints5
+		float x
+		float y
+		float z
+	Vector3f m_LineDirections5
+		float x
+		float y
+		float z
+	Vector3f m_LinePoints6
+		float x
+		float y
+		float z
+	Vector3f m_LineDirections6
+		float x
+		float y
+		float z
+	Vector3f m_LinePoints7
+		float x
+		float y
+		float z
+	Vector3f m_LineDirections7
+		float x
+		float y
+		float z
+when SR 1.1..
+after m_NumLinePoints
+	PPtr<Texture> m_SpotIESTex
+when SR 2.1..
+after m_Shadows
+	BakedShadowMaps m_BakedShadowMaps // align
+		bool m_Enabled
+		bool m_HighQuality // align
+		PPtr<TextAsset> m_BakedData
+		bool m_HybirdDynamicShadow // align
+		int m_DesiredResolution
+when SR 1.4..3.0
+after m_AreaLightTex
+	bool m_EnableAreaLightFalloff // align
+when SR 1.0..1.3 4.0..
+after m_AreaLightTex
+	bool m_EnableAreaLightFalloff
+when SR 1.0..1.3
+after m_EnableAreaLightFalloff
+	bool m_UseAnalyticIntegration
+	bool m_DrawEndCaps // align
+when SR 4.0..
+after m_EnableAreaLightFalloff
+	float m_AreaAttenFactor // align
+after m_LineDirections7
+	vector m_RectShadows
+		Array Array // align array
+			int size
+			RectShadows data
+				Vector3f localtop
+					float x
+					float y
+					float z
+				Vector3f localedge
+					float x
+					float y
+					float z
+				Vector3f localpos
+					float x
+					float y
+					float z
+				Vector2f size
+					float x
+					float y
+				int occid
+	AABB m_RectShadowAABB
+		Vector3f m_Center
+			float x
+			float y
+			float z
+		Vector3f m_Extent
+			float x
+			float y
+			float z
+when SR 1.4..1.5
+after m_Shadows
+	BakedShadowMaps m_BakedShadowMaps
+		bool m_Enabled
+		bool m_HighQuality // align
+		PPtr<TextAsset> m_BakedData
+		PPtr<TextAsset> m_BakedMobileData
+when SR 1.3
+after m_Shadows
+	BakedShadowMaps m_BakedShadowMaps
+		bool m_Enabled
+		bool m_HighQuality // align
+		PPtr<TextAsset> m_BakedData
+when SR 1.6
+after m_Shadows
+	BakedShadowMaps m_BakedShadowMaps
+		bool m_Enabled
+		bool m_HighQuality // align
+		PPtr<TextAsset> m_BakedData
+		PPtr<TextAsset> m_BakedMobileData
+		bool m_HybirdDynamicShadow
+when SR 2.0
+after m_Shadows
+	BakedShadowMaps m_BakedShadowMaps
+		bool m_Enabled
+		bool m_HighQuality // align
+		PPtr<TextAsset> m_BakedData
+		bool m_HybirdDynamicShadow // align
+		int m_DesiredResolution
+
+class MonoScript only
+when SR
+remove m_AssemblyName
+
+class LineRenderer only
+when SR 2.4..
+after m_Parameters.numCapVertices
+	int numHorizontalVertices
+
+class PlayerSettings only
+when SR
+set m_MTRendering align
+set vulkanEnableLateAcquireNextImage noalign
+remove mobileMTRenderingBaked
+after vulkanEnableLateAcquireNextImage
+	bool vulkanEnablePreTransform // align
+after legacyClampBlendShapeWeights
+	bool isEncryptGlobalMetadataEnabled
+	unsigned int lightWeightActiveMask
+
+class SphereCollider only
+when SR 2.3..
+after m_IsTrigger
+	bool m_IsWalkable
+
+class CapsuleCollider only
+when SR 2.3..
+after m_IsTrigger
+	bool m_IsWalkable
+
+class CharacterController only
+when SR 2.3..
+after m_IsTrigger
+	bool m_IsWalkable
+
+class TerrainCollider only
+when SR 2.3..
+after m_Material
+	bool m_IsWalkable
+
+class ParticleSystem only
+when SR 2.6
+set randomSeed align
+when SR 2.6..
+after randomSeed
+	int numFixedRandomValue
+when SR 2.7..
+after randomSeed
+	bool fixedRandomValue // align
+when SR 2.6
+after randomSeed
+	bool fixedRandomValue
+when SR
+remove ShapeModule.m_TextureClipThreshold
+after ShapeModule.m_TextureClipChannel
+	MinMaxCurve m_TextureClipThresholdMin // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve m_TextureClipThresholdMax // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+after EmissionModule.m_Bursts
+	float m_EmissionFalloffStart
+	float m_EmissionFalloffEnd
+	bool m_EnableFallOff
+	bool m_EnableEmissionLevel // align
+	Vector4f m_EmissionLevel
+		float x
+		float y
+		float z
+		float w
+	int m_MinLODParticles // align
+when SR 1.3..
+after EmissionModule.m_Bursts
+	bool m_EnableEmissionCallback // align
+when SR 1.2
+after EmissionModule.m_Bursts
+	bool m_EnableEmissionCallback
+when SR
+after LightsModule.maxLights
+	Vector3f offset
+		float x
+		float y
+		float z
+when SR 1.1..
+after LightsModule.offset
+	bool alwaysUpdateLight
+when SR 1.2..
+after TrailModule.colorOverTrail
+	int customDataMode0
+	int customDataVectorComponentCount0
+	MinMaxGradient customDataColor0 // version=2
+		UInt16 minMaxState // align
+		ColorRGBA minColor
+			float r
+			float g
+			float b
+			float a
+		ColorRGBA maxColor
+			float r
+			float g
+			float b
+			float a
+		Gradient maxGradient // version=2
+			ColorRGBA key0
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key1
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key2
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key3
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key4
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key5
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key6
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key7
+				float r
+				float g
+				float b
+				float a
+			UInt16 ctime0
+			UInt16 ctime1
+			UInt16 ctime2
+			UInt16 ctime3
+			UInt16 ctime4
+			UInt16 ctime5
+			UInt16 ctime6
+			UInt16 ctime7
+			UInt16 atime0
+			UInt16 atime1
+			UInt16 atime2
+			UInt16 atime3
+			UInt16 atime4
+			UInt16 atime5
+			UInt16 atime6
+			UInt16 atime7
+			int m_Mode
+			UInt8 m_NumColorKeys
+			UInt8 m_NumAlphaKeys // align
+		Gradient minGradient // version=2
+			ColorRGBA key0
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key1
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key2
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key3
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key4
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key5
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key6
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key7
+				float r
+				float g
+				float b
+				float a
+			UInt16 ctime0
+			UInt16 ctime1
+			UInt16 ctime2
+			UInt16 ctime3
+			UInt16 ctime4
+			UInt16 ctime5
+			UInt16 ctime6
+			UInt16 ctime7
+			UInt16 atime0
+			UInt16 atime1
+			UInt16 atime2
+			UInt16 atime3
+			UInt16 atime4
+			UInt16 atime5
+			UInt16 atime6
+			UInt16 atime7
+			int m_Mode
+			UInt8 m_NumColorKeys
+			UInt8 m_NumAlphaKeys // align
+	MinMaxCurve customDataVector0_0 // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve customDataVector0_1 // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve customDataVector0_2 // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve customDataVector0_3 // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	int customDataMode1
+	int customDataVectorComponentCount1
+	MinMaxGradient customDataColor1 // version=2
+		UInt16 minMaxState // align
+		ColorRGBA minColor
+			float r
+			float g
+			float b
+			float a
+		ColorRGBA maxColor
+			float r
+			float g
+			float b
+			float a
+		Gradient maxGradient // version=2
+			ColorRGBA key0
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key1
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key2
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key3
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key4
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key5
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key6
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key7
+				float r
+				float g
+				float b
+				float a
+			UInt16 ctime0
+			UInt16 ctime1
+			UInt16 ctime2
+			UInt16 ctime3
+			UInt16 ctime4
+			UInt16 ctime5
+			UInt16 ctime6
+			UInt16 ctime7
+			UInt16 atime0
+			UInt16 atime1
+			UInt16 atime2
+			UInt16 atime3
+			UInt16 atime4
+			UInt16 atime5
+			UInt16 atime6
+			UInt16 atime7
+			int m_Mode
+			UInt8 m_NumColorKeys
+			UInt8 m_NumAlphaKeys // align
+		Gradient minGradient // version=2
+			ColorRGBA key0
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key1
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key2
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key3
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key4
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key5
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key6
+				float r
+				float g
+				float b
+				float a
+			ColorRGBA key7
+				float r
+				float g
+				float b
+				float a
+			UInt16 ctime0
+			UInt16 ctime1
+			UInt16 ctime2
+			UInt16 ctime3
+			UInt16 ctime4
+			UInt16 ctime5
+			UInt16 ctime6
+			UInt16 ctime7
+			UInt16 atime0
+			UInt16 atime1
+			UInt16 atime2
+			UInt16 atime3
+			UInt16 atime4
+			UInt16 atime5
+			UInt16 atime6
+			UInt16 atime7
+			int m_Mode
+			UInt8 m_NumColorKeys
+			UInt8 m_NumAlphaKeys // align
+	MinMaxCurve customDataVector1_0 // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve customDataVector1_1 // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve customDataVector1_2 // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve customDataVector1_3 // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+when SR 1.3..
+after TrailModule.colorOverTrail
+	bool enableTrailCustomData // align
+when SR 2.6..
+after TrailModule.colorOverTrail
+	int numHorizontalVertices
+when SR 4.0..
+after TrailModule.numHorizontalVertices
+	int trailSmoothness
+when SR 1.2
+after TrailModule.colorOverTrail
+	bool enableTrailCustomData
+when SR 4.5..
+after TrailModule.trailSmoothness
+	float curveTension
+
+class ParticleSystemRenderer only
+when SR
+set m_AllowRoll noalign
+after m_AllowRoll
+	bool m_UseOctagonShape // align
+	Vector3f m_Coord0
+		float x
+		float y
+		float z
+	Vector3f m_Coord1
+		float x
+		float y
+		float z
+	Vector3f m_Coord2
+		float x
+		float y
+		float z
+	Vector3f m_Coord3
+		float x
+		float y
+		float z
+	Vector3f m_Coord4
+		float x
+		float y
+		float z
+	Vector3f m_Coord5
+		float x
+		float y
+		float z
+	Vector3f m_Coord6
+		float x
+		float y
+		float z
+	Vector3f m_Coord7
+		float x
+		float y
+		float z
+	bool m_LockAxis
+	bool m_RotationXAxis
+	bool m_RotationYAxis
+	bool m_RotationZAxis
+	bool m_FollowRotation
+when SR 1.0..1.2 1.6..
+after m_FollowRotation
+	bool m_EnableTrailMaterial // align
+when SR 1.3..1.5
+after m_FollowRotation
+	Vector3f m_AdditionalBoundingBox // align
+		float x
+		float y
+		float z
+when SR 1.6..2.4
+after m_EnableTrailMaterial
+	Vector3f m_AdditionalBoundingBox // align
+		float x
+		float y
+		float z
+when SR 2.5..
+after m_EnableTrailMaterial
+	Vector3f m_AdditionalBoundingBox
+		float x
+		float y
+		float z
+when SR 2.5..3.0
+after m_AdditionalBoundingBox
+	PPtr<Camera> m_RenderCamera // align
+when SR 4.0..
+after m_AdditionalBoundingBox
+	PPtr<Camera> m_RenderCamera
+	bool m_ApplyParticleColor // align
+	ColorRGBA m_ParticleColor // version=2
+		unsigned int rgba
+when SR 4.0..4.2
+after m_EnableGPUInstancing
+	bool m_EnableAdvancedGPUInstancing
+when SR 1.3..1.5
+after m_FollowRotation
+	bool m_EnableTrailMaterial
+	bool m_EnableAdditionalBoundingBox // align
+
+class SortingGroup only
+when SR 4.5..
+set m_SortingOrder noalign
+after m_SortingOrder
+	bool m_UseExternalObjects // align
+	vector m_ExternalObjects // align
+		Array Array // align array
+			int size
+			PPtr<GameObject> data
+
+class ReflectionProbe only
+when SR
+set Base version=3
+set m_Importance noalign
+after m_Importance
+	bool m_GenAlphaMask // align
+
+class 222 CanvasRenderer : Component when SR 1.0 1.6..
+	CanvasRenderer Base
+		PPtr<GameObject> m_GameObject
+		bool m_CullTransparentMesh
+
+class 222 CanvasRenderer : Component when SR 1.1..1.2
+	CanvasRenderer Base
+		PPtr<GameObject> m_GameObject
+		bool m_CullTransparentMesh
+		int m_CustomDepth
+
+class 222 CanvasRenderer : Component when SR 1.3..1.5
+	CanvasRenderer Base
+		PPtr<GameObject> m_GameObject
+		int m_CustomDepth
+		bool m_CullTransparentMesh
+
+class Canvas only
+when SR 4.0..
+set m_AdditionalShaderChannelsFlag noalign
+when SR 2.7..
+after m_RenderMode
+	bool m_OverrideRenderMode // align
+when SR 4.0..
+after m_AdditionalShaderChannelsFlag
+	UInt8 m_UvChannelDimension // align
+when SR 2.5..2.6
+after m_RenderMode
+	bool m_OverrideRenderMode
+
+class AssetBundleManifest only
+when SR 4.0..
+remove AssetBundleInfos.second
+after AssetBundleInfos.first
+	AssetBundleManifestInfo second
+		Hash128 AssetBundleHash
+			UInt8 bytes[0]
+			UInt8 bytes[1]
+			UInt8 bytes[2]
+			UInt8 bytes[3]
+			UInt8 bytes[4]
+			UInt8 bytes[5]
+			UInt8 bytes[6]
+			UInt8 bytes[7]
+			UInt8 bytes[8]
+			UInt8 bytes[9]
+			UInt8 bytes[10]
+			UInt8 bytes[11]
+			UInt8 bytes[12]
+			UInt8 bytes[13]
+			UInt8 bytes[14]
+			UInt8 bytes[15]
+		set AssetBundleDependencies
+			Array Array // array
+				int size
+				int data
+
+class UnityConnectSettings only
+when SR 2.1..
+remove CrashReportingSettings
+remove UnityPurchasingSettings
+remove UnityAnalyticsSettings
+remove UnityAdsSettings
+remove PerformanceReportingSettings
+
+class 400 RVOAgent : NamedObject when SR 3.0..
+	RVOAgent Base
+		string m_Name
+
+class 401 RVOSimulator : NamedObject when SR 3.0..
+	RVOSimulator Base
+		string m_Name
+
+class 1123 GPUParticlesRenderer : Renderer when SR 4.0..
+	GPUParticlesRenderer Base
+		PPtr<GameObject> m_GameObject
+		bool m_Enabled
+		UInt8 m_CastShadows
+		UInt8 m_ReceiveShadows
+		UInt8 m_DynamicOccludee
+		UInt8 m_MotionVectors
+		UInt8 m_LightProbeUsage
+		UInt8 m_ReflectionProbeUsage
+		UInt8 m_RayTracingMode // align
+		unsigned int m_RenderingLayerMask
+		int m_RendererPriority
+		UInt16 m_LightmapIndex
+		UInt16 m_LightmapIndexDynamic
+		Vector4f m_LightmapTilingOffset
+			float x
+			float y
+			float z
+			float w
+		Vector4f m_LightmapTilingOffsetDynamic
+			float x
+			float y
+			float z
+			float w
+		vector m_Materials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+		StaticBatchInfo m_StaticBatchInfo
+			UInt16 firstSubMesh
+			UInt16 subMeshCount
+		PPtr<Transform> m_StaticBatchRoot
+		PPtr<Transform> m_ProbeAnchor
+		PPtr<GameObject> m_LightProbeVolumeOverride // align
+		int m_SortingLayerID
+		SInt16 m_SortingLayer
+		SInt16 m_SortingOrder // align
+		unsigned int _RenderFlag
+		float m_StreamingMipmapBias
+		PPtr<Mesh> m_Mesh
+		AABB m_AABB
+			Vector3f m_Center
+				float x
+				float y
+				float z
+			Vector3f m_Extent
+				float x
+				float y
+				float z
+		PPtr<GPUParticlesAsset> m_ParticlesAsset // align
+		int m_AABBMode
+		PPtr<SkinnedMeshRenderer> m_SkinnedMeshRenderer
+		bool m_CreateNewInstance
+
+class 1325 GPUParticlesAsset : ComputeShaderAsset when SR 4.0..
+	GPUParticlesAsset Base
+		string m_Name
+		PPtr<ComputeShader> m_ComputeShader
+		UnityPropertySheet m_SavedProperties // version=3
+			map m_TexEnvs
+				Array Array // array
+					int size
+					pair data
+						string first
+						UnityTexEnv second
+							PPtr<Texture> m_Texture
+							Vector2f m_Scale
+								float x
+								float y
+							Vector2f m_Offset
+								float x
+								float y
+			map m_Floats
+				Array Array // array
+					int size
+					pair data
+						string first
+						float second
+			map m_Colors
+				Array Array // array
+					int size
+					pair data
+						string first
+						ColorRGBA second
+							float r
+							float g
+							float b
+							float a
+		vector m_Passes
+			Array Array // align array
+				int size
+				GPUParticlesPass data
+					int m_DispatchMode
+					string m_KernelName
+					int m_NumKernelInt
+					float m_Interval
+		unsigned int m_NumMaxParticles
+
+class 21734656 FluidSimulator2D : Behaviour when SR 1.1..1.2
+	FluidSimulator2D Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<Texture> m_InitVelocity
+		PPtr<Texture> m_InitDensity
+		float m_SimulationSpeed
+		vector m_OutputMaterials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+		int m_ResolutionX
+		int m_ResolutionY
+		bool m_VelocityDiffuse
+		bool m_DensityDiffuse
+		float m_ViscosityForVelocity
+		float m_ViscosityForDensity
+		int m_IterationNumber
+		int m_SimulationPlane
+		float m_VelocityDissipation
+		float m_DensityDissipation
+		BitField m_InteractionLayers // version=2
+			unsigned int m_Bits
+		bool m_HasInternalBoundary
+		PPtr<Texture> m_StaticBoundaryMask
+
+class 21734656 FluidSimulator2D : Behaviour when SR 1.3..2.0
+	FluidSimulator2D Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<Texture> m_InitVelocity
+		PPtr<Texture> m_InitDensity
+		float m_SimulationSpeed
+		vector m_OutputMaterials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+		int m_ResolutionX
+		int m_ResolutionY
+		bool m_VelocityDiffuse
+		bool m_DensityDiffuse
+		bool m_HasInternalBoundary // align
+		float m_ViscosityForVelocity
+		float m_ViscosityForDensity
+		int m_IterationNumber
+		int m_SimulationPlane
+		float m_VelocityDissipation
+		float m_DensityDissipation
+		BitField m_InteractionLayers // version=2
+			unsigned int m_Bits
+		PPtr<Texture> m_StaticBoundaryMask
+
+class 21734656 FluidSimulator2D : Behaviour when SR 2.1..
+	FluidSimulator2D Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<Texture> m_InitVelocity
+		PPtr<Texture> m_InitDensity
+		float m_SimulationSpeed
+		vector m_OutputMaterials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+		int m_ResolutionX
+		int m_ResolutionY
+		int m_DensityResolutionX
+		int m_DensityResolutionY
+		bool m_VelocityDiffuse
+		bool m_DensityDiffuse
+		bool m_HasInternalBoundary
+		bool m_UseVorticity // align
+		float m_ViscosityForVelocity
+		float m_ViscosityForDensity
+		float m_Vorticity
+		float m_Pressure
+		int m_IterationNumber
+		int m_SimulationPlane
+		float m_VelocityDissipation
+		float m_DensityDissipation
+		BitField m_InteractionLayers // version=2
+			unsigned int m_Bits
+		PPtr<Texture> m_StaticBoundaryMask
+
+class 21734658 FluidForceField2D : BaseFluidField2D when SR 1.1..2.0
+	FluidForceField2D Base
+		PPtr<GameObject> m_GameObject
+		PPtr<Texture> m_FieldTex
+		float m_Intensity
+
+class 21734658 FluidForceField2D : BaseFluidField2D when SR 2.1..
+	FluidForceField2D Base
+		PPtr<GameObject> m_GameObject
+		PPtr<Texture> m_FieldTex
+		float m_Intensity
+		Vector2f m_Wind
+			float x
+			float y
+		Vector2f m_Tiling
+			float x
+			float y
+
+class 21734659 FluidSourceField2D : BaseFluidField2D when SR 1.1..2.0
+	FluidSourceField2D Base
+		PPtr<GameObject> m_GameObject
+		PPtr<Texture> m_FieldTex
+		float m_Intensity
+
+class 21734659 FluidSourceField2D : BaseFluidField2D when SR 2.1..
+	FluidSourceField2D Base
+		PPtr<GameObject> m_GameObject
+		PPtr<Texture> m_FieldTex
+		float m_Intensity
+		Vector2f m_Wind
+			float x
+			float y
+		Vector2f m_Tiling
+			float x
+			float y
+
+class 21734661 FluidForceTracker : BaseFluidTracker when SR 1.1..
+	FluidForceTracker Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		float m_Intensity
+		float m_Size
+		float m_Softness
+
+class 21734662 FluidSourceTracker : BaseFluidTracker when SR 1.1..2.0
+	FluidSourceTracker Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		float m_Intensity
+		float m_Size
+		float m_Softness
+		bool m_EraseMode
+
+class 21734662 FluidSourceTracker : BaseFluidTracker when SR 2.1..
+	FluidSourceTracker Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		float m_Intensity
+		float m_Size
+		float m_Softness
+		bool m_EraseMode
+		bool m_GenerateWhenStatic
+
+class 29902959 VoxelGIBaker : NamedObject when SR 4.0..
+	VoxelGIBaker Base
+		string m_Name
+
+class 41491809 AdaptiveTessellationRenderer : Behaviour when SR 4.0..
+	AdaptiveTessellationRenderer Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<RenderTexture> m_HeightMap
+		vector m_Materials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+		float m_MeshSizeX
+		float m_MeshSizeY
+		int m_MeshOffsetX
+		int m_MeshOffsetY
+		float m_TessellationSensitivity
+		float m_TessellationThresholdAmplifier
+		float m_TessellationAreaPercentage
+		bool m_UseComplexMeshPattern
+		bool m_TessellationAreaPercentageClamp
+		bool m_RenderWireframe
+		bool m_HideMesh // align
+
+class 127115951 BatchAnimationBone : NamedObject when SR 4.1..4.2
+	BatchAnimationBone Base
+		string m_Name
+		vector m_PartsShared
+			Array Array // align array
+				int size
+				BatchPartShared data
+					UInt16 boneIndexOffset
+					UInt16 boneCount
+					UInt16 flag
+					Matrix4x4f obj2root
+						float e00
+						float e01
+						float e02
+						float e03
+						float e10
+						float e11
+						float e12
+						float e13
+						float e20
+						float e21
+						float e22
+						float e23
+						float e30
+						float e31
+						float e32
+						float e33
+					PPtr<Shader> shader
+					string name // align
+		UInt16 m_BoneCount
+		UInt16 m_DummyBoneCount
+		vector m_bindPose
+			Array Array // align array
+				int size
+				Matrix4x4f data
+					float e00
+					float e01
+					float e02
+					float e03
+					float e10
+					float e11
+					float e12
+					float e13
+					float e20
+					float e21
+					float e22
+					float e23
+					float e30
+					float e31
+					float e32
+					float e33
+		vector m_MeshbindPose
+			Array Array // align array
+				int size
+				Matrix4x4f data
+					float e00
+					float e01
+					float e02
+					float e03
+					float e10
+					float e11
+					float e12
+					float e13
+					float e20
+					float e21
+					float e22
+					float e23
+					float e30
+					float e31
+					float e32
+					float e33
+		vector m_MeshbindPoseBonds
+			Array Array // align array
+				int size
+				MinMaxAABB data
+					Vector3f m_Min
+						float x
+						float y
+						float z
+					Vector3f m_Max
+						float x
+						float y
+						float z
+		string m_RootPath
+		vector m_bindNames
+			Array Array // align array
+				int size
+				string data
+
+class 127115951 BatchAnimationBone : NamedObject when SR 4.5..
+	BatchAnimationBone Base
+		string m_Name
+		vector m_PartsShared
+			Array Array // align array
+				int size
+				BatchPartShared data
+					UInt16 boneIndexOffset
+					UInt16 boneCount
+					UInt16 flag // align
+					Matrix4x4f obj2root
+						float e00
+						float e01
+						float e02
+						float e03
+						float e10
+						float e11
+						float e12
+						float e13
+						float e20
+						float e21
+						float e22
+						float e23
+						float e30
+						float e31
+						float e32
+						float e33
+					PPtr<Shader> shader
+					string name // align
+		UInt16 m_BoneCount
+		UInt16 m_DummyBoneCount
+		vector m_bindPose
+			Array Array // align array
+				int size
+				Matrix4x4f data
+					float e00
+					float e01
+					float e02
+					float e03
+					float e10
+					float e11
+					float e12
+					float e13
+					float e20
+					float e21
+					float e22
+					float e23
+					float e30
+					float e31
+					float e32
+					float e33
+		vector m_MeshbindPose
+			Array Array // align array
+				int size
+				Matrix4x4f data
+					float e00
+					float e01
+					float e02
+					float e03
+					float e10
+					float e11
+					float e12
+					float e13
+					float e20
+					float e21
+					float e22
+					float e23
+					float e30
+					float e31
+					float e32
+					float e33
+		vector m_MeshbindPoseBonds
+			Array Array // align array
+				int size
+				MinMaxAABB data
+					Vector3f m_Min
+						float x
+						float y
+						float z
+					Vector3f m_Max
+						float x
+						float y
+						float z
+		string m_RootPath
+		vector m_bindNames
+			Array Array // align array
+				int size
+				string data
+		vector m_ParentIndices
+			Array Array // align array
+				int size
+				SInt16 data
+
+class 167183998 VolumetricLightMgrRenderer : Renderer when SR 4.0..
+	Renderer Base
+		PPtr<GameObject> m_GameObject
+		bool m_Enabled
+		UInt8 m_CastShadows
+		UInt8 m_ReceiveShadows
+		UInt8 m_DynamicOccludee
+		UInt8 m_MotionVectors
+		UInt8 m_LightProbeUsage
+		UInt8 m_ReflectionProbeUsage
+		UInt8 m_RayTracingMode // align
+		unsigned int m_RenderingLayerMask
+		int m_RendererPriority
+		UInt16 m_LightmapIndex
+		UInt16 m_LightmapIndexDynamic
+		Vector4f m_LightmapTilingOffset
+			float x
+			float y
+			float z
+			float w
+		Vector4f m_LightmapTilingOffsetDynamic
+			float x
+			float y
+			float z
+			float w
+		vector m_Materials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+		StaticBatchInfo m_StaticBatchInfo
+			UInt16 firstSubMesh
+			UInt16 subMeshCount
+		PPtr<Transform> m_StaticBatchRoot
+		PPtr<Transform> m_ProbeAnchor
+		PPtr<GameObject> m_LightProbeVolumeOverride // align
+		int m_SortingLayerID
+		SInt16 m_SortingLayer
+		SInt16 m_SortingOrder // align
+		unsigned int _RenderFlag
+		float m_StreamingMipmapBias
+
+class 177342409 VolumetricCloudSphere : Behaviour when SR 2.5..
+	VolumetricCloudSphere Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<Material> m_Material
+
+class 186955905 VolumetricLight : Behaviour when SR 2.1..2.3
+	VolumetricLight Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		int m_LightType
+		int m_VolumeType
+		float m_EdgeFade
+		float m_ShapeFactor
+		PPtr<Light> m_LightRef
+		float m_MaxTraceDistance
+		float m_Intensity
+		float m_AngularAtten
+		bool m_OverrideColor
+		bool m_ReverseAttenuation
+		bool m_UseLegacyFalloff
+		bool m_UseNoise // align
+		ColorRGBA m_Color
+			float r
+			float g
+			float b
+			float a
+		float m_NearFade
+		float m_FarFade
+		float m_LegacyFalloff
+		PPtr<Texture3D> m_NoiseTex
+		float m_NoiseIntensity
+		float m_NoiseTiling
+		float m_NoisePow
+		Vector3f m_WindDirection
+			float x
+			float y
+			float z
+		float m_WindSpeed
+
+class 186955905 VolumetricLight : Behaviour when SR 2.4..
+	VolumetricLight Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		int m_LightType
+		int m_VolumeType
+		float m_EdgeFade
+		float m_ShapeFactor
+		PPtr<Light> m_LightRef
+		float m_MaxTraceDistance
+		float m_Intensity
+		float m_AngularAtten
+		bool m_OverrideColor
+		bool m_ReverseAttenuation
+		bool m_UseLegacyFalloff
+		bool m_UseNoise // align
+		ColorRGBA m_Color
+			float r
+			float g
+			float b
+			float a
+		float m_NearFade
+		float m_FarFade
+		float m_LegacyFalloff
+		PPtr<Texture3D> m_NoiseTex
+		float m_NoiseIntensity
+		float m_NoiseTiling
+		float m_NoisePow
+		Vector3f m_WindDirection
+			float x
+			float y
+			float z
+		float m_WindSpeed
+		UInt8 m_CustomLightQualityFilter // align
+
+class 316135020 FogEmissionBakeVolume : Behaviour when SR 1.6
+	FogEmissionBakeVolume Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		float m_ProbeDistance
+		float m_Intensity
+		float m_EdgeFade
+		PPtr<Texture3D> m_BakeTexture
+		Matrix4x4f m_SavedWorldToProbeSpace
+			float e00
+			float e01
+			float e02
+			float e03
+			float e10
+			float e11
+			float e12
+			float e13
+			float e20
+			float e21
+			float e22
+			float e23
+			float e30
+			float e31
+			float e32
+			float e33
+
+class 316135020 FogEmissionBakeVolume : Behaviour when SR 2.0..2.5
+	FogEmissionBakeVolume Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		float m_ProbeDistance
+		float m_Intensity
+		float m_EdgeFade
+		float m_EmissionRange
+		float m_DistanceFade
+		float m_Saturation
+		PPtr<Texture3D> m_BakeTexture
+		Matrix4x4f m_SavedWorldToProbeSpace
+			float e00
+			float e01
+			float e02
+			float e03
+			float e10
+			float e11
+			float e12
+			float e13
+			float e20
+			float e21
+			float e22
+			float e23
+			float e30
+			float e31
+			float e32
+			float e33
+
+class 316135020 FogEmissionBakeVolume : Behaviour when SR 2.6
+	FogEmissionBakeVolume Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		float m_ProbeDistance
+		float m_Intensity
+		float m_EdgeFade
+		float m_EmissionRange
+		float m_DistanceFade
+		float m_Saturation
+		PPtr<Texture3D> m_BakeTexture
+		Matrix4x4f m_SavedWorldToProbeSpace
+			float e00
+			float e01
+			float e02
+			float e03
+			float e10
+			float e11
+			float e12
+			float e13
+			float e20
+			float e21
+			float e22
+			float e23
+			float e30
+			float e31
+			float e32
+			float e33
+		bool m_UseNoise // align
+		PPtr<Texture3D> m_NoiseTex
+		float m_NoiseIntensity
+		float m_NoiseTiling
+		float m_NoisePow
+		Vector3f m_WindDirection
+			float x
+			float y
+			float z
+		float m_WindSpeed
+
+class 316135020 FogEmissionBakeVolume : Behaviour when SR 2.7..
+	FogEmissionBakeVolume Base // version=2
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		float m_ProbeDistance
+		float m_Intensity
+		float m_EdgeFade
+		float m_EmissionRange
+		float m_DistanceFade
+		float m_Saturation
+		PPtr<Texture3D> m_BakeTexture
+		Matrix4x4f m_SavedLocalToProbeSpace
+			float e00
+			float e01
+			float e02
+			float e03
+			float e10
+			float e11
+			float e12
+			float e13
+			float e20
+			float e21
+			float e22
+			float e23
+			float e30
+			float e31
+			float e32
+			float e33
+		bool m_UseNoise // align
+		PPtr<Texture3D> m_NoiseTex
+		float m_NoiseIntensity
+		float m_NoiseTiling
+		float m_NoisePow
+		Vector3f m_WindDirection
+			float x
+			float y
+			float z
+		float m_WindSpeed
+
+class 720997183 SDFProxy : Behaviour when SR 2.7..
+	SDFProxy Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		int m_ProxyType
+		PPtr<Mesh> m_Mesh
+		PPtr<SDFMeshData> m_MeshSDFData
+
+class 766124126 BinaryPrefabAsset : NamedObject when SR 2.7..
+	BinaryPrefabAsset Base
+		string m_Name
+
+class 818365895 ComputeMeshModifier : Behaviour when SR 4.0..
+	ComputeMeshModifier Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<ComputeMeshModifierAsset> m_ComputeMeshModifierAsset
+		bool m_OverrideLocalBounds // align
+		AABB m_LocalBounds
+			Vector3f m_Center
+				float x
+				float y
+				float z
+			Vector3f m_Extent
+				float x
+				float y
+				float z
+		int m_ModifiedChannelsMask
+		bool m_EnableMotionVector
+
+class RayTracingShader only
+when SR 4.0..
+set variants.resourceReflectionData.localResources.textures.Array.data version=2
+set variants.resourceReflectionData.localResources.inputBuffers.Array.data version=2
+set variants.resourceReflectionData.localResources.outputBuffers.Array.data version=2
+set variants.resourceReflectionData.localResources.constantBuffers.Array.data version=2
+set variants.resourceReflectionData.globalResources.textures.Array.data version=2
+set variants.resourceReflectionData.globalResources.inputBuffers.Array.data version=2
+set variants.resourceReflectionData.globalResources.outputBuffers.Array.data version=2
+set variants.resourceReflectionData.globalResources.constantBuffers.Array.data version=2
+after variants.resourceReflectionData.localResources.textures.rayGenMask
+	int registerSpace
+	int bindCount
+after variants.resourceReflectionData.localResources.inputBuffers.rayGenMask
+	int registerSpace
+	int bindCount
+after variants.resourceReflectionData.localResources.outputBuffers.rayGenMask
+	int registerSpace
+	int bindCount
+after variants.resourceReflectionData.localResources.constantBuffers.rayGenMask
+	int registerSpace
+	int bindCount
+after variants.resourceReflectionData.globalResources.textures.rayGenMask
+	int registerSpace
+	int bindCount
+after variants.resourceReflectionData.globalResources.inputBuffers.rayGenMask
+	int registerSpace
+	int bindCount
+after variants.resourceReflectionData.globalResources.outputBuffers.rayGenMask
+	int registerSpace
+	int bindCount
+after variants.resourceReflectionData.globalResources.constantBuffers.rayGenMask
+	int registerSpace
+	int bindCount
+
+class 838025757 ComputeMeshModifierAsset : ComputeShaderAsset when SR 4.0..
+	ComputeMeshModifierAsset Base
+		string m_Name
+		PPtr<ComputeShader> m_ComputeShader
+		UnityPropertySheet m_SavedProperties // version=3
+			map m_TexEnvs
+				Array Array // array
+					int size
+					pair data
+						string first
+						UnityTexEnv second
+							PPtr<Texture> m_Texture
+							Vector2f m_Scale
+								float x
+								float y
+							Vector2f m_Offset
+								float x
+								float y
+			map m_Floats
+				Array Array // array
+					int size
+					pair data
+						string first
+						float second
+			map m_Colors
+				Array Array // array
+					int size
+					pair data
+						string first
+						ColorRGBA second
+							float r
+							float g
+							float b
+							float a
+
+class 841243754 BatchAnimation : Behaviour when SR 4.0
+	BatchAnimation Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		vector m_PartsShared
+			Array Array // align array
+				int size
+				BatchPartShared data
+					UInt16 boneIndexOffset
+					UInt16 boneCount
+					UInt16 flag
+					Matrix4x4f obj2root
+						float e00
+						float e01
+						float e02
+						float e03
+						float e10
+						float e11
+						float e12
+						float e13
+						float e20
+						float e21
+						float e22
+						float e23
+						float e30
+						float e31
+						float e32
+						float e33
+					PPtr<Shader> shader
+					string name // align
+		UInt16 m_LodCount
+		BatchPartTemplates m_Parts_Lod0
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		BatchPartTemplates m_Parts_Lod1
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		BatchPartTemplates m_Parts_Lod2
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		PPtr<BatchAnimationMeshVariant> m_MeshVariant
+		UInt16 m_BoneCount
+		vector m_bindPose
+			Array Array // align array
+				int size
+				Matrix4x4f data
+					float e00
+					float e01
+					float e02
+					float e03
+					float e10
+					float e11
+					float e12
+					float e13
+					float e20
+					float e21
+					float e22
+					float e23
+					float e30
+					float e31
+					float e32
+					float e33
+		vector m_MeshbindPose
+			Array Array // align array
+				int size
+				Matrix4x4f data
+					float e00
+					float e01
+					float e02
+					float e03
+					float e10
+					float e11
+					float e12
+					float e13
+					float e20
+					float e21
+					float e22
+					float e23
+					float e30
+					float e31
+					float e32
+					float e33
+		vector m_MeshbindPoseBonds
+			Array Array // align array
+				int size
+				MinMaxAABB data
+					Vector3f m_Min
+						float x
+						float y
+						float z
+					Vector3f m_Max
+						float x
+						float y
+						float z
+		UInt16 m_DummyBoneCount
+		bool m_EnableMotionVector
+		bool m_EnableLOD1Shadow
+		Vector2f m_lodSize
+			float x
+			float y
+
+class 841243754 BatchAnimation : Behaviour when SR 4.1
+	BatchAnimation Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<BatchAnimationBone> m_AvatarBone
+		vector m_PartsShared
+			Array Array // align array
+				int size
+				BatchPartShared data
+					UInt16 boneIndexOffset
+					UInt16 boneCount
+					UInt16 flag
+					Matrix4x4f obj2root
+						float e00
+						float e01
+						float e02
+						float e03
+						float e10
+						float e11
+						float e12
+						float e13
+						float e20
+						float e21
+						float e22
+						float e23
+						float e30
+						float e31
+						float e32
+						float e33
+					PPtr<Shader> shader
+					string name // align
+		UInt16 m_LodCount
+		BatchPartTemplates m_Parts_Lod0
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		BatchPartTemplates m_Parts_Lod1
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		BatchPartTemplates m_Parts_Lod2
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		PPtr<BatchAnimationMeshVariant> m_MeshVariant
+		UInt16 m_BoneCount
+		vector m_bindPose
+			Array Array // align array
+				int size
+				Matrix4x4f data
+					float e00
+					float e01
+					float e02
+					float e03
+					float e10
+					float e11
+					float e12
+					float e13
+					float e20
+					float e21
+					float e22
+					float e23
+					float e30
+					float e31
+					float e32
+					float e33
+		vector m_MeshbindPose
+			Array Array // align array
+				int size
+				Matrix4x4f data
+					float e00
+					float e01
+					float e02
+					float e03
+					float e10
+					float e11
+					float e12
+					float e13
+					float e20
+					float e21
+					float e22
+					float e23
+					float e30
+					float e31
+					float e32
+					float e33
+		vector m_MeshbindPoseBonds
+			Array Array // align array
+				int size
+				MinMaxAABB data
+					Vector3f m_Min
+						float x
+						float y
+						float z
+					Vector3f m_Max
+						float x
+						float y
+						float z
+		UInt16 m_DummyBoneCount
+		bool m_EnableMotionVector
+		bool m_EnableLOD1Shadow
+		Vector2f m_lodSize
+			float x
+			float y
+
+class 841243754 BatchAnimation : Behaviour when SR 4.2
+	BatchAnimation Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<BatchAnimationBone> m_AvatarBone
+		vector m_PartsShared
+			Array Array // align array
+				int size
+				BatchPartShared data
+					UInt16 boneIndexOffset
+					UInt16 boneCount
+					UInt16 flag
+					Matrix4x4f obj2root
+						float e00
+						float e01
+						float e02
+						float e03
+						float e10
+						float e11
+						float e12
+						float e13
+						float e20
+						float e21
+						float e22
+						float e23
+						float e30
+						float e31
+						float e32
+						float e33
+					PPtr<Shader> shader
+					string name // align
+		UInt16 m_LodCount
+		BatchPartTemplates m_Parts_Lod0
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		BatchPartTemplates m_Parts_Lod1
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		BatchPartTemplates m_Parts_Lod2
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		PPtr<BatchAnimationMeshVariant> m_MeshVariant
+		UInt16 m_BoneCount // align
+		vector m_bindPose
+			Array Array // align array
+				int size
+				Matrix4x4f data
+					float e00
+					float e01
+					float e02
+					float e03
+					float e10
+					float e11
+					float e12
+					float e13
+					float e20
+					float e21
+					float e22
+					float e23
+					float e30
+					float e31
+					float e32
+					float e33
+		vector m_MeshbindPose
+			Array Array // align array
+				int size
+				Matrix4x4f data
+					float e00
+					float e01
+					float e02
+					float e03
+					float e10
+					float e11
+					float e12
+					float e13
+					float e20
+					float e21
+					float e22
+					float e23
+					float e30
+					float e31
+					float e32
+					float e33
+		vector m_MeshbindPoseBonds
+			Array Array // align array
+				int size
+				MinMaxAABB data
+					Vector3f m_Min
+						float x
+						float y
+						float z
+					Vector3f m_Max
+						float x
+						float y
+						float z
+		UInt16 m_DummyBoneCount
+		bool m_EnableMotionVector
+		bool m_EnableLOD1Shadow
+		Vector2f m_lodSize
+			float x
+			float y
+
+class 841243754 BatchAnimation : Behaviour when SR 4.5..
+	BatchAnimation Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<BatchAnimationBone> m_AvatarBone
+		UInt16 m_LodCount // align
+		BatchPartTemplates m_Parts_Lod0
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		BatchPartTemplates m_Parts_Lod1
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		BatchPartTemplates m_Parts_Lod2
+			Array Array // align array
+				int size
+				BatchPartTemplate data
+					PPtr<Mesh> skinmesh
+					PPtr<Material> material // align
+		PPtr<BatchAnimationMeshVariant> m_MeshVariant
+		bool m_EnableMotionVector
+		bool m_EnableLOD1Shadow
+		Vector2f m_lodSize
+			float x
+			float y
+
+class 868290457 BatchAnimationBoneMask : NamedObject when SR 4.1..
+	BatchAnimationBoneMask Base
+		string m_Name
+		PPtr<BatchAnimationBone> m_BoneRef
+		vector m_bondsMask
+			Array Array // align array
+				int size
+				unsigned int data
+		float m_Weight
+
+class 901578498 BatchAnimationMeshVariant : Behaviour when SR 4.0..
+	BatchAnimationMeshVariant Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		vector m_PartsVariants
+			Array Array // align array
+				int size
+				PartVariantBatch data
+					vector parts
+						Array Array // align array
+							int size
+							PartVariant data
+								PPtr<Mesh> skinmesh
+								PPtr<Material> material
+								int boneReIndexOffset
+								int reIndexCount
+								int boneStartIndex
+								string variantKeyStr
+								unsigned int variantKey // align
+					vector boneReIndex
+						Array Array // align array
+							int size
+							unsigned int data
+					string partName // align
+
+class 973785126 SimpleAnimation : Behaviour when SR 4.0..
+	SimpleAnimation Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		vector m_bindTargets
+			Array Array // align array
+				int size
+				PPtr<Object> data
+		vector m_clipBinds
+			Array Array // align array
+				int size
+				SimpleAnimationClipBind data
+					PPtr<AnimationClip> m_animationClip
+					vector m_simpleAnimBinds // align
+						Array Array // align array
+							int size
+							SimpleAnimBind data
+								int m_bindingTargetID
+								int m_curveSubID
+								string m_attribute
+								SInt8 m_bindType
+								SInt8 m_curveType // align
+		int m_WrapMode
+		bool m_PlayAutomatically // align
+
+class 1023218574 SDFSectorData : NamedObject when SR 2.5..
+	SDFSectorData Base
+		string m_Name
+		SDFSectorCoord m_Coord
+			int x
+			int y
+			int z
+			int clipmapLevel
+		int m_PhysicalDataSize
+		int m_IndirectionDataSize
+		int m_CompressionMethod
+
+class 1025692649 VoxelIrradianceCache : Behaviour when SR 2.5..2.6
+	VoxelIrradianceCache Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		Vector3f m_Size
+			float x
+			float y
+			float z
+		float m_BorderFade
+		PPtr<VoxelIrradianceCacheData> m_Data
+		float m_RoughnessBias
+
+class 1025692649 VoxelIrradianceCache : Behaviour when SR 2.7
+	VoxelIrradianceCache Base // version=2
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		Vector3f m_Size
+			float x
+			float y
+			float z
+		float m_BorderFade
+		PPtr<VoxelIrradianceCacheData> m_Data
+		float m_RoughnessBias
+		bool m_ApplyAO
+
+class 1025692649 VoxelIrradianceCache : Behaviour when SR 3.0
+	VoxelIrradianceCache Base // version=3
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		Vector3f m_Size
+			float x
+			float y
+			float z
+		float m_BorderFade
+		PPtr<VoxelIrradianceCacheData> m_Data
+		float m_RoughnessBias
+		bool m_ApplyAO // align
+		float m_NormalOffsetInProbeSpacing
+		PPtr<Mesh> m_ProxyMesh
+		int m_ProxyMode
+
+class 1025692649 VoxelIrradianceCache : Behaviour when SR 4.0..
+	VoxelIrradianceCache Base // version=4
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		Vector3f m_Size
+			float x
+			float y
+			float z
+		float m_BorderFade
+		PPtr<VoxelIrradianceCacheData> m_Data
+		float m_RoughnessBias
+		bool m_ApplyAO // align
+		float m_NormalOffsetInProbeSpacing
+		PPtr<Mesh> m_ProxyMesh
+		int m_ProxyMode
+		int m_DrawQueue
+
+class 1064119687 BatchAnimationClip : NamedObject when SR 4.0
+	BatchAnimationClip Base
+		string m_Name
+		vector m_BonePos
+			Array Array // align array
+				int size
+				BatchAnimationPosFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							PosFrame data
+								Vector3f pos
+									float x
+									float y
+									float z
+								UInt16 start
+								UInt16 count // align
+		vector m_BoneRot
+			Array Array // align array
+				int size
+				BatchAnimationRotFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							RotFrame data
+								Quaternionf rot
+									float x
+									float y
+									float z
+									float w
+								UInt16 start
+								UInt16 count // align
+		vector m_DummyBonePos
+			Array Array // align array
+				int size
+				BatchAnimationPosFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							PosFrame data
+								Vector3f pos
+									float x
+									float y
+									float z
+								UInt16 start
+								UInt16 count // align
+		vector m_DummyBoneRot
+			Array Array // align array
+				int size
+				BatchAnimationRotFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							RotFrame data
+								Quaternionf rot
+									float x
+									float y
+									float z
+									float w
+								UInt16 start
+								UInt16 count // align
+		int m_FrameCount
+		float m_SampleDeltaTime
+		bool m_Loop
+		vector m_Events
+			Array Array // align array
+				int size
+				BatchAnimationEvent data
+					string evenName
+					unsigned int eventKey
+					int eventFrame
+					bool enable // align
+
+class 1064119687 BatchAnimationClip : NamedObject when SR 4.1
+	BatchAnimationClip Base
+		string m_Name
+		bool m_IOSSwapple
+		vector m_BonePos
+			Array Array // align array
+				int size
+				BatchAnimationPosFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							PosFrame data
+								Vector3f pos
+									float x
+									float y
+									float z
+								UInt16 start
+								UInt16 count // align
+		vector m_BoneRot
+			Array Array // align array
+				int size
+				BatchAnimationRotFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							RotFrame data
+								Quaternionf rot
+									float x
+									float y
+									float z
+									float w
+								UInt16 start
+								UInt16 count // align
+		vector m_DummyBonePos
+			Array Array // align array
+				int size
+				BatchAnimationPosFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							PosFrame data
+								Vector3f pos
+									float x
+									float y
+									float z
+								UInt16 start
+								UInt16 count // align
+		vector m_DummyBoneRot
+			Array Array // align array
+				int size
+				BatchAnimationRotFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							RotFrame data
+								Quaternionf rot
+									float x
+									float y
+									float z
+									float w
+								UInt16 start
+								UInt16 count // align
+		int m_FrameCount
+		float m_SampleDeltaTime
+		vector m_RootMotionAccumPos
+			Array Array // align array
+				int size
+				Vector3f data
+					float x
+					float y
+					float z
+		vector m_RootMotionAccumRot
+			Array Array // align array
+				int size
+				Quaternionf data
+					float x
+					float y
+					float z
+					float w
+		bool m_Loop
+		vector m_Events
+			Array Array // align array
+				int size
+				BatchAnimationEvent data
+					string evenName
+					unsigned int eventKey
+					int eventFrame
+					bool enable // align
+		int m_FadeInFrame
+
+class 1064119687 BatchAnimationClip : NamedObject when SR 4.2
+	BatchAnimationClip Base
+		string m_Name
+		bool m_IOSSwapple
+		vector m_BonePos
+			Array Array // align array
+				int size
+				BatchAnimationPosFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							PosFrame data
+								Vector3f pos
+									float x
+									float y
+									float z
+								UInt16 start
+								UInt16 count // align
+		vector m_BoneRot
+			Array Array // align array
+				int size
+				BatchAnimationRotFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							RotFrame data
+								Quaternionf rot
+									float x
+									float y
+									float z
+									float w
+								UInt16 start
+								UInt16 count // align
+		vector m_DummyBonePos
+			Array Array // align array
+				int size
+				BatchAnimationPosFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							PosFrame data
+								Vector3f pos
+									float x
+									float y
+									float z
+								UInt16 start
+								UInt16 count // align
+		vector m_DummyBoneRot
+			Array Array // align array
+				int size
+				BatchAnimationRotFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							RotFrame data
+								Quaternionf rot
+									float x
+									float y
+									float z
+									float w
+								UInt16 start
+								UInt16 count // align
+		int m_FrameCount
+		float m_SampleDeltaTime
+		vector m_RootMotionAccumPos
+			Array Array // align array
+				int size
+				Vector3f data
+					float x
+					float y
+					float z
+		vector m_RootMotionAccumRot
+			Array Array // align array
+				int size
+				Quaternionf data
+					float x
+					float y
+					float z
+					float w
+		bool m_Loop // align
+		vector m_Events
+			Array Array // align array
+				int size
+				BatchAnimationEvent data
+					string evenName
+					unsigned int eventKey
+					int eventFrame
+					bool enable // align
+		int m_FadeInFrame
+		vector m_CompressedBonePos
+			Array Array // align array
+				int size
+				CompressedBonePosFrames data
+					vector segments
+						Array Array // align array
+							int size
+							CompressedPosSegment data
+								UInt16 startFrame
+								UInt16 frameCount
+								CompressionRange posRange
+									Vector3f minVal
+										float x
+										float y
+										float z
+									Vector3f maxVal // align
+										float x
+										float y
+										float z
+								UInt8 positionBits // align
+					vector quantizedData // align
+						Array Array // align array
+							int size
+							QuantizedPosFrame data
+								UInt8 x
+								UInt8 y
+								UInt8 z
+								UInt16 start
+								UInt16 count // align
+		vector m_CompressedBoneRot
+			Array Array // align array
+				int size
+				CompressedBoneRotFrames data
+					vector segments
+						Array Array // align array
+							int size
+							CompressedRotSegment data
+								UInt16 startFrame
+								UInt16 frameCount
+								RotationRange rotRange
+									Vector3f minXYZ
+										float x
+										float y
+										float z
+									Vector3f maxXYZ // align
+										float x
+										float y
+										float z
+								UInt8 rotationBits // align
+					vector quantizedData // align
+						Array Array // align array
+							int size
+							QuantizedRotFrame data
+								UInt8 x
+								UInt8 y
+								UInt8 z
+								UInt8 largestComponent
+								UInt16 start
+								UInt16 count // align
+		bool m_EnableCompression
+
+class 1064119687 BatchAnimationClip : NamedObject when SR 4.5..
+	BatchAnimationClip Base
+		string m_Name
+		bool m_IOSSwapple // align
+		vector m_BonePos
+			Array Array // align array
+				int size
+				BatchAnimationPosFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							PosFrame data
+								Vector3f pos
+									float x
+									float y
+									float z
+								UInt16 start
+								UInt16 count // align
+		vector m_BoneRot
+			Array Array // align array
+				int size
+				BatchAnimationRotFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							RotFrame data
+								Quaternionf rot
+									float x
+									float y
+									float z
+									float w
+								UInt16 start
+								UInt16 count // align
+		vector m_DummyBonePos
+			Array Array // align array
+				int size
+				BatchAnimationPosFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							PosFrame data
+								Vector3f pos
+									float x
+									float y
+									float z
+								UInt16 start
+								UInt16 count // align
+		vector m_DummyBoneRot
+			Array Array // align array
+				int size
+				BatchAnimationRotFrames data
+					vector frames // align
+						Array Array // align array
+							int size
+							RotFrame data
+								Quaternionf rot
+									float x
+									float y
+									float z
+									float w
+								UInt16 start
+								UInt16 count // align
+		int m_FrameCount
+		float m_SampleDeltaTime
+		vector m_RootMotionAccumPos
+			Array Array // align array
+				int size
+				Vector3f data
+					float x
+					float y
+					float z
+		vector m_RootMotionAccumRot
+			Array Array // align array
+				int size
+				Quaternionf data
+					float x
+					float y
+					float z
+					float w
+		bool m_Loop // align
+		vector m_Events
+			Array Array // align array
+				int size
+				BatchAnimationEvent data
+					string evenName
+					unsigned int eventKey
+					int eventFrame
+					bool enable // align
+		int m_FadeInFrame
+		vector m_CompressedBonePos
+			Array Array // align array
+				int size
+				CompressedBonePosFrames data
+					vector segments
+						Array Array // align array
+							int size
+							CompressedPosSegment data
+								UInt16 startFrame
+								UInt16 frameCount
+								CompressionRange posRange
+									Vector3f minVal
+										float x
+										float y
+										float z
+									Vector3f maxVal // align
+										float x
+										float y
+										float z
+								UInt8 positionBits // align
+					vector quantizedData // align
+						Array Array // align array
+							int size
+							QuantizedPosFrame data
+								UInt8 x
+								UInt8 y
+								UInt8 z // align
+								UInt16 start
+								UInt16 count
+		vector m_CompressedBoneRot
+			Array Array // align array
+				int size
+				CompressedBoneRotFrames data
+					vector segments
+						Array Array // align array
+							int size
+							CompressedRotSegment data
+								UInt16 startFrame
+								UInt16 frameCount
+								RotationRange rotRange
+									Vector3f minXYZ
+										float x
+										float y
+										float z
+									Vector3f maxXYZ // align
+										float x
+										float y
+										float z
+								UInt8 rotationBits // align
+					vector quantizedData // align
+						Array Array // align array
+							int size
+							QuantizedRotFrame data
+								UInt8 x
+								UInt8 y
+								UInt8 z
+								UInt8 largestComponent
+								UInt16 start
+								UInt16 count // align
+		bool m_EnableCompression
+
+class 1072302399 Cluster : NamedObject when SR 4.1..
+	Cluster Base
+		string m_Name
+
+class 1100239489 SDFSystem : Behaviour when SR 2.5..
+	SDFSystem Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		float m_FinestVoxelSize
+		Vector3f m_Center
+			float x
+			float y
+			float z
+		Vector3f m_Size
+			float x
+			float y
+			float z
+
+class 1139654540 AstraFXRenderer : Behaviour when SR 4.0..
+	AstraFXRenderer Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<AstraFXAsset> m_Asset
+		AABB m_LocalBounds
+			Vector3f m_Center
+				float x
+				float y
+				float z
+			Vector3f m_Extent
+				float x
+				float y
+				float z
+
+class 1150456775 BatchAnimationInstance : Renderer when SR 4.0
+	BatchAnimationInstance Base
+		PPtr<GameObject> m_GameObject
+		bool m_Enabled
+		UInt8 m_CastShadows
+		UInt8 m_ReceiveShadows
+		UInt8 m_DynamicOccludee
+		UInt8 m_MotionVectors
+		UInt8 m_LightProbeUsage
+		UInt8 m_ReflectionProbeUsage
+		UInt8 m_RayTracingMode // align
+		unsigned int m_RenderingLayerMask
+		int m_RendererPriority
+		UInt16 m_LightmapIndex
+		UInt16 m_LightmapIndexDynamic
+		Vector4f m_LightmapTilingOffset
+			float x
+			float y
+			float z
+			float w
+		Vector4f m_LightmapTilingOffsetDynamic
+			float x
+			float y
+			float z
+			float w
+		vector m_Materials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+		StaticBatchInfo m_StaticBatchInfo
+			UInt16 firstSubMesh
+			UInt16 subMeshCount
+		PPtr<Transform> m_StaticBatchRoot
+		PPtr<Transform> m_ProbeAnchor
+		PPtr<GameObject> m_LightProbeVolumeOverride // align
+		int m_SortingLayerID
+		SInt16 m_SortingLayer
+		SInt16 m_SortingOrder // align
+		unsigned int _RenderFlag
+		float m_StreamingMipmapBias
+		int m_overrideFrameIndex
+		float m_overrideAnimSpeed
+		vector m_PartOverride
+			Array Array // align array
+				int size
+				PartOverride data
+					SInt16 partVariantIndex
+					SInt16 customMatIndex
+					PPtr<Material> mat // align
+
+class 1150456775 BatchAnimationInstance : Renderer when SR 4.1..
+	BatchAnimationInstance Base
+		PPtr<GameObject> m_GameObject
+		bool m_Enabled
+		UInt8 m_CastShadows
+		UInt8 m_ReceiveShadows
+		UInt8 m_DynamicOccludee
+		UInt8 m_MotionVectors
+		UInt8 m_LightProbeUsage
+		UInt8 m_ReflectionProbeUsage
+		UInt8 m_RayTracingMode // align
+		unsigned int m_RenderingLayerMask
+		int m_RendererPriority
+		UInt16 m_LightmapIndex
+		UInt16 m_LightmapIndexDynamic
+		Vector4f m_LightmapTilingOffset
+			float x
+			float y
+			float z
+			float w
+		Vector4f m_LightmapTilingOffsetDynamic
+			float x
+			float y
+			float z
+			float w
+		vector m_Materials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+		StaticBatchInfo m_StaticBatchInfo
+			UInt16 firstSubMesh
+			UInt16 subMeshCount
+		PPtr<Transform> m_StaticBatchRoot
+		PPtr<Transform> m_ProbeAnchor
+		PPtr<GameObject> m_LightProbeVolumeOverride // align
+		int m_SortingLayerID
+		SInt16 m_SortingLayer
+		SInt16 m_SortingOrder // align
+		unsigned int _RenderFlag
+		float m_StreamingMipmapBias
+		int m_overrideFrameIndex
+		float m_overrideAnimSpeed
+		vector m_PartOverride
+			Array Array // align array
+				int size
+				PartOverride data
+					SInt16 partVariantIndex
+					SInt16 customMatIndex
+					PPtr<Material> mat // align
+		bool m_applyRootMotion
+
+class 1218408015 NavMeshGraph : Object when SR 4.0..
+	NavMeshGraph Base // size=0
+
+class 1226335175 BAGraphAsset : NamedObject when SR 4.1..
+	BAGraphAsset Base
+		string m_Name
+
+class 1348972371 NativeSerdeByteBuffer : NamedObject when SR 4.0..
+	NativeSerdeByteBuffer Base
+		string m_Name
+		TypelessData m_Data // align array
+			int size
+			UInt8 data
+
+class 1360982817 ComputeShaderAssetAnimationBinding : Component when SR 4.1..
+	ComputeShaderAssetAnimationBinding Base
+		PPtr<GameObject> m_GameObject
+		PPtr<ComputeShaderAsset> m_Asset
+
+class 1394533187 MaterialAnimationBinding : Component when SR 1.6..
+	MaterialAnimationBinding Base
+		PPtr<GameObject> m_GameObject
+		vector m_Materials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+
+class 1449755877 VoxelIrradianceCacheData : NamedObject when SR 2.5..3.0
+	VoxelIrradianceCacheData Base
+		string m_Name
+		Vector4f m_VolumeBoundMinWSGridSize
+			float x
+			float y
+			float z
+			float w
+		PPtr<Texture3D> m_OffsetTexture
+		PPtr<Texture3D> m_BakedSH0
+		PPtr<Texture3D> m_BakedSH1
+		PPtr<Texture3D> m_BakedSH2
+		PPtr<Texture3D> m_BakedSH3
+		float m_BrightnessClamp
+		bool m_UseBricks
+
+class 1449755877 VoxelIrradianceCacheData : NamedObject when SR 4.0..4.2
+	VoxelIrradianceCacheData Base // version=2
+		string m_Name
+		Vector4f m_VolumeBoundMinWSGridSize
+			float x
+			float y
+			float z
+			float w
+		PPtr<Texture3D> m_OffsetTexture
+		PPtr<Texture3D> m_BakedSH0
+		PPtr<Texture3D> m_BakedSH1
+		PPtr<Texture3D> m_BakedSH2
+		PPtr<Texture3D> m_BakedSH3
+		float m_BrightnessClamp
+		bool m_UseBricks
+		PPtr<Texture3D> m_ValidMask
+		Vector4f m_FallbackVolumeBoundMinWSGridSize
+			float x
+			float y
+			float z
+			float w
+
+class 1449755877 VoxelIrradianceCacheData : NamedObject when SR 4.5..
+	VoxelIrradianceCacheData Base // version=2
+		string m_Name
+		Vector4f m_VolumeBoundMinWSGridSize
+			float x
+			float y
+			float z
+			float w
+		PPtr<Texture3D> m_OffsetTexture
+		PPtr<Texture3D> m_BakedSH0
+		PPtr<Texture3D> m_BakedSH1
+		PPtr<Texture3D> m_BakedSH2
+		PPtr<Texture3D> m_BakedSH3
+		float m_BrightnessClamp
+		bool m_UseBricks // align
+		PPtr<Texture3D> m_ValidMask
+		Vector4f m_FallbackVolumeBoundMinWSGridSize
+			float x
+			float y
+			float z
+			float w
+
+class 1505273123 SDFMeshData : NamedObject when SR 2.7..
+	SDFMeshData Base
+		string m_Name
+		vector m_MipLevels
+			Array Array // align array
+				int size
+				SDFMeshMipData data
+					Vector3f m_LocalToVolumeScale
+						float x
+						float y
+						float z
+					Vector3f m_LocalToVolumeAdd
+						float x
+						float y
+						float z
+					int m_ResolutionX
+					int m_ResolutionY
+					int m_ResolutionZ
+					int m_IndirectionDataSize
+					int m_PhysicalDataSize
+		float m_VoxelSize
+
+class 1538761553 VoxelCoordData : NamedObject when SR 4.0..4.2
+	VoxelCoordData Base
+		string m_Name
+		TypelessData m_Coords // align array
+			int size
+			UInt8 data
+		TypelessData m_UniqueSamplePointCoords // align array
+			int size
+			UInt8 data
+		TypelessData m_UniqueSamplePointCoordRedirections // align array
+			int size
+			UInt8 data
+		bool m_UseBricks
+		int m_Offset[0]
+		int m_Offset[1]
+		int m_Offset[2]
+		int m_Extent[0]
+		int m_Extent[1]
+		int m_Extent[2]
+
+class 1538761553 VoxelCoordData : NamedObject when SR 4.5..
+	VoxelCoordData Base
+		string m_Name
+		TypelessData m_Coords // align array
+			int size
+			UInt8 data
+		TypelessData m_UniqueSamplePointCoords // align array
+			int size
+			UInt8 data
+		TypelessData m_UniqueSamplePointCoordRedirections // align array
+			int size
+			UInt8 data
+		bool m_UseBricks // align
+		int m_Offset[0]
+		int m_Offset[1]
+		int m_Offset[2]
+		int m_Extent[0]
+		int m_Extent[1]
+		int m_Extent[2]
+
+class 1561945121 RPGPointCloudGrassBlockData : NamedObject when SR 1.1
+	RPGPointCloudGrassBlockData Base // version=0
+		string m_Name
+		UInt8 m_Version
+		vector m_GrassVolumesData
+			Array Array // align array
+				int size
+				RPGPointCloudGrassVolumeData data // version=0
+					UInt8 m_Version
+					vector m_GrassTypesData
+						Array Array // align array
+							int size
+							RPGPointCloudGrassTypeData data // version=0
+								UInt8 m_Version
+								PPtr<GameObject> m_LodGrass
+								string m_LodGrassPath
+								vector m_GrassPoints
+									Array Array // align array
+										int size
+										UInt8 data
+								vector m_BoundMinsX
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMinsY
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMinsZ
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsX
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsY
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsZ
+									Array Array // align array
+										int size
+										float data
+								vector m_FirstChilds
+									Array Array // align array
+										int size
+										int data
+								vector m_LastChilds
+									Array Array // align array
+										int size
+										int data
+								vector m_FirstInstances
+									Array Array // align array
+										int size
+										int data
+								vector m_LastInstances
+									Array Array // align array
+										int size
+										int data
+					Vector3f m_VolumeLocalPosition
+						float x
+						float y
+						float z
+					Quaternionf m_VolumeLocalRotate
+						float x
+						float y
+						float z
+						float w
+					Vector3f m_VolumeSize
+						float x
+						float y
+						float z
+
+class 1561945121 RPGPointCloudGrassBlockData : NamedObject when SR 1.2
+	RPGPointCloudGrassBlockData Base // version=0
+		string m_Name
+		UInt8 m_Version
+		vector m_GrassVolumesData
+			Array Array // align array
+				int size
+				RPGPointCloudGrassVolumeData data // version=0
+					UInt8 m_Version
+					vector m_GrassTypesData
+						Array Array // align array
+							int size
+							RPGPointCloudGrassTypeData data // version=0
+								UInt8 m_Version
+								PPtr<GameObject> m_LodGrass
+								string m_LodGrassPath
+								vector m_GrassPoints
+									Array Array // align array
+										int size
+										UInt8 data
+								vector m_BoundMinsX
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMinsY
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMinsZ
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsX
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsY
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsZ
+									Array Array // align array
+										int size
+										float data
+								vector m_FirstChilds
+									Array Array // align array
+										int size
+										int data
+								vector m_LastChilds
+									Array Array // align array
+										int size
+										int data
+								vector m_FirstInstances
+									Array Array // align array
+										int size
+										int data
+								vector m_LastInstances
+									Array Array // align array
+										int size
+										int data
+								UInt8 m_QualityLevels
+					Vector3f m_VolumeLocalPosition
+						float x
+						float y
+						float z
+					Quaternionf m_VolumeLocalRotate
+						float x
+						float y
+						float z
+						float w
+					Vector3f m_VolumeSize
+						float x
+						float y
+						float z
+
+class 1561945121 RPGPointCloudGrassBlockData : NamedObject when SR 1.3..2.4
+	RPGPointCloudGrassBlockData Base // version=0
+		string m_Name
+		UInt8 m_Version
+		vector m_GrassVolumesData
+			Array Array // align array
+				int size
+				RPGPointCloudGrassVolumeData data // version=0
+					UInt8 m_Version
+					vector m_GrassTypesData
+						Array Array // align array
+							int size
+							RPGPointCloudGrassTypeData data // version=0
+								UInt8 m_Version
+								PPtr<GameObject> m_LodGrass
+								string m_LodGrassPath
+								vector m_GrassPoints
+									Array Array // align array
+										int size
+										UInt8 data
+								vector m_BoundMinsX
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMinsY
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMinsZ
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsX
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsY
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsZ
+									Array Array // align array
+										int size
+										float data
+								vector m_FirstChilds
+									Array Array // align array
+										int size
+										int data
+								vector m_LastChilds
+									Array Array // align array
+										int size
+										int data
+								vector m_FirstInstances
+									Array Array // align array
+										int size
+										int data
+								vector m_LastInstances
+									Array Array // align array
+										int size
+										int data
+								UInt8 m_QualityLevels
+					Vector3f m_VolumeLocalPosition
+						float x
+						float y
+						float z
+					Quaternionf m_VolumeLocalRotate
+						float x
+						float y
+						float z
+						float w
+					Vector3f m_VolumeSize
+						float x
+						float y
+						float z
+					UInt8 m_VolumeQualityLevels
+
+class 1561945121 RPGPointCloudGrassBlockData : NamedObject when SR 2.5..3.0
+	RPGPointCloudGrassBlockData Base // version=0
+		string m_Name
+		UInt8 m_Version
+		vector m_GrassVolumesData // align
+			Array Array // align array
+				int size
+				RPGPointCloudGrassVolumeData data // version=0
+					UInt8 m_Version
+					vector m_GrassTypesData
+						Array Array // align array
+							int size
+							RPGPointCloudGrassTypeData data // version=0
+								UInt8 m_Version
+								PPtr<GameObject> m_LodGrass
+								string m_LodGrassPath
+								vector m_GrassPoints
+									Array Array // align array
+										int size
+										UInt8 data
+								vector m_BoundMinsX
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMinsY
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMinsZ
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsX
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsY
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsZ
+									Array Array // align array
+										int size
+										float data
+								vector m_FirstChilds
+									Array Array // align array
+										int size
+										int data
+								vector m_LastChilds
+									Array Array // align array
+										int size
+										int data
+								vector m_FirstInstances
+									Array Array // align array
+										int size
+										int data
+								vector m_LastInstances
+									Array Array // align array
+										int size
+										int data
+								UInt8 m_QualityLevels
+					Vector3f m_VolumeLocalPosition
+						float x
+						float y
+						float z
+					Quaternionf m_VolumeLocalRotate
+						float x
+						float y
+						float z
+						float w
+					Vector3f m_VolumeSize
+						float x
+						float y
+						float z
+					UInt8 m_VolumeQualityLevels
+
+class 1561945121 RPGPointCloudGrassBlockData : NamedObject when SR 4.0..
+	RPGPointCloudGrassBlockData Base // version=0
+		string m_Name
+		UInt8 m_Version
+		vector m_GrassVolumesData // align
+			Array Array // align array
+				int size
+				RPGPointCloudGrassVolumeData data
+					UInt8 m_Version
+					vector m_GrassTypesData
+						Array Array // align array
+							int size
+							RPGPointCloudGrassTypeData data // version=0
+								UInt8 m_Version
+								PPtr<GameObject> m_LodGrass
+								string m_LodGrassPath
+								vector m_GrassPoints
+									Array Array // align array
+										int size
+										UInt8 data
+								vector m_BoundMinsX
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMinsY
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMinsZ
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsX
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsY
+									Array Array // align array
+										int size
+										float data
+								vector m_BoundMaxsZ
+									Array Array // align array
+										int size
+										float data
+								vector m_FirstChilds
+									Array Array // align array
+										int size
+										int data
+								vector m_LastChilds
+									Array Array // align array
+										int size
+										int data
+								vector m_FirstInstances
+									Array Array // align array
+										int size
+										int data
+								vector m_LastInstances
+									Array Array // align array
+										int size
+										int data
+								UInt8 m_QualityLevels
+					Vector3f m_VolumeLocalPosition
+						float x
+						float y
+						float z
+					Quaternionf m_VolumeLocalRotate
+						float x
+						float y
+						float z
+						float w
+					Vector3f m_VolumeSize
+						float x
+						float y
+						float z
+					UInt8 m_VolumeQualityLevels
+					bool m_EnableVolumeOverride
+					float m_VolumeOverrideMaxDistances[0]
+					float m_VolumeOverrideMaxDistances[1]
+					float m_VolumeOverrideMaxDistances[2]
+					float m_VolumeOverrideMaxDistances[3]
+					float m_VolumeOverrideMaxDistances[4]
+					float m_VolumeOverrideMaxDistances[5]
+
+class 1561945123 RPGPointCloudGrassBlock : Behaviour when SR 1.1
+	RPGPointCloudGrassBlock Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		unsigned int m_Layer
+		bool m_IsDrawGizmo
+
+class 1561945123 RPGPointCloudGrassBlock : Behaviour when SR 1.2..3.0
+	RPGPointCloudGrassBlock Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		unsigned int m_LayerMask
+		bool m_IsDrawGizmo
+
+class 1561945123 RPGPointCloudGrassBlock : Behaviour when SR 4.0..
+	RPGPointCloudGrassBlock Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		unsigned int m_LayerMask
+		bool m_IsDrawGizmo
+		UInt8 m_QualityLevelMask
+
+class 1561945124 RPGDensityMapGrassBlock : Behaviour when SR 1.1
+	RPGDensityMapGrassBlock Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		unsigned int m_Layer
+		bool m_IsDrawGizmo
+
+class 1561945124 RPGDensityMapGrassBlock : Behaviour when SR 1.2..3.0
+	RPGDensityMapGrassBlock Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		unsigned int m_LayerMask
+		bool m_IsDrawGizmo
+
+class 1561945124 RPGDensityMapGrassBlock : Behaviour when SR 4.0..
+	RPGDensityMapGrassBlock Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		unsigned int m_LayerMask
+		bool m_IsDrawGizmo
+		UInt8 m_QualityLevelMask
+
+class 1561945125 RPGDensityMapGrassBlockData : NamedObject when SR 1.1
+	RPGDensityMapGrassBlockData Base // version=0
+		string m_Name
+		UInt8 m_Version
+		vector m_GrassVolumesData
+			Array Array // align array
+				int size
+				RPGDensityMapGrassVolumeData data // version=0
+					UInt8 m_Version
+					Vector3f m_VolumeLocalPosition
+						float x
+						float y
+						float z
+					Quaternionf m_VolumeLocalRotate
+						float x
+						float y
+						float z
+						float w
+					Vector3f m_VolumeSize
+						float x
+						float y
+						float z
+					vector m_GrassLayers
+						Array Array // align array
+							int size
+							RPGDensityMapGrassLayerData data // version=0
+								UInt8 m_Version
+								vector m_DensityMapData
+									Array Array // align array
+										int size
+										unsigned int data
+								vector m_GrassTypes
+									Array Array // align array
+										int size
+										RPGDensityMapGrassTypeData data // version=0
+											UInt8 m_Version
+											PPtr<GameObject> m_LodGrass
+											string m_LodGrassPath
+											float m_Density
+											float m_MaxScale
+											float m_MinScale
+											bool m_RandomRotate
+					vector m_HeightMapData
+						Array Array // align array
+							int size
+							float data
+					vector m_NormalMapData
+						Array Array // align array
+							int size
+							UInt16 data
+					vector m_RootColorsR
+						Array Array // align array
+							int size
+							UInt8 data
+					vector m_RootColorsG
+						Array Array // align array
+							int size
+							UInt8 data
+					vector m_RootColorsB
+						Array Array // align array
+							int size
+							UInt8 data
+					unsigned int m_HeightMapSizeX
+					unsigned int m_HeightMapSizeY
+					unsigned int m_NormalMapSizeX
+					unsigned int m_NormalMapSizeY
+					unsigned int m_DensityMapSizeX
+					unsigned int m_DensityMapSizeY
+					unsigned int m_RootColorsSizeX
+					unsigned int m_RootColorsSizeY
+					unsigned int m_ColorsSizeX
+					unsigned int m_ColorsSizeY
+
+class 1561945125 RPGDensityMapGrassBlockData : NamedObject when SR 1.2
+	RPGDensityMapGrassBlockData Base // version=0
+		string m_Name
+		UInt8 m_Version
+		vector m_GrassVolumesData
+			Array Array // align array
+				int size
+				RPGDensityMapGrassVolumeData data // version=0
+					UInt8 m_Version
+					Vector3f m_VolumeLocalPosition
+						float x
+						float y
+						float z
+					Quaternionf m_VolumeLocalRotate
+						float x
+						float y
+						float z
+						float w
+					Vector3f m_VolumeSize
+						float x
+						float y
+						float z
+					vector m_GrassLayers
+						Array Array // align array
+							int size
+							RPGDensityMapGrassLayerData data // version=0
+								UInt8 m_Version
+								vector m_DensityMapData
+									Array Array // align array
+										int size
+										unsigned int data
+								vector m_GrassTypes
+									Array Array // align array
+										int size
+										RPGDensityMapGrassTypeData data // version=0
+											UInt8 m_Version
+											PPtr<GameObject> m_LodGrass
+											string m_LodGrassPath
+											float m_Density
+											float m_MaxScale
+											float m_MinScale
+											bool m_RandomRotate
+											Vector3f m_LocalBoundMax
+												float x
+												float y
+												float z
+											Vector3f m_LocalBoundMin
+												float x
+												float y
+												float z
+											UInt8 m_QualityLevels
+					vector m_HeightMapData
+						Array Array // align array
+							int size
+							float data
+					vector m_NormalMapData
+						Array Array // align array
+							int size
+							UInt16 data
+					vector m_RootColorsR
+						Array Array // align array
+							int size
+							UInt8 data
+					vector m_RootColorsG
+						Array Array // align array
+							int size
+							UInt8 data
+					vector m_RootColorsB
+						Array Array // align array
+							int size
+							UInt8 data
+					unsigned int m_HeightMapSizeX
+					unsigned int m_HeightMapSizeY
+					unsigned int m_NormalMapSizeX
+					unsigned int m_NormalMapSizeY
+					unsigned int m_DensityMapSizeX
+					unsigned int m_DensityMapSizeY
+					unsigned int m_RootColorsSizeX
+					unsigned int m_RootColorsSizeY
+					unsigned int m_ColorsSizeX
+					unsigned int m_ColorsSizeY
+
+class 1561945125 RPGDensityMapGrassBlockData : NamedObject when SR 1.3..2.4
+	RPGDensityMapGrassBlockData Base // version=0
+		string m_Name
+		UInt8 m_Version
+		vector m_GrassVolumesData
+			Array Array // align array
+				int size
+				RPGDensityMapGrassVolumeData data // version=0
+					UInt8 m_Version
+					Vector3f m_VolumeLocalPosition
+						float x
+						float y
+						float z
+					Quaternionf m_VolumeLocalRotate
+						float x
+						float y
+						float z
+						float w
+					Vector3f m_VolumeSize
+						float x
+						float y
+						float z
+					vector m_GrassLayers
+						Array Array // align array
+							int size
+							RPGDensityMapGrassLayerData data // version=0
+								UInt8 m_Version
+								vector m_DensityMapData
+									Array Array // align array
+										int size
+										unsigned int data
+								vector m_GrassTypes
+									Array Array // align array
+										int size
+										RPGDensityMapGrassTypeData data // version=0
+											UInt8 m_Version
+											PPtr<GameObject> m_LodGrass
+											string m_LodGrassPath
+											float m_Density
+											float m_MaxScale
+											float m_MinScale
+											bool m_RandomRotate
+											Vector3f m_LocalBoundMax
+												float x
+												float y
+												float z
+											Vector3f m_LocalBoundMin
+												float x
+												float y
+												float z
+											UInt8 m_QualityLevels
+					vector m_HeightMapData
+						Array Array // align array
+							int size
+							float data
+					vector m_NormalMapData
+						Array Array // align array
+							int size
+							UInt16 data
+					vector m_RootColorsR
+						Array Array // align array
+							int size
+							UInt8 data
+					vector m_RootColorsG
+						Array Array // align array
+							int size
+							UInt8 data
+					vector m_RootColorsB
+						Array Array // align array
+							int size
+							UInt8 data
+					unsigned int m_HeightMapSizeX
+					unsigned int m_HeightMapSizeY
+					unsigned int m_NormalMapSizeX
+					unsigned int m_NormalMapSizeY
+					unsigned int m_DensityMapSizeX
+					unsigned int m_DensityMapSizeY
+					unsigned int m_RootColorsSizeX
+					unsigned int m_RootColorsSizeY
+					unsigned int m_ColorsSizeX
+					unsigned int m_ColorsSizeY
+					UInt8 m_VolumeQualityLevels
+
+class 1561945125 RPGDensityMapGrassBlockData : NamedObject when SR 2.5..3.0
+	RPGDensityMapGrassBlockData Base // version=0
+		string m_Name
+		UInt8 m_Version
+		vector m_GrassVolumesData // align
+			Array Array // align array
+				int size
+				RPGDensityMapGrassVolumeData data // version=0
+					UInt8 m_Version
+					Vector3f m_VolumeLocalPosition
+						float x
+						float y
+						float z
+					Quaternionf m_VolumeLocalRotate
+						float x
+						float y
+						float z
+						float w
+					Vector3f m_VolumeSize
+						float x
+						float y
+						float z
+					vector m_GrassLayers
+						Array Array // align array
+							int size
+							RPGDensityMapGrassLayerData data // version=0
+								UInt8 m_Version
+								vector m_DensityMapData
+									Array Array // align array
+										int size
+										unsigned int data
+								vector m_GrassTypes
+									Array Array // align array
+										int size
+										RPGDensityMapGrassTypeData data // version=0
+											UInt8 m_Version
+											PPtr<GameObject> m_LodGrass
+											string m_LodGrassPath
+											float m_Density
+											float m_MaxScale
+											float m_MinScale
+											bool m_RandomRotate
+											Vector3f m_LocalBoundMax
+												float x
+												float y
+												float z
+											Vector3f m_LocalBoundMin
+												float x
+												float y
+												float z
+											UInt8 m_QualityLevels
+					vector m_HeightMapData
+						Array Array // align array
+							int size
+							float data
+					vector m_NormalMapData
+						Array Array // align array
+							int size
+							UInt16 data
+					vector m_RootColorsR
+						Array Array // align array
+							int size
+							UInt8 data
+					vector m_RootColorsG
+						Array Array // align array
+							int size
+							UInt8 data
+					vector m_RootColorsB
+						Array Array // align array
+							int size
+							UInt8 data
+					unsigned int m_HeightMapSizeX
+					unsigned int m_HeightMapSizeY
+					unsigned int m_NormalMapSizeX
+					unsigned int m_NormalMapSizeY
+					unsigned int m_DensityMapSizeX
+					unsigned int m_DensityMapSizeY
+					unsigned int m_RootColorsSizeX
+					unsigned int m_RootColorsSizeY
+					unsigned int m_ColorsSizeX
+					unsigned int m_ColorsSizeY
+					UInt8 m_VolumeQualityLevels
+
+class 1561945125 RPGDensityMapGrassBlockData : NamedObject when SR 4.0..
+	RPGDensityMapGrassBlockData Base // version=0
+		string m_Name
+		UInt8 m_Version
+		vector m_GrassVolumesData // align
+			Array Array // align array
+				int size
+				RPGDensityMapGrassVolumeData data // version=2
+					UInt8 m_Version
+					Vector3f m_VolumeLocalPosition
+						float x
+						float y
+						float z
+					Quaternionf m_VolumeLocalRotate
+						float x
+						float y
+						float z
+						float w
+					Vector3f m_VolumeSize
+						float x
+						float y
+						float z
+					vector m_GrassLayers
+						Array Array // align array
+							int size
+							RPGDensityMapGrassLayerData data // version=0
+								UInt8 m_Version
+								vector m_DensityMapData
+									Array Array // align array
+										int size
+										unsigned int data
+								vector m_GrassTypes
+									Array Array // align array
+										int size
+										RPGDensityMapGrassTypeData data // version=0
+											UInt8 m_Version
+											PPtr<GameObject> m_LodGrass
+											string m_LodGrassPath
+											float m_Density
+											float m_MaxScale
+											float m_MinScale
+											bool m_RandomRotate
+											Vector3f m_LocalBoundMax
+												float x
+												float y
+												float z
+											Vector3f m_LocalBoundMin
+												float x
+												float y
+												float z
+											UInt8 m_QualityLevels
+					vector m_HeightMapData
+						Array Array // align array
+							int size
+							float data
+					vector m_NormalMapData
+						Array Array // align array
+							int size
+							UInt16 data
+					vector m_RootColorsR
+						Array Array // align array
+							int size
+							UInt8 data
+					vector m_RootColorsG
+						Array Array // align array
+							int size
+							UInt8 data
+					vector m_RootColorsB
+						Array Array // align array
+							int size
+							UInt8 data
+					unsigned int m_HeightMapSizeX
+					unsigned int m_HeightMapSizeY
+					unsigned int m_NormalMapSizeX
+					unsigned int m_NormalMapSizeY
+					unsigned int m_DensityMapSizeX
+					unsigned int m_DensityMapSizeY
+					unsigned int m_RootColorsSizeX
+					unsigned int m_RootColorsSizeY
+					unsigned int m_ColorsSizeX
+					unsigned int m_ColorsSizeY
+					UInt8 m_VolumeQualityLevels
+					float m_OverallNormalScale
+					Vector3f m_OverallNormal
+						float x
+						float y
+						float z
+					UInt8 m_RandomSamplingStrategy
+					float m_GridRandomFactor
+					int m_DensityMapPixelXOffset
+					int m_DensityMapPixelYOffset
+					int m_TotalDensityMapSizeX
+					int m_TotalDensityMapSizeY
+					float m_TotalVolumeSizeX
+					float m_TotalVolumeSizeZ
+					bool m_EnableVolumeOverride
+					float m_VolumeOverrideMaxDistances[0]
+					float m_VolumeOverrideMaxDistances[1]
+					float m_VolumeOverrideMaxDistances[2]
+					float m_VolumeOverrideMaxDistances[3]
+					float m_VolumeOverrideMaxDistances[4]
+					float m_VolumeOverrideMaxDistances[5]
+
+class 1562588192 RPGInstancedItemBlock : Behaviour when SR 1.2
+	RPGInstancedItemBlock Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		unsigned int m_LayerMask
+
+class 1562588192 RPGInstancedItemBlock : Behaviour when SR 1.3..
+	RPGInstancedItemBlock Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		unsigned int m_LayerMask
+		bool m_IsDrawGizmo
+
+class 1562588193 RPGIRIVolumeDebugInfo : Behaviour when SR 4.0..
+	RPGIRIVolumeDebugInfo Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		bool m_Visible
+		UInt64 m_VolumeKey
+		SInt64 m_VolumeTypeKey
+		AABB m_BoundInBlock
+			Vector3f m_Center
+				float x
+				float y
+				float z
+			Vector3f m_Extent
+				float x
+				float y
+				float z
+		vector m_TypeInfos
+			Array Array // align array
+				int size
+				IITypeGPUCullSerial data
+					int m_TypeIndex
+					int m_GPUBufferOffset
+					int m_GPUBufferSize
+
+class 1562588194 RPGIRITypesInfo : Behaviour when SR 4.0..
+	RPGIRITypesInfo Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		vector m_TypesInfo
+			Array Array // align array
+				int size
+				InstancedItemDescSerial data
+					int m_LodCount
+					string Lod0MeshName
+					float Lod0Distance
+					string Lod1MeshName
+					float Lod1Distance
+					string m_LodMaterialName
+
+class 1562588195 RPGInstancedItemClusterVolumeManager : Behaviour when SR 4.0..
+	RPGInstancedItemClusterVolumeManager Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		unsigned int m_LayerMask
+		bool m_UseHizTest
+		bool m_EnableMotionVector
+		bool m_IsDebug
+
+class 1565798928 RPGDeferredDecalBlock : Behaviour when SR 1.4..
+	RPGDeferredDecalBlock Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		unsigned int m_LayerMask
+
+class 1741530646 BAGraphLayerTemplate : NamedObject when SR 4.2..
+	BAGraphLayerTemplate Base
+		string m_Name
+
+class 1787618873 VoxelCoordLevelRelationData : NamedObject when SR 4.0..
+	VoxelCoordLevelRelationData Base
+		string m_Name
+		TypelessData m_FineLevelBrickIdxToFallbackSamplePointIdx // align array
+			int size
+			UInt8 data
+
+class 1846020302 CRPActorDelegate : Behaviour when SR 3.0..
+	CRPActorDelegate Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+
+class 1908724332 AstraFXAsset : ComputeShaderAsset when SR 4.0
+	AstraFXAsset Base
+		string m_Name
+		PPtr<ComputeShader> m_ComputeShader
+		UnityPropertySheet m_SavedProperties // version=3
+			map m_TexEnvs
+				Array Array // array
+					int size
+					pair data
+						string first
+						UnityTexEnv second
+							PPtr<Texture> m_Texture
+							Vector2f m_Scale
+								float x
+								float y
+							Vector2f m_Offset
+								float x
+								float y
+			map m_Floats
+				Array Array // array
+					int size
+					pair data
+						string first
+						float second
+			map m_Colors
+				Array Array // array
+					int size
+					pair data
+						string first
+						ColorRGBA second
+							float r
+							float g
+							float b
+							float a
+		vector m_Passes
+			Array Array // align array
+				int size
+				AstraFXPass data
+					int m_DispatchMode
+					string m_KernelName
+					int m_ThreadGroupsX
+					int m_ThreadGroupsY
+					int m_ThreadGroupsZ
+					float m_Interval
+					vector m_SwapDoubleBufferResources
+						Array Array // align array
+							int size
+							string data
+					vector m_SwapDoubleBufferResourcesBeforeExecute
+						Array Array // align array
+							int size
+							string data
+					bool m_IsEnabled
+		vector m_Resources
+			Array Array // align array
+				int size
+				AstraFXResource data
+					int type
+					string name
+					bool doubleBuffer // align
+					BufferInfo buffer
+						int count
+						int stride
+					TextureInfo texture
+						int dim
+						int format
+						int width
+						int height
+						int depth
+						int mipLevels
+					AliasInfo aliasInfo
+						string targetName
+						int aliasMode
+		vector m_Meshes
+			Array Array // align array
+				int size
+				AstraFXMesh data
+					string name
+					bool enableWrite
+					bool useQTangent // align
+					PPtr<Mesh> mesh
+					int modifiedChannelsMask
+					bool enableMotionVector // align
+		vector m_RenderItems
+			Array Array // align array
+				int size
+				AstraFXRenderItem data
+					int type
+					bool useMeshReference // align
+					string meshReferenceName
+					PPtr<Mesh> mesh
+					int submeshIndex
+					PPtr<Material> material
+					int instanceCount
+					int castShadows
+					bool receiveShadows // align
+					int layer
+					unsigned int renderingLayerMask
+					string indirectArgumentBufferName
+		PPtr<MonoScript> m_Script
+		int m_ExecutionOrder
+		set m_TriggerRunOnceProperties
+			Array Array // array
+				int size
+				string data
+		set m_TriggerReloadAssetProperties
+			Array Array // array
+				int size
+				string data
+
+class 1908724332 AstraFXAsset : ComputeShaderAsset when SR 4.1
+	AstraFXAsset Base
+		string m_Name
+		PPtr<ComputeShader> m_ComputeShader
+		UnityPropertySheet m_SavedProperties // version=3
+			map m_TexEnvs
+				Array Array // array
+					int size
+					pair data
+						string first
+						UnityTexEnv second
+							PPtr<Texture> m_Texture
+							Vector2f m_Scale
+								float x
+								float y
+							Vector2f m_Offset
+								float x
+								float y
+			map m_Floats
+				Array Array // array
+					int size
+					pair data
+						string first
+						float second
+			map m_Colors
+				Array Array // array
+					int size
+					pair data
+						string first
+						ColorRGBA second
+							float r
+							float g
+							float b
+							float a
+		vector m_Passes
+			Array Array // align array
+				int size
+				AstraFXPass data
+					int m_DispatchMode
+					string m_KernelName
+					int m_ThreadGroupsX
+					int m_ThreadGroupsY
+					int m_ThreadGroupsZ
+					float m_Interval
+					vector m_SwapDoubleBufferResources
+						Array Array // align array
+							int size
+							string data
+					vector m_SwapDoubleBufferResourcesBeforeExecute
+						Array Array // align array
+							int size
+							string data
+					bool m_IsEnabled
+		vector m_Resources
+			Array Array // align array
+				int size
+				AstraFXResource data
+					int type
+					string name
+					bool doubleBuffer // align
+					BufferInfo buffer
+						int count
+						int stride
+					TextureInfo texture
+						int dim
+						int format
+						int width
+						int height
+						int depth
+						int mipLevels
+					AliasInfo aliasInfo
+						string targetName
+						int aliasMode
+		vector m_Meshes
+			Array Array // align array
+				int size
+				AstraFXMesh data
+					string name
+					bool enableWrite
+					bool useQTangent // align
+					PPtr<Mesh> mesh
+					int modifiedChannelsMask
+					bool enableMotionVector // align
+		vector m_RenderItems
+			Array Array // align array
+				int size
+				AstraFXRenderItem data
+					int type
+					bool useMeshReference // align
+					string meshReferenceName
+					PPtr<Mesh> mesh
+					int submeshIndex
+					PPtr<Material> material
+					int instanceCount
+					int castShadows
+					bool receiveShadows // align
+					int layer
+					unsigned int renderingLayerMask
+					string indirectArgumentBufferName
+					int argsOffset
+		PPtr<MonoScript> m_Script
+		int m_ExecutionOrder
+		set m_TriggerRunOnceProperties
+			Array Array // array
+				int size
+				string data
+		set m_TriggerReloadAssetProperties
+			Array Array // array
+				int size
+				string data
+
+class 1908724332 AstraFXAsset : ComputeShaderAsset when SR 4.2..
+	AstraFXAsset Base
+		string m_Name
+		PPtr<ComputeShader> m_ComputeShader
+		UnityPropertySheet m_SavedProperties // version=3
+			map m_TexEnvs
+				Array Array // array
+					int size
+					pair data
+						string first
+						UnityTexEnv second
+							PPtr<Texture> m_Texture
+							Vector2f m_Scale
+								float x
+								float y
+							Vector2f m_Offset
+								float x
+								float y
+			map m_Floats
+				Array Array // array
+					int size
+					pair data
+						string first
+						float second
+			map m_Colors
+				Array Array // array
+					int size
+					pair data
+						string first
+						ColorRGBA second
+							float r
+							float g
+							float b
+							float a
+		vector m_Passes
+			Array Array // align array
+				int size
+				AstraFXPass data
+					int m_DispatchMode
+					string m_KernelName
+					int m_ThreadGroupsX
+					int m_ThreadGroupsY
+					int m_ThreadGroupsZ
+					float m_Interval
+					vector m_SwapDoubleBufferResources
+						Array Array // align array
+							int size
+							string data
+					vector m_SwapDoubleBufferResourcesBeforeExecute
+						Array Array // align array
+							int size
+							string data
+					bool m_IsEnabled
+		vector m_Resources
+			Array Array // align array
+				int size
+				AstraFXResource data
+					int type
+					string name
+					bool doubleBuffer // align
+					BufferInfo buffer
+						int count
+						int stride
+					TextureInfo texture
+						int dim
+						int format
+						int width
+						int height
+						int depth
+						int mipLevels
+					AliasInfo aliasInfo
+						string targetName
+						int aliasMode
+		vector m_Meshes
+			Array Array // align array
+				int size
+				AstraFXMesh data
+					string name
+					bool enableWrite
+					bool useQTangent // align
+					PPtr<Mesh> mesh
+					int modifiedChannelsMask
+					bool enableMotionVector // align
+		vector m_RenderItems
+			Array Array // align array
+				int size
+				AstraFXRenderItem data
+					int type
+					bool useMeshReference // align
+					string meshReferenceName
+					PPtr<Mesh> mesh
+					int submeshIndex
+					PPtr<Material> material
+					int instanceCount
+					int castShadows
+					bool receiveShadows // align
+					int layer
+					unsigned int renderingLayerMask
+					string indirectArgumentBufferName
+					int argsOffset
+					int topology
+					int vertexOrIndexCount
+					string indexBufferName
+		PPtr<MonoScript> m_Script
+		int m_ExecutionOrder
+		set m_TriggerRunOnceProperties
+			Array Array // array
+				int size
+				string data
+		set m_TriggerReloadAssetProperties
+			Array Array // array
+				int size
+				string data
+
+class 2063624978 CRPVirtualCamera : Behaviour when SR 4.0..4.2
+	CRPVirtualCamera Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		BitField m_CullingMask // version=2
+			unsigned int m_Bits
+		float m_FieldOfView
+		float m_Aspect
+		float m_OrthographicSize
+		float m_NearClip
+		float m_FarClip
+		Rectf m_NormalizedViewPortRect // version=2
+			float x
+			float y
+			float width
+			float height
+		Vector2f m_CustomSplitPoints0
+			float x
+			float y
+		Vector2f m_CustomSplitPoints1
+			float x
+			float y
+		Vector2f m_CustomSplitPoints2
+			float x
+			float y
+		Vector2f m_CustomSplitPoints3
+			float x
+			float y
+		PPtr<MeshRenderer> m_MaskRender
+		bool m_EnableTAA
+		bool m_useVCMask
+		bool m_OverrideViewPort
+		Rectf m_OverrideViewPortRect // version=2
+			float x
+			float y
+			float width
+			float height
+
+class 2063624978 CRPVirtualCamera : Behaviour when SR 4.5..
+	CRPVirtualCamera Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		BitField m_CullingMask // version=2
+			unsigned int m_Bits
+		float m_FieldOfView
+		float m_Aspect
+		float m_OrthographicSize
+		float m_NearClip
+		float m_FarClip
+		Rectf m_NormalizedViewPortRect // version=2
+			float x
+			float y
+			float width
+			float height
+		Vector2f m_CustomSplitPoints0
+			float x
+			float y
+		Vector2f m_CustomSplitPoints1
+			float x
+			float y
+		Vector2f m_CustomSplitPoints2
+			float x
+			float y
+		Vector2f m_CustomSplitPoints3
+			float x
+			float y
+		PPtr<MeshRenderer> m_MaskRender
+		bool m_EnableTAA
+		bool m_useVCMask
+		bool m_OverrideViewPort // align
+		Rectf m_OverrideViewPortRect // version=2
+			float x
+			float y
+			float width
+			float height

@@ -1,0 +1,45 @@
+# Petit Planet closed beta 1. Not checked against the game's files, the field names are unconfirmed.
+# Only fits Unity 2020 and 2021.
+game HYG_CB1
+
+class Renderer
+# The padding moves from m_RayTraceProcedural to this flag.
+set m_RayTraceProcedural noalign
+after m_RayTraceProcedural
+	UInt8 m_UseOverrideAABBForCulling // align
+after m_LightmapTilingOffsetDynamic
+	float m_ViewDistanceRatio
+
+class SkinnedMeshRenderer
+after m_UpdateWhenOffscreen
+	bool m_UpdateBoundsWhenOffscreen
+set m_SkinnedMotionVectors noalign
+after m_SkinnedMotionVectors
+	bool m_CanSkipSkinning // align
+
+# Two flags after m_KeepIndices, the padding moves after them.
+class Mesh
+set m_KeepIndices noalign
+after m_KeepIndices
+	bool m_FullPrecisionVertexPosition // align
+	bool m_UseForSoftBody // align
+
+# One more int in the texture settings, and padding before the streaming flag.
+class Texture2D
+after m_TextureSettings.m_WrapW
+	int m_UseGlobalTrilinearSetting
+set m_IgnoreMasterTextureLimit align
+
+# IndexObject is a game class, Genshin Impact's with the asset names as 32 bit hashes.
+class 1210 IndexObject : NamedObject
+	IndexObject Base
+		string m_Name
+		map m_AssetIndex
+			Array Array // array
+				int size
+				pair data
+					unsigned int first
+					AssetIndex second
+						int m_FileID
+						SInt64 m_PathID
+						UInt64 m_FileSize

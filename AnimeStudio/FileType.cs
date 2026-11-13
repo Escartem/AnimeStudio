@@ -17,7 +17,6 @@ namespace AnimeStudio
         ZipFile,
         BlkFile,
         MhyFile,
-        Blb2File,
         Blb3File,
         ENCRFile,
         BlockFile,

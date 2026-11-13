@@ -7,7 +7,7 @@ namespace AnimeStudio
     {
         public static void Process(this ACLClip m_ACLClip, Game game, out float[] values, out float[] times) 
         {
-            if (game.Type.IsSRGroup())
+            if (game.Hooks.AclFormat == AclFormat.StarRail)
             {
                 var aclClip = m_ACLClip as MHYACLClip;
                 SRACL.DecompressClip(aclClip.m_ClipData, out values, out times);
@@ -23,7 +23,7 @@ namespace AnimeStudio
                         DBACL.DecompressTracksV2(zzzaclClip.m_TransformData, zzzaclClip.m_ScalarData, zzzaclClip.m_databaseData, zzzaclClip.m_DatabaseData, out values, out times);
                         break;
                     case MHYACLClip mhyaclClip:
-                        if (game.Type.IsZZZ())
+                        if (game.Hooks.AclFormat == AclFormat.Zenless)
                         {
                             DBACL.DecompressTracks(mhyaclClip.m_ClipData, mhyaclClip.m_databaseData, out values, out times, true);
                         }

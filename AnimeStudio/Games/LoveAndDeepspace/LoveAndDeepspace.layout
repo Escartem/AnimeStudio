@@ -1,0 +1,123 @@
+# Love and Deepspace. Not checked against the game's files, the field names are unconfirmed.
+game LoveAndDeepspace
+
+# ACL caches after m_Legacy (padded first), the ACL clip after the constant clip, and no delta pose or foot
+# transforms in the muscle clip.
+class AnimationClip
+set m_Legacy align
+after m_Legacy
+	vector m_aclTransformCache
+		Array Array // array
+			int size
+			UInt8 data
+	vector m_aclScalarCache
+		Array Array // array
+			int size
+			UInt8 data
+	vector m_aclTransformTrackId2CurveId
+		Array Array // array
+			int size
+			AclTransformTrackIDToBindingCurveID data
+				unsigned int rotationIDToBindingCurveID
+				unsigned int positionIDToBindingCurveID
+				unsigned int scaleIDToBindingCurveID
+	vector m_aclScalarTrackId2CurveId
+		Array Array // array
+			int size
+			unsigned int data
+remove m_MuscleClip.m_DeltaPose
+remove m_MuscleClip.m_LeftFootStartX
+remove m_MuscleClip.m_RightFootStartX
+after m_MuscleClip.m_Clip.data.m_ConstantClip
+	LnDACLClip m_ACLClip
+		unsigned int m_CurveCount
+		unsigned int compressedTransformTracksSize
+		unsigned int compressedScalarTracksSize
+		unsigned int aclTransformCount
+		unsigned int aclScalarCount
+		vector compressedTransformTracks
+			Array Array // array
+				int size
+				ACLTrackBlock data // size=16
+		vector compressedScalarTracks
+			Array Array // array
+				int size
+				ACLTrackBlock data // size=16
+		vector aclTransformTrackIDToBindingCurveID
+			Array Array // array
+				int size
+				AclTransformTrackIDToBindingCurveID data
+					unsigned int rotationIDToBindingCurveID
+					unsigned int positionIDToBindingCurveID
+					unsigned int scaleIDToBindingCurveID
+		vector aclScalarTrackIDToBindingCurveID
+			Array Array // array
+				int size
+				unsigned int data
+
+# Each layer has a second skeleton mask.
+class AnimatorController
+after m_Controller.m_LayerArray.data.m_SkeletonMask
+	OffsetPtr m_GenericMask // like=m_Controller.m_LayerArray.data.m_SkeletonMask
+
+class Material
+after m_CustomRenderQueue
+	unsigned int m_MaterialType
+
+# The shape list is padded instead of each shape, and the vertices come varint packed after the weights.
+class Mesh
+set m_Shapes.shapes.hasTangents noalign
+set m_Shapes.shapes align
+after m_Shapes.fullWeights
+	vector m_VarintVertices
+		Array Array // array align
+			int size
+			UInt8 data
+
+# Keyword overrides per pass, a code hash per sub program and a second compressed blob.
+class Shader
+after m_ParsedForm.m_SubShaders.m_Passes.m_State.m_LOD
+	map m_OverrideKeywordAndStage
+		Array Array // array
+			int size
+			pair data
+				string first
+				unsigned int second
+before m_ParsedForm.m_SubShaders.m_Passes.progVertex.m_SubPrograms.m_BlobIndex
+	Hash128 m_CodeHash // size=16
+before m_ParsedForm.m_SubShaders.m_Passes.progFragment.m_SubPrograms.m_BlobIndex
+	Hash128 m_CodeHash // size=16
+before m_ParsedForm.m_SubShaders.m_Passes.progGeometry.m_SubPrograms.m_BlobIndex
+	Hash128 m_CodeHash // size=16
+before m_ParsedForm.m_SubShaders.m_Passes.progHull.m_SubPrograms.m_BlobIndex
+	Hash128 m_CodeHash // size=16
+before m_ParsedForm.m_SubShaders.m_Passes.progDomain.m_SubPrograms.m_BlobIndex
+	Hash128 m_CodeHash // size=16
+before m_ParsedForm.m_SubShaders.m_Passes.progRayTracing.m_SubPrograms.m_BlobIndex
+	Hash128 m_CodeHash // size=16
+after compressedBlob
+	vector codeOffsets
+		Array Array // array
+			int size
+			vector data
+				Array Array // array
+					int size
+					unsigned int data
+	vector codeCompressedLengths
+		Array Array // array
+			int size
+			vector data
+				Array Array // array
+					int size
+					unsigned int data
+	vector codeDecompressedLengths
+		Array Array // array
+			int size
+			vector data
+				Array Array // array
+					int size
+					unsigned int data
+	vector codeCompressedBlob
+		Array Array // array align
+			int size
+			UInt8 data

@@ -1,0 +1,897 @@
+# Honkai Impact 3rd, from the type trees of 7.8.0, 7.9.0, 8.0.0, 8.1.0.
+game BH3
+unity 2017.4.18f1
+versions BH3 old 7.8 7.9 8.0 8.1
+
+class Camera only
+when BH3 7.8..
+after m_StereoSeparation
+	bool m_HalfResolutionParticleEnable
+	bool m_OutputHalfResolutionDepth
+	bool m_ForceLoadDepthInMotionVector
+	bool m_MRTOutputDepthNormal
+	bool m_UseDepthNormalFromUser
+	bool m_UsedForTextureStreaming
+	bool m_CullStatsCheckEnable
+	bool m_EnableRenderQuery // align
+
+class GraphicsSettings only
+when BH3 7.8..
+set Base version=14
+set m_LightsUseColorTemperature align
+after m_LensFlare
+	BuiltinShaderSettings m_DepthDownSample
+		int m_Mode
+		PPtr<Shader> m_Shader
+after m_LightsUseColorTemperature
+	vector m_AlwaysWarmupShaders // align
+		Array Array // align array
+			int size
+			PPtr<Shader> data
+	bool m_ShaderLoadOnDemand // align
+	UInt8 m_RenderSyncLoadingLogType // align
+	PPtr<Material> m_DiffuseDefaultMaterial
+
+class QualitySettings only
+when BH3 7.8..8.0
+set m_QualitySettings.Array.data version=4
+when BH3 8.1..
+set m_QualitySettings.Array.data version=5
+when BH3 7.8..
+after m_QualitySettings.maximumLODLevel
+	float textureStreamingBudget
+	int minStreamingMipLevel
+	bool textureStreamingEnabled
+	bool textureStreamingForceLoadEnabled // align
+	int forceLoadStreamingMipLevel // align
+after m_QualitySettings.resolutionScalingFixedDPIFactor
+	bool enableSRPBatcher // align
+	bool enableSkinnedMeshSRPBatcher // align
+	bool enableShadowSRPBatcher // align
+after m_QualitySettings.enableShadowSRPBatcher
+	int meshDynamicCompressionLevel // align
+	bool useOctagonParticleGlobal // align
+	int particleEmitLevel // align
+	bool useParticleDistanceLOD // align
+	float particleLODDistance // align
+	bool useMeshParticleInstancing
+	bool useInstancingAcrossPS // align
+	bool useMdb // align
+	int lightOnLevel // align
+	int perObjetShadowQuality // align
+	bool skipMarkAllCanvasDirty // align
+	bool optimizeUIUpdate // align
+	bool useUILightDeactiveAnmRebind // align
+	float avatarOutlineThresh
+	float avatarShadowThresh
+	float avatarMotionVectorThresh
+when BH3 7.9..
+after m_QualitySettings.resolutionScalingFixedDPIFactor
+	bool particleInstanceIgnoreMaterial // align
+when BH3 8.1..
+after m_QualitySettings.enableShadowSRPBatcher
+	bool seperateSRPBatcher // align
+
+class Rigidbody2D only
+when BH3 7.8..
+set m_Constraints align
+after m_Constraints
+	LayerOverrides m_LayerOverrides
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+
+class Rigidbody only
+when BH3 7.8..
+after m_CollisionDetection
+	LayerOverrides m_LayerOverrides
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+	Vector3f m_CenterOfMass
+		float x
+		float y
+		float z
+	Vector3f m_InertiaTensor
+		float x
+		float y
+		float z
+	Vector3f m_InertiaRotation
+		float x
+		float y
+		float z
+	bool m_ImplicitCom
+	bool m_ImplicitTensor
+
+class PhysicsManager only
+when BH3 7.8..
+set Base version=8
+after m_WorldSubdivisions
+	int m_PBDRigidCountPerThread
+	int m_PBDMainThreadPercent
+	bool m_PBDDelaySyncFences
+	bool m_PBDPrePhysicsSim
+	bool m_PBDEnableDebugDraw
+	bool m_PBDAsyncUpdateRigid
+	bool m_PBDEnableJobBatch
+	bool m_EnablePhysxMultithread // align
+	float m_PBDShapeMatchTolerance
+
+class CircleCollider2D only
+when BH3 7.8..
+after m_Offset
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+
+class PolygonCollider2D only
+when BH3 7.8..
+after m_Offset
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+
+class BoxCollider2D only
+when BH3 7.8..
+after m_Offset
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+
+class MeshCollider only
+when BH3 7.8..
+after m_Enabled
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+	int m_SurfaceType
+after m_Mesh
+	bool m_UseRangeInfos // align
+	vector m_RangeInfos
+		Array Array // align array
+			int size
+			ColliderRangeInfoType data
+				int rangeEnd
+				int SurfaceType
+				int tag
+
+class BoxCollider only
+when BH3 7.8..
+after m_Enabled
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+	int m_SurfaceType // align
+
+class CompositeCollider2D only
+when BH3 7.8..
+after m_Offset
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+
+class EdgeCollider2D only
+when BH3 7.8..
+after m_Offset
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+
+class CapsuleCollider2D only
+when BH3 7.8..
+after m_Offset
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+
+class TagManager only
+when BH3 7.8..
+set Base version=4
+after m_SortingLayers
+	vector surfaceEntries
+		Array Array // align array
+			int size
+			SurfaceTypeEntry data
+				string name
+				unsigned int uniqueID // align
+	vector renderLayers
+		Array Array // align array
+			int size
+			string data
+	vector isSpecialLayerArray
+		Array Array // align array
+			int size
+			UInt8 data
+
+class Light only
+when BH3 7.8..
+set Base version=9
+after m_UseColorTemperature
+	int m_LightOnLevel
+
+class Animation only
+when BH3 7.8..
+set Base version=4
+after m_AnimatePhysics
+	int m_DeactivateMode
+
+class PlayerSettings only
+when BH3 7.8..
+set m_MTRendering align
+remove mobileMTRenderingBaked
+
+class SphereCollider only
+when BH3 7.8..
+after m_Enabled
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+	int m_SurfaceType // align
+
+class CapsuleCollider only
+when BH3 7.8..
+after m_Enabled
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+	int m_SurfaceType // align
+
+class CharacterController only
+when BH3 7.8..
+after m_Enabled
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+	int m_SurfaceType
+
+class TerrainCollider only
+when BH3 7.8..
+after m_Enabled
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+	int m_SurfaceType // align
+
+class ParticleSystem only
+when BH3 7.8..
+set Base version=7
+set EmissionModule version=5
+when BH3 7.8
+set TrailModule version=2
+when BH3 7.9..
+set TrailModule version=3
+when BH3 7.8..
+after stopAction
+	int cullingMode
+after CustomDataModule
+	TextModule TextModule
+		bool enabled // align
+		PPtr<Camera> sceneCamera
+		PPtr<Object> canvas
+		PPtr<Object> font0
+		PPtr<Object> font1
+		PPtr<Object> font2
+		PPtr<Object> font3
+		PPtr<Object> font4
+		PPtr<Object> font5
+		PPtr<Object> font6
+		PPtr<Object> font7
+		PPtr<Object> font8
+		PPtr<Object> font9
+		PPtr<Object> font10
+		PPtr<Object> font11
+		PPtr<Object> font12
+		PPtr<Object> font13
+		PPtr<Object> font14
+		PPtr<Object> font15
+		PPtr<Object> font16
+		PPtr<Object> font17
+		PPtr<Object> font18
+		PPtr<Object> font19
+		PPtr<Object> font20
+		PPtr<Object> font21
+		PPtr<Object> font22
+		PPtr<Object> font23
+		PPtr<Object> font24
+		PPtr<Object> font25
+		PPtr<Object> font26
+		PPtr<Object> font27
+		PPtr<Object> font28
+		PPtr<Object> font29
+		PPtr<Object> font30
+		PPtr<Object> font31
+		int fontSize
+		int fontStyle // align
+		bool emitWithWorldPosition // align
+after EmissionModule.m_Bursts
+	Vector4f m_EmissionLevel
+		float x
+		float y
+		float z
+		float w
+	float m_EmissionFalloffStart
+	float m_EmissionFalloffEnd
+	bool m_EnableFallOff // align
+after VelocityModule.z
+	MinMaxCurve orbitalX // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve orbitalY // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve orbitalZ // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve orbitalOffsetX // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve orbitalOffsetY // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve orbitalOffsetZ // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+	MinMaxCurve radial // version=2
+		UInt16 minMaxState // align
+		float scalar
+		float minScalar
+		AnimationCurve maxCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+		AnimationCurve minCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=2
+						float time
+						float value
+						float inSlope
+						float outSlope
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+after TrailModule.colorOverTrail
+	bool useCustomData // align
+when BH3 7.9..
+after TrailModule.useCustomData
+	bool limitMaxLength
+	float maxLength // align
+
+class ParticleSystemRenderer only
+when BH3 7.8..7.9
+set Base version=6
+when BH3 7.8..
+set m_UseCustomVertexStreams noalign
+set m_MaskInteraction align
+when BH3 8.0..
+set Base version=7
+when BH3 7.8..
+after m_UseCustomVertexStreams
+	bool m_EnableGPUInstancing // align
+	bool m_UseOctagonShape
+	vector m_OctagonCoordinate // align
+		Array Array // align array
+			int size
+			Vector2f data
+				float x
+				float y
+after m_MaskInteraction
+	Vector3f m_Flip
+		float x
+		float y
+		float z
+when BH3 8.0..
+after m_Flip
+	UInt8 m_DisableHiZOC // align
+
+class ShaderVariantCollection only
+when BH3 7.8..
+set m_Shaders.second.variants.Array.data version=2
+after m_Shaders.second.variants.passType
+	bool genBinaryShader // align
+
+class NavMeshObstacle only
+when BH3 7.8..
+set Base version=4
+after m_TimeToStationary
+	bool m_CarveOnlyAgent // align
+	int m_CarveAgentType
+
+class UnityConnectSettings only
+when BH3 7.8..
+remove UnityPurchasingSettings
+remove UnityAdsSettings
+
+class AvatarMask only
+when BH3 7.8..
+set Base version=2
+set m_Elements align
+after m_Elements
+	bool m_UnlockEditForCopyFromOtherMask // align
+	bool m_UnlockEditorForHumanoid // align
+
+class 1203 ObjectInstanceCache : NamedObject when BH3 7.8..
+	ObjectInstanceCache Base
+		string m_Name
+
+class 1211 miHoYoTextureStreamingPreloader : Behaviour when BH3 7.8..
+	miHoYoTextureStreamingPreloader Base // version=4
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		bool m_WaitTextureStreaming
+
+class 19549 PBDDeformer : Behaviour when BH3 7.8..
+	PBDDeformer Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<PBDDeformAsset> m_DeformAsset
+		vector m_Hooks
+			Array Array // align array
+				int size
+				PBDParticleHook data
+					PPtr<Transform> target
+					unsigned int particleIndex
+					float blendWeight
+					bool worldSpace
+		vector m_SphereColliders
+			Array Array // align array
+				int size
+				PPtr<SphereCollider> data
+		vector m_CapsuleColliders
+			Array Array // align array
+				int size
+				PPtr<CapsuleCollider> data
+		vector m_BoxColliders
+			Array Array // align array
+				int size
+				PPtr<BoxCollider> data
+		unsigned int m_MeshGenerationType
+		unsigned int m_CurveType
+		Vector2f m_UvTilling
+			float x
+			float y
+		Vector2f m_UvOffset
+			float x
+			float y
+		PPtr<Transform> m_CameraTrans
+		unsigned int m_RibbonSegment
+		float m_RibbonSegmentRadius
+		unsigned int m_RibbonSectionDensity
+		unsigned int m_RectangleHorizontalSegment
+		unsigned int m_RectangleVerticalSegment
+		bool m_GenerateDoubleSidedMesh
+		bool m_GenerateVertexNormal
+		bool m_UvAxisSwap // align
+		unsigned int m_UpdateStage
+		unsigned int m_RotationMethod
+		Vector3f m_Gravity
+			float x
+			float y
+			float z
+		unsigned int m_Iteration
+		unsigned int m_Substep
+		float m_MaxVelocity
+		bool m_LocalSimulation
+		bool m_Simulating
+		bool m_EnableCollision
+		bool m_DebugDraw // align
+		ColorRGBA m_DebugDrawLineColor
+			float r
+			float g
+			float b
+			float a
+		ColorRGBA m_DebugDrawMoveParticleColor
+			float r
+			float g
+			float b
+			float a
+		ColorRGBA m_DebugDrawFixParticleColor
+			float r
+			float g
+			float b
+			float a
+		Vector3f m_CollisionAdditionalScope
+			float x
+			float y
+			float z
+		Vector3f m_RigidBodyCollisionSize
+			float x
+			float y
+			float z
+		Vector3f m_RigidBodyFixBoxSize
+			float x
+			float y
+			float z
+		Vector3f m_RigidBodyCollisionNormal
+			float x
+			float y
+			float z
+		unsigned int m_SimulateRecoverFrame
+		float m_RigidBodySkinWeight
+		float m_StableCollisionStrength
+		float m_VolumeComplianceFactor
+		float m_DistanceComplianceFactor
+		float m_DampingScale
+		bool m_UseDynamicCompliance
+		bool m_PostResponseSimulation
+		bool m_UseStableCollision
+		bool m_StableCollisionSnap
+		bool m_UseOriginalNormalForCollision
+		bool m_UseRigidBodySkin
+
+class TilemapCollider2D only
+when BH3 7.8..
+after m_Offset
+	LayerOverrides m_LayerOverrides
+		int layerOverridePriority
+		BitField includeLayers // version=2
+			unsigned int m_Bits
+		BitField excludeLayers // version=2
+			unsigned int m_Bits
+
+class 390993283 PBDDeformAsset : NamedObject when BH3 7.8..
+	PBDDeformAsset Base
+		string m_Name
+		vector m_Particles
+			Array Array // align array
+				int size
+				PBDDeformParticle data
+					Vector3f position
+						float x
+						float y
+						float z
+					Vector3f fixVelocity
+						float x
+						float y
+						float z
+					float mass
+					float damping // align
+					vector distanceConstraints
+						Array Array // align array
+							int size
+							unsigned int data
+					vector volumeConstraints
+						Array Array // align array
+							int size
+							unsigned int data
+		vector m_DistanceConstraints
+			Array Array // align array
+				int size
+				PBDDeformConstraintDistance data
+					unsigned int particle0
+					unsigned int particle1
+					float distance
+					float minScale
+					float maxScale
+					float compliance
+		vector m_FixConstraints
+			Array Array // align array
+				int size
+				PBDDeformConstraintFix data
+					unsigned int particle
+					Vector3f position
+						float x
+						float y
+						float z
+					float distance
+					float compliance
+		vector m_VolumeConstraints
+			Array Array // align array
+				int size
+				PBDDeformConstraintVolume data
+					unsigned int particle0
+					unsigned int particle1
+					unsigned int particle2
+					unsigned int particle3
+					float volume
+					float minScale
+					float maxScale
+					float compliance
+		vector m_TetraSkinBindData
+			Array Array // align array
+				int size
+				PBDTetraSkinBindData data
+					PPtr<Mesh> targetMesh
+					vector vertexPosBind
+						Array Array // align array
+							int size
+							Vector4f data
+								float x
+								float y
+								float z
+								float w
+					vector virtualBinormalBind
+						Array Array // align array
+							int size
+							Vector4f data
+								float x
+								float y
+								float z
+								float w
+					vector virtualTangentBind
+						Array Array // align array
+							int size
+							Vector4f data
+								float x
+								float y
+								float z
+								float w
+					vector skinTets
+						Array Array // align array
+							int size
+							unsigned int data
+					unsigned int vertexTetraNum
+					unsigned int vertexCount
+					unsigned int particleCount
+					unsigned int tetraCount
+		vector m_LinkedRigidBodySkinData
+			Array Array // align array
+				int size
+				PBDLinkRigidBodySkinData data
+					vector Indicies
+						Array Array // align array
+							int size
+							UInt8 data
+					vector Weights
+						Array Array // align array
+							int size
+							UInt8 data
+		PPtr<PBDDeformAsset> m_LinkedRigidBody
+
+class 993593192 PBDRigidScene : Component when BH3 7.8..
+	PBDRigidScene Base
+		PPtr<GameObject> m_GameObject
+		Vector3f m_PlaneNormal
+			float x
+			float y
+			float z
+		float m_PlaneOffset
+		int m_SubStepNumber
+		float m_ComplianceAlpha
+		float m_FreezeThreshold
+		BitField m_CollideLayers // version=2
+			unsigned int m_Bits
+		string m_CollideTag
+		float m_CollideRangeRadius
+
+class 1089949592 YYBehaviour : Behaviour when BH3 7.8..
+	YYBehaviour Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		float m_Speed
+
+class 1212723834 PBDRigidbody : Component when BH3 7.8..
+	PBDRigidbody Base
+		PPtr<GameObject> m_GameObject
+		PPtr<Mesh> m_Mesh
+		float m_Mass
+		float m_ParticleRadius
+		float m_ParticleSpacing
+		int m_ConstraintMode
+		bool m_UseGravity // align
+		vector m_InitParticlePos
+			Array Array // align array
+				int size
+				Vector3f data
+					float x
+					float y
+					float z
+		vector m_ConstraintParticlePairs // align
+			Array Array // align array
+				int size
+				ConstraintParticlePair data
+					UInt16 particleIndex0
+					UInt16 particleIndex1
+		float m_StaticFrictionCoeff
+		float m_SlideFrictionCoeff
+		float m_RestitutionCoeff
+		float m_RotVelAttenuation
+		float m_GravityScale
+		float m_InitYAxisVelocity
+
+class 2147440192 MDBAvatar : NamedObject when BH3 7.8..
+	MDBAvatar Base
+		string m_Name // align
+		PPtr<TextAsset> m_MdbHuman
+		vector m_MdbClothes
+			Array Array // align array
+				int size
+				PPtr<TextAsset> data
+		bool m_MdbForceUseAvatarPositionEnable // align
