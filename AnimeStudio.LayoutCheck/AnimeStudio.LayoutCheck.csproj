@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>disable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\AnimeStudio.App\AnimeStudio.App.csproj" />
+	</ItemGroup>
+
+	<!-- The block files of the hoyo games need Oodle. -->
+	<Import Project="..\AnimeStudio.Libraries\Natives.targets" />
+
+</Project>

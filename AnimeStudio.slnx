@@ -25,6 +25,7 @@
   </Folder>
   <Folder Name="/Tools/">
     <Project Path="AnimeStudio.FbxCheck/AnimeStudio.FbxCheck.csproj" />
+    <Project Path="AnimeStudio.LayoutCheck/AnimeStudio.LayoutCheck.csproj" />
   </Folder>
   <Folder Name="/Misc/">
     <Project Path="AnimeStudio.PInvoke/AnimeStudio.PInvoke.csproj" />
