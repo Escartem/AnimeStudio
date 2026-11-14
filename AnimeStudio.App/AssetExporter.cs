@@ -87,7 +87,7 @@ namespace AnimeStudio.App
                     switch (item.Type)
                     {
                         case ClassIDType.Texture2D:
-                            return context.Game.Hooks.ExportLooseTexture(item.ExternalPath, Path.Combine(exportPath, item.Name)) != null;
+                            return context.Game.Hooks.ExportLooseTexture(item.ExternalPath, Path.Combine(exportPath, FixFileName(item.Name))) != null;
                         case ClassIDType.TextAsset:
                             return ExportVirtualText(item, exportPath);
                         default:
@@ -420,7 +420,7 @@ namespace AnimeStudio.App
             if (!TryExportFolder(exportPath, item, out var exportFullPath))
                 return false;
 
-            exportFullPath = Path.Combine(exportFullPath, item.Name + ".fbx");
+            exportFullPath = Path.Combine(exportFullPath, FixFileName(item.Name) + ".fbx");
             var options = config.CreateModelOptions(context.Game, config.ExportMaterials);
             var clips = ToClips(animationList);
             var convert = clips != null
@@ -564,10 +564,6 @@ namespace AnimeStudio.App
             return false;
         }
 
-        public static string FixFileName(string str)
-        {
-            if (str.Length >= 260) return Path.GetRandomFileName();
-            return Path.GetInvalidFileNameChars().Aggregate(str, (current, c) => current.Replace(c, '_'));
-        }
+        public static string FixFileName(string str) => SafePath.FileName(str);
     }
 }

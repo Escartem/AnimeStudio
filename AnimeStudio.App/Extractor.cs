@@ -159,7 +159,7 @@ namespace AnimeStudio.App
             {
                 if (file.stream == null)
                     continue;
-                var filePath = Path.Combine(extractPath, file.path);
+                var filePath = SafePath.Combine(extractPath, file.path);
                 Directory.CreateDirectory(Path.GetDirectoryName(filePath));
                 if (!File.Exists(filePath))
                 {
