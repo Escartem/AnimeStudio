@@ -46,12 +46,25 @@ namespace AnimeStudio.App
 
         public int ExtractFile(string fileName, string savePath)
         {
+            try
+            {
+                return ExtractFileCore(fileName, savePath);
+            }
+            catch (Exception e)
+            {
+                Logger.Error($"Error while extracting {fileName}", e);
+                return 0;
+            }
+        }
+
+        private int ExtractFileCore(string fileName, string savePath)
+        {
             if (game?.Hooks.ExtractFile(fileName, savePath) is { } extracted)
             {
                 return extracted;
             }
 
-            var reader = new FileReader(fileName).PreProcessing(game);
+            using var reader = new FileReader(fileName).PreProcessing(game);
             switch (reader.FileType)
             {
                 case FileType.BundleFile:
@@ -65,7 +78,6 @@ namespace AnimeStudio.App
                 case FileType.BlockFile:
                     return ExtractBlockFile(reader, savePath);
                 default:
-                    reader.Dispose();
                     return 0;
             }
         }
@@ -97,7 +109,6 @@ namespace AnimeStudio.App
         {
             status($"Decompressing {reader.FileName} ...");
             var file = new WebFile(reader);
-            reader.Dispose();
             return ExtractStreamFiles(Unpacked(savePath, reader), file.fileList);
         }
 

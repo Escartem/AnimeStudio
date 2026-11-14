@@ -384,8 +384,16 @@ namespace AnimeStudio
                     return;
                 }
 
-                var reader = new FileReader(fullName);
-                reader = reader.PreProcessing(Game);
+                FileReader reader;
+                try
+                {
+                    reader = new FileReader(fullName).PreProcessing(Game);
+                }
+                catch (Exception e) when (locating == null)
+                {
+                    Logger.Error($"Error while opening {fullName}", e);
+                    return;
+                }
                 LoadFile(reader);
             }
             finally
