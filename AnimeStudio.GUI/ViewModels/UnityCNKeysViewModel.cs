@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using AnimeStudio.GUI.Core;
@@ -67,7 +69,16 @@ namespace AnimeStudio.GUI.ViewModels
                 ShowNotice($"Row {invalid.i + 1}: needs an ID and a key of 32 hexadecimal characters, nothing was saved");
                 return;
             }
-            UnityCNManager.SetKeys(Keys.Select(x => new List<string> { x.Id.Trim(), x.Name ?? "", x.Key }).ToList());
+            try
+            {
+                UnityCNManager.SetKeys(Keys.Select(x => new List<string> { x.Id.Trim(), x.Name ?? "", x.Key }).ToList());
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Logger.Error("[UnityCN] Unable to save the keys", e);
+                ShowNotice($"Unable to save the keys: {e.Message}");
+                return;
+            }
             session.ReloadGames();
             Shell.Game.Refresh();
             Logger.Info("[UnityCN] Saved keys !!");

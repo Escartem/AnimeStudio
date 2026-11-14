@@ -59,41 +59,39 @@ namespace AnimeStudio
 
         public static void SetKeys(List<List<string>> keys)
         {
+            WriteJson(keys);
+            storedData = keys;
+        }
+
+        private static void WriteJson(List<List<string>> keys)
+        {
             var options = new JsonSerializerOptions
             {
                 WriteIndented = true
             };
-            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, UnityCNKeysPath), JsonSerializer.Serialize(keys, options));
-            storedData = keys;
+            File.WriteAllText(UnityCNKeysPath, JsonSerializer.Serialize(keys, options));
         }
 
         public static List<List<string>> ReadJson()
         {
             try
             {
-                var json = File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, UnityCNKeysPath));
-                var list = JsonSerializer.Deserialize<List<List<string>>>(json);
-
-                if (list.Count == 0)
+                if (File.Exists(UnityCNKeysPath))
                 {
-                    return ResetJson();
+                    var list = JsonSerializer.Deserialize<List<List<string>>>(File.ReadAllText(UnityCNKeysPath));
+                    list.RemoveAll(x => x == null || x.Count < 3 || x.Contains(null));
+                    if (list.Count > 0)
+                    {
+                        storedData = list;
+                        return list;
+                    }
                 }
-
-                storedData = list;
-                return list;
-            } catch
-            {
-                Logger.Error($"[UnityCN] Failed to read {UnityCNKeysPath} file, creating a new one.");
-                return ResetJson();
+                WriteJson(baseData);
             }
-        }
-
-        public static List<List<string>> ResetJson()
-        {
-            var options = new JsonSerializerOptions {
-                WriteIndented = true
-            };
-            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, UnityCNKeysPath), JsonSerializer.Serialize(baseData, options));
+            catch (Exception e)
+            {
+                Logger.Warning($"[UnityCN] Using the default keys, {UnityCNKeysPath} can't be used: {e.Message}");
+            }
             return baseData;
         }
 
