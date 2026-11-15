@@ -75,6 +75,7 @@ namespace AnimeStudio
                 case CompressionType.Lz4:
                 case CompressionType.Lz4HC:
                 {
+                    CheckLz4Size(blocksInfoBytes.Length, uncompressedSize);
                     var uncompressedBytes = ArrayPool<byte>.Shared.Rent((int)uncompressedSize);
                     try
                     {
@@ -139,6 +140,9 @@ namespace AnimeStudio
         }
 
         protected internal override bool ParallelDecode => true;
+
+        protected internal override long MaxBlockSize(int index, int rawLength)
+            => (CompressionType)m_BlocksInfo[index].flags == CompressionType.None ? rawLength : rawLength * MaxLz4Ratio;
 
         protected internal override void DecodeBlock(int index, byte[] raw, int rawLength, byte[] destination)
         {

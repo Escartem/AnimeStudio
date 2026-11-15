@@ -80,6 +80,7 @@ namespace AnimeStudio
 
                 var uncompressedSize = m_Header.uncompressedBlocksInfoSize;
                 var blocksInfoBytesSpan = blocksInfoBytes.AsSpan(0, blocksInfoBytes.Length);
+                CheckLz4Size(blocksInfoBytes.Length, uncompressedSize);
                 var uncompressedBytes = ArrayPool<byte>.Shared.Rent((int)uncompressedSize);
 
                 try
@@ -119,6 +120,8 @@ namespace AnimeStudio
             var blockInfo = m_BlocksInfo[index];
             return (int)blockInfo.flags == 0 ? (int)blockInfo.uncompressedSize : (int)blockInfo.compressedSize;
         }
+
+        protected internal override long MaxBlockSize(int index, int rawLength) => (int)m_BlocksInfo[index].flags == 0 ? rawLength : rawLength * MaxLz4Ratio;
 
         protected internal override void DecodeBlock(int index, byte[] raw, int rawLength, byte[] destination)
         {

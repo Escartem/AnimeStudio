@@ -42,6 +42,20 @@ namespace AnimeStudio
         // Some formats store uncompressed blocks at their uncompressed size.
         protected virtual int RawBlockSize(int index) => (int)m_BlocksInfo[index].compressedSize;
 
+        // LZ4 can't grow more than this many times.
+        protected const long MaxLz4Ratio = 255;
+
+        // Largest size a block can decode to, so damaged sizes don't allocate up to 2 GB.
+        protected internal virtual long MaxBlockSize(int index, int rawLength) => long.MaxValue;
+
+        protected static void CheckLz4Size(long compressedSize, long size)
+        {
+            if (size > compressedSize * MaxLz4Ratio)
+            {
+                throw new InvalidDataException($"Invalid blocks info size: {size} bytes from {compressedSize}");
+            }
+        }
+
         // raw can be modified in place, destination has the exact uncompressed size.
         protected internal abstract void DecodeBlock(int index, byte[] raw, int rawLength, byte[] destination);
 
@@ -231,6 +245,14 @@ namespace AnimeStudio
         {
             ObjectDisposedException.ThrowIf(disposed, this);
             var rawSize = rawSizes[index];
+            if (rawOffsets[index] + rawSize > source.Length)
+            {
+                throw new EndOfStreamException($"Block {index} goes past the end of the file");
+            }
+            if (sizes[index] > owner.MaxBlockSize(index, rawSize))
+            {
+                throw new InvalidDataException($"Invalid size for block {index}: {sizes[index]} bytes from {rawSize}");
+            }
             var raw = rawSize <= MaxPooledRaw ? ArrayPool<byte>.Shared.Rent(rawSize) : GC.AllocateUninitializedArray<byte>(rawSize);
             try
             {
@@ -247,24 +269,34 @@ namespace AnimeStudio
             }
         }
 
+        private SafeFileHandle GetSpilledBlock(int index)
+        {
+            if (spilled == null)
+                Interlocked.CompareExchange(ref spilled, new SafeFileHandle[sizes.Length], null);
+            lock (spilled)
+            {
+                if (spilled[index] == null)
+                {
+                    var directory = MemoryPolicy.CacheDirectory;
+                    Directory.CreateDirectory(directory);
+                    var handle = File.OpenHandle(Path.Combine(directory, $"{Guid.NewGuid():N}.block"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.DeleteOnClose);
+                    RandomAccess.Write(handle, Decode(index), 0);
+                    spilled[index] = handle;
+                }
+                return spilled[index];
+            }
+        }
+
         private byte[] ReadSpilledChunk(int index, int chunk)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            spilled ??= new SafeFileHandle[sizes.Length];
-            if (spilled[index] == null)
-            {
-                var directory = MemoryPolicy.CacheDirectory;
-                Directory.CreateDirectory(directory);
-                var handle = File.OpenHandle(Path.Combine(directory, $"{Guid.NewGuid():N}.block"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.DeleteOnClose);
-                RandomAccess.Write(handle, Decode(index), 0);
-                spilled[index] = handle;
-            }
+            var handle = GetSpilledBlock(index);
             var offset = (long)chunk * SpillChunkSize;
             var data = GC.AllocateUninitializedArray<byte>((int)Math.Min(SpillChunkSize, sizes[index] - offset));
             var read = 0;
             while (read < data.Length)
             {
-                var n = RandomAccess.Read(spilled[index], data.AsSpan(read), offset + read);
+                var n = RandomAccess.Read(handle, data.AsSpan(read), offset + read);
                 if (n <= 0)
                     throw new EndOfStreamException("Spilled block is shorter than expected");
                 read += n;

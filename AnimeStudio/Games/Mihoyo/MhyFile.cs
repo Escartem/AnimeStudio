@@ -106,13 +106,17 @@ namespace AnimeStudio
             Logger.Verbose($"uncompressed blocksInfo size: 0x{m_Header.uncompressedBlocksInfoSize:X8}");
             var compressedBlocksInfo = blocksInfoReader.ReadBytes((int)blocksInfoReader.Remaining);
 
+            isOodle = compressedBlocksInfo[0] == 0x8C;
+            if (!isOodle)
+            {
+                CheckLz4Size(compressedBlocksInfo.Length, m_Header.uncompressedBlocksInfoSize);
+            }
             var uncompressedBlocksInfo = ArrayPool<byte>.Shared.Rent((int)m_Header.uncompressedBlocksInfoSize);
             var uncompressedBlocksInfoSpan = uncompressedBlocksInfo.AsSpan(0, (int)m_Header.uncompressedBlocksInfoSize);
 
             try
             {
                 int numWrite;
-                isOodle = compressedBlocksInfo[0] == 0x8C;
                 numWrite = Decompress(compressedBlocksInfo, uncompressedBlocksInfoSpan);
 
                 Logger.Verbose($"Writing block and directory to blocks stream...");
@@ -156,6 +160,8 @@ namespace AnimeStudio
         }
 
         protected internal override bool ParallelDecode => true;
+
+        protected internal override long MaxBlockSize(int index, int rawLength) => isOodle ? long.MaxValue : rawLength * MaxLz4Ratio;
 
         protected internal override void DecodeBlock(int index, byte[] raw, int rawLength, byte[] destination)
         {

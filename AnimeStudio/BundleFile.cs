@@ -315,7 +315,7 @@ namespace AnimeStudio
                     }
                 case CompressionType.Lzma: //LZMA
                     {
-                        blocksInfoUncompresseddStream = new MemoryStream((int)(uncompressedSize));
+                        blocksInfoUncompresseddStream = new MemoryStream();
                         using (var blocksInfoCompressedStream = new MemoryStream(blocksInfoBytes))
                         {
                             SevenZipHelper.StreamDecompress(blocksInfoCompressedStream, blocksInfoUncompresseddStream, m_Header.compressedBlocksInfoSize, m_Header.uncompressedBlocksInfoSize);
@@ -328,6 +328,7 @@ namespace AnimeStudio
                 case CompressionType.Lz4Mr0k: //Lz4Mr0k
                     {
                         blocksInfoBytesSpan = Game.Hooks.DecryptBlocksInfo(this, blocksInfoBytesSpan, compressionType);
+                        CheckLz4Size(blocksInfoBytesSpan.Length, uncompressedSize);
                         var uncompressedBytes = ArrayPool<byte>.Shared.Rent((int)uncompressedSize);
                         try
                         {
@@ -392,6 +393,17 @@ namespace AnimeStudio
         }
 
         protected internal override bool ParallelDecode => Game.Hooks.ParallelBlockDecode;
+
+        protected internal override long MaxBlockSize(int index, int rawLength)
+        {
+            var compressionType = (CompressionType)(m_BlocksInfo[index].flags & StorageBlockFlags.CompressionTypeMask);
+            return compressionType switch
+            {
+                CompressionType.None => rawLength,
+                CompressionType.Lzma => long.MaxValue,
+                _ => Game.Hooks.GetCodec(compressionType) is BlockCodec.Zstd or BlockCodec.Oodle ? long.MaxValue : rawLength * MaxLz4Ratio,
+            };
+        }
 
         internal byte[] DecodedBlock(int index) => GetDecodedBlock(index);
 
