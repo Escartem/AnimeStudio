@@ -202,11 +202,7 @@ namespace AnimeStudio
         // process runs once per bundle, a HSR .block has over a hundred.
         private static void ForEachLoadedBundle(string[] files, Action<string> process)
         {
-            var path = Path.GetDirectoryName(Path.GetFullPath(files[0]));
-            ImportHelper.MergeSplitAssets(path);
-            var toReadFile = ImportHelper.ProcessingSplitFiles(files.ToList());
-
-            var filesList = new List<string>(toReadFile);
+            var filesList = SplitFile.Join(files).ToList();
             for (int i = 0; i < filesList.Count; i++)
             {
                 var file = filesList[i];
@@ -233,7 +229,7 @@ namespace AnimeStudio
 
                 try
                 {
-                    assetsManager.LoadFiles(new[] { file }, mergeSplitAssets: false);
+                    assetsManager.LoadFiles(file);
                 }
                 finally
                 {

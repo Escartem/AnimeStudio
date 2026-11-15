@@ -17,7 +17,7 @@ namespace AnimeStudio
         private static readonly byte[] zipSpannedMagic = { 0x50, 0x4B, 0x07, 0x08 };
 
 
-        public FileReader(string path) : this(path, File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) { }
+        public FileReader(string path) : this(path, SplitFile.OpenRead(path)) { }
 
         public FileReader(string path, Stream stream, FileType fileType) : base(stream, EndianType.BigEndian, false)
         {

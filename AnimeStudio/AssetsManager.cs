@@ -121,12 +121,6 @@ namespace AnimeStudio
 
         public void LoadFiles(params string[] files)
         {
-            LoadFiles(files, mergeSplitAssets: true);
-        }
-
-        // mergeSplitAssets scans the whole folder, map builds do it once for all the files.
-        public void LoadFiles(string[] files, bool mergeSplitAssets)
-        {
             if (Silent)
             {
                 Logger.Silent = true;
@@ -138,18 +132,7 @@ namespace AnimeStudio
                 files = Game.Hooks.OrderFiles(files);
             }
 
-            string[] toReadFile;
-            if (mergeSplitAssets)
-            {
-                var path = Path.GetDirectoryName(Path.GetFullPath(files[0]));
-                MergeSplitAssets(path);
-                toReadFile = ProcessingSplitFiles(files.ToList());
-            }
-            else
-            {
-                toReadFile = files;
-            }
-
+            var toReadFile = SplitFile.Join(files);
             if (ResolveDependencies)
                 toReadFile = AssetsHelper.ProcessDependencies(toReadFile);
             Load(toReadFile);
@@ -169,13 +152,12 @@ namespace AnimeStudio
                 Progress.Silent = true;
             }
 
-            MergeSplitAssets(path, true);
             var files = Directory.GetFiles(path, "*.*", SearchOption.AllDirectories).ToList();
             if (Game != null)
             {
                 files = Game.Hooks.OrderFiles(files.ToArray()).ToList();
             }
-            var toReadFile = ProcessingSplitFiles(files);
+            var toReadFile = SplitFile.Join(files);
             Load(toReadFile);
 
             if (Silent)
@@ -513,18 +495,9 @@ namespace AnimeStudio
                                 var sharedFilePath = Path.Combine(Path.GetDirectoryName(reader.FullPath), sharedFileName);
                                 if (!noexistFiles.Contains(sharedFilePath))
                                 {
-                                    if (!File.Exists(sharedFilePath))
+                                    if (SplitFile.Find(Path.GetDirectoryName(reader.FullPath), sharedFileName) is { } found)
                                     {
-                                        var findFiles = Directory.GetFiles(Path.GetDirectoryName(reader.FullPath), sharedFileName, SearchOption.AllDirectories);
-                                        if (findFiles.Length > 0)
-                                        {
-                                            Logger.Verbose($"Found {findFiles.Length} matching files, picking first file {findFiles[0]} !!");
-                                            sharedFilePath = findFiles[0];
-                                        }
-                                    }
-                                    if (File.Exists(sharedFilePath))
-                                    {
-                                        importFiles.Add(sharedFilePath);
+                                        importFiles.Add(found);
                                         importFilesHash.Add(sharedFileName);
                                     }
                                     else
@@ -1003,7 +976,7 @@ namespace AnimeStudio
             {
                 if (locatedSources.TryGetValue(source, out var files))
                     return files;
-                if (!File.Exists(source))
+                if (!SplitFile.Exists(source))
                     throw new FileNotFoundException($"{source} was moved or deleted since the state was saved", source);
                 Logger.Verbose($"Opening {source} again for the saved state");
                 files = new Dictionary<string, Located>(StringComparer.OrdinalIgnoreCase);

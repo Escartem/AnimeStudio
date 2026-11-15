@@ -274,7 +274,7 @@ namespace AnimeStudio.GUI.ViewModels
                         continue;
                     if (!exists.TryGetValue(entry.Source, out var found))
                     {
-                        exists[entry.Source] = found = File.Exists(entry.Source);
+                        exists[entry.Source] = found = SplitFile.Exists(entry.Source);
                         if (!found)
                             Logger.Warning($"Unable to find file {entry.Source}, skipping...");
                     }

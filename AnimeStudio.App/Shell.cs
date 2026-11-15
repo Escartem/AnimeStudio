@@ -12,6 +12,8 @@ namespace AnimeStudio.App
 
         public static void RevealFile(string path)
         {
+            if (!File.Exists(path) && File.Exists(path + ".split0"))
+                path += ".split0";
             try
             {
                 if (OperatingSystem.IsWindows())

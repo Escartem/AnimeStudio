@@ -15,11 +15,7 @@ namespace AnimeStudio.App
 
         public sealed record Source(string Path, long Length, DateTime LastWriteUtc)
         {
-            public bool IsUnchanged()
-            {
-                var info = new FileInfo(Path);
-                return info.Exists && info.Length == Length && info.LastWriteTimeUtc == LastWriteUtc;
-            }
+            public bool IsUnchanged() => SplitFile.GetInfo(Path) == (Length, LastWriteUtc);
         }
 
         public sealed record Header(GameType GameType, string GameName, string Title, DateTime Saved, string AppVersion, int FileCount, int RowCount, IReadOnlyList<Source> Sources)
@@ -49,11 +45,12 @@ namespace AnimeStudio.App
             var fileIndex = new Dictionary<SerializedFile, int>(files.Count, ReferenceEqualityComparer.Instance);
             for (var i = 0; i < files.Count; i++)
                 fileIndex[files[i]] = i;
-            var sources = manager.SourcePaths().Where(File.Exists).Select(x =>
+            var sources = new List<Source>();
+            foreach (var source in manager.SourcePaths())
             {
-                var info = new FileInfo(x);
-                return new Source(x, info.Length, info.LastWriteTimeUtc);
-            }).ToList();
+                if (SplitFile.GetInfo(source) is { } info)
+                    sources.Add(new Source(source, info.Length, info.LastWriteUtc));
+            }
 
             // a failed save keeps the previous state
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));

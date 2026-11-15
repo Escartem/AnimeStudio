@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 
 namespace AnimeStudio
 {
@@ -40,19 +41,10 @@ namespace AnimeStudio
                     return reader;
                 }
                 var assetsFileDirectory = Path.GetDirectoryName(assetsFile.fullName);
-                var resourceFilePath = Path.Combine(assetsFileDirectory, resourceFileName);
-                if (!File.Exists(resourceFilePath))
-                {
-                    var findFiles = Directory.GetFiles(assetsFileDirectory, resourceFileName, SearchOption.AllDirectories);
-                    if (findFiles.Length > 0)
-                    {
-                        resourceFilePath = findFiles[0];
-                    }
-                }
-                if (File.Exists(resourceFilePath))
+                if (SplitFile.Find(assetsFileDirectory, resourceFileName) is { } resourceFilePath)
                 {
                     needSearch = false;
-                    reader = new BinaryReader(File.OpenRead(resourceFilePath));
+                    reader = new BinaryReader(SplitFile.OpenRead(resourceFilePath));
                     if (!assetsFile.assetsManager.AddResourceReader(resourceFileName, reader))
                     {
                         reader.Dispose();
@@ -84,7 +76,7 @@ namespace AnimeStudio
             lock (binaryReader)
             {
                 binaryReader.BaseStream.Position = offset;
-                binaryReader.Read(buff, 0, (int)size);
+                binaryReader.BaseStream.ReadAtLeast(buff.AsSpan(0, (int)size), (int)size, throwOnEndOfStream: false);
             }
         }
 

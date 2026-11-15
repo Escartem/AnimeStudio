@@ -140,7 +140,7 @@ namespace AnimeStudio.LayoutCheck
 
             Logger.Default = new ConsoleLogger();
             var assetsManager = new AssetsManager { Game = game, Silent = true, ResolveDependencies = false };
-            assetsManager.LoadFiles(files, mergeSplitAssets: false);
+            assetsManager.LoadFiles(files);
 
             var seen = new HashSet<(string, int, TypeTree)>();
             int identical = 0, layoutOnly = 0, differ = 0, missing = 0, filesWithTrees = 0;
@@ -209,7 +209,7 @@ namespace AnimeStudio.LayoutCheck
                 Logger.Flags = (LoggerEvent)~0 & ~LoggerEvent.Verbose;
             }
             var assetsManager = new AssetsManager { Game = game, Silent = !log, ResolveDependencies = false };
-            assetsManager.LoadFiles(files, mergeSplitAssets: false);
+            assetsManager.LoadFiles(files);
             return assetsManager;
         }
 

@@ -157,11 +157,7 @@ namespace AnimeStudio.CLI
             var catalogOptions = new CatalogOptions { IncludeExportableTypes = true, IncludeModelGameObjects = true, BuildScene = false };
             var index = 0;
 
-            var path = Path.GetDirectoryName(Path.GetFullPath(files[0]));
-            ImportHelper.MergeSplitAssets(path);
-            var toReadFile = ImportHelper.ProcessingSplitFiles(files.ToList());
-
-            foreach (var file in toReadFile)
+            foreach (var file in SplitFile.Join(files))
             {
                 context.AssetsManager.LoadFiles(file);
                 if (context.AssetsManager.assetsFileList.Count > 0)

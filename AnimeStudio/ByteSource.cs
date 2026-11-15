@@ -40,6 +40,9 @@ namespace AnimeStudio
                 case FileStream file:
                     origin = 0;
                     return FileSource.Open(file.Name);
+                case SplitStream split:
+                    origin = 0;
+                    return new SplitSource(split.Path);
                 case MemoryStream memory when memory.TryGetBuffer(out var segment):
                     origin = 0;
                     return new ArraySource(segment);
