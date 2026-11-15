@@ -10,7 +10,7 @@
 		<PackageReference Include="Kyaru.Texture2DDecoder" Version="0.17.1" />
 		<PackageReference Include="Kyaru.Texture2DDecoder.Windows" Version="0.2.0" />
 		<PackageReference Include="Kyaru.Texture2DDecoder.Linux" Version="0.2.0" />
-		<PackageReference Include="MessagePack" Version="3.1.4" />
+		<PackageReference Include="MessagePack" Version="3.1.12" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="Portable.BouncyCastle" Version="1.9.0" />
 		<PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
