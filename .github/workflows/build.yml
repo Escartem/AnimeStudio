@@ -69,6 +69,7 @@ jobs:
         run: |
           $installer = Join-Path $env:RUNNER_TEMP 'fbxsdk.exe'
           Invoke-WebRequest 'https://damassets.autodesk.net/content/dam/autodesk/www/files/fbx202037_fbxsdk_vs2022_win.exe' -OutFile $installer
+          if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne '6911DF36F6430DA6472DC48859A419F11AD6A69C376416EC6A7E369DD5A712A6') { throw 'The FBX SDK installer changed' }
           Start-Process $installer -ArgumentList '/S' -Wait
           if (-not (Test-Path 'C:\Program Files\Autodesk\FBX\FBX SDK\2020.3.7\include\fbxsdk.h')) { throw 'FBX SDK install failed' }
 
