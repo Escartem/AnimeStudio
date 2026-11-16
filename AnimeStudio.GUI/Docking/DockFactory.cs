@@ -271,7 +271,17 @@ namespace AnimeStudio.GUI.Docking
             FloatingWindow.KeepOnTop = onTop;
             Dock.Settings.DockSettings.UseOwnerForFloatingWindows = onTop;
             foreach (var window in HostWindows.OfType<FloatingWindow>())
+            {
                 window.ApplyKeepOnTop();
+                if (onTop)
+                    window.BringToFront();
+            }
+        }
+
+        public void SetFloatingEnabled(bool enabled)
+        {
+            foreach (var window in HostWindows.OfType<FloatingWindow>())
+                window.IsEnabled = enabled;
         }
 
         // dock keeps the window open without panels

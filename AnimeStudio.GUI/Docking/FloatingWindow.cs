@@ -15,6 +15,12 @@ namespace AnimeStudio.GUI.Docking
         [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
         private static partial nint SetWindowLongPtr(nint window, int index, nint value);
 
+        private const uint NoSize = 1, NoMove = 2, NoActivate = 0x10;
+
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+
         public static bool KeepOnTop { get; set; } = true;
 
         protected override Type StyleKeyOverride => typeof(HostWindow);
@@ -61,6 +67,16 @@ namespace AnimeStudio.GUI.Docking
             if (KeepOnTop && MainWindow is { } main && main != this && main.TryGetPlatformHandle()?.Handle is { } handle)
                 owner = handle;
             SetWindowLongPtr(own, OwnerIndex, owner);
+        }
+
+        public void BringToFront()
+        {
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+            if (OperatingSystem.IsWindows() && TryGetPlatformHandle()?.Handle is { } own)
+                SetWindowPos(own, 0, 0, 0, 0, 0, NoSize | NoMove | NoActivate);
+            else
+                Activate();
         }
     }
 }
