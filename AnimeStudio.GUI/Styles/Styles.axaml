@@ -63,6 +63,22 @@
         <Setter Property="Width" Value="9" />
         <Setter Property="Height" Value="5" />
     </Style>
+    <Style Selector="DataGridColumnHeader.ascending /template/ Path#SortIcon">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="Data" Value="{StaticResource DataGridSortIconAscendingPath}" />
+    </Style>
+    <Style Selector="DataGridColumnHeader.descending /template/ Path#SortIcon">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="Data" Value="{StaticResource DataGridSortIconDescendingPath}" />
+    </Style>
+    <!-- Over the grid, so it doesn't move when the bar appears. -->
+    <Style Selector="ProgressBar.busy">
+        <Setter Property="IsIndeterminate" Value="True" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Height" Value="4" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
     <Style Selector="DataGridCell">
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="FontSize" Value="12" />

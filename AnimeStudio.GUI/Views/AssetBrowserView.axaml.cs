@@ -9,12 +9,8 @@ namespace AnimeStudio.GUI.Views
         public AssetBrowserView()
         {
             InitializeComponent();
-            Grid.Sorting += (_, e) =>
-            {
-                e.Handled = true;
-                if (DataContext is AssetBrowserViewModel vm && e.Column.Tag is string column)
-                    _ = vm.SortAsync(column);
-            };
+            Grid.SortRequested += column => _ = (DataContext as AssetBrowserViewModel)?.SortAsync(column);
+            TypesButton.Flyout.Closed += (_, _) => _ = (DataContext as AssetBrowserViewModel)?.ApplyTypesAsync();
             DataContextChanged += (_, _) =>
             {
                 if (DataContext is AssetBrowserViewModel vm)

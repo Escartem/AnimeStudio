@@ -18,7 +18,7 @@ namespace AnimeStudio.GUI.Views
         public AssetListView()
         {
             InitializeComponent();
-            Grid.Sorting += OnSorting;
+            Grid.SortRequested += OnSort;
             Grid.LoadingRow += (_, e) =>
             {
                 if (e.Row.DataContext is AssetRow row)
@@ -40,10 +40,9 @@ namespace AnimeStudio.GUI.Views
 
         private AssetListViewModel ViewModel => DataContext as AssetListViewModel;
 
-        private void OnSorting(object sender, DataGridColumnEventArgs e)
+        private void OnSort(string header)
         {
-            e.Handled = true;
-            if (ViewModel != null && Enum.TryParse<AssetColumn>(e.Column.Tag as string, out var column))
+            if (ViewModel != null && Enum.TryParse<AssetColumn>(header, out var column))
                 _ = ViewModel.SortAsync(column);
         }
 

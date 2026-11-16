@@ -29,7 +29,8 @@ namespace AnimeStudio.GUI.ViewModels
         // by reference, AssetEntry is a record and identical entries would be merged
         private Dictionary<AssetEntry, int> entryPositions = new(ReferenceEqualityComparer.Instance);
         private CancellationTokenSource queryCts;
-        private (string Column, bool Descending)? sort;
+        private bool updatingTypes;
+        private bool typesChanged;
 
         public static IReadOnlyList<string> DiffModes { get; } = new[] { "Assets Only in First Map", "Assets Only in Second Map", "Assets with Differences" };
 
@@ -43,6 +44,8 @@ namespace AnimeStudio.GUI.ViewModels
         [ObservableProperty] private bool hasFirst;
         [ObservableProperty] private bool hasSecond;
         [ObservableProperty] private bool isBusy;
+        [ObservableProperty] private string sortColumn;
+        [ObservableProperty] private bool sortDescending;
 
         public ObservableCollection<TypeFilterItem> Types { get; } = new();
         // only read when needed, copying a selection of millions of rows is slow
@@ -91,7 +94,8 @@ namespace AnimeStudio.GUI.ViewModels
         {
             first = loaded;
             HasFirst = first.Count > 0;
-            sort = null;
+            SortColumn = null;
+            Types.Clear();
         });
 
         [RelayCommand]
@@ -147,11 +151,41 @@ namespace AnimeStudio.GUI.ViewModels
             entries = list;
             entryPositions = positions;
 
+            var hidden = Types.Where(x => !x.IsChecked).Select(x => x.Type).ToHashSet();
             Types.Clear();
-            Types.Add(new TypeFilterItem { IsChecked = true });
-            foreach (var type in types)
-                Types.Add(new TypeFilterItem { Type = type });
+            var items = types.Select(x => new TypeFilterItem { Type = x, IsChecked = !hidden.Contains(x) }).ToList();
+            Types.Add(new TypeFilterItem { IsChecked = items.All(x => x.IsChecked) });
+            foreach (var item in items)
+                Types.Add(item);
+            foreach (var item in Types)
+                item.PropertyChanged += (_, _) => OnTypeChanged(item);
             await SearchAsync();
+        }
+
+        private void OnTypeChanged(TypeFilterItem item)
+        {
+            if (updatingTypes)
+                return;
+            updatingTypes = true;
+            if (item == Types[0])
+            {
+                foreach (var type in Types)
+                    type.IsChecked = item.IsChecked;
+            }
+            else
+            {
+                Types[0].IsChecked = Types.Skip(1).All(x => x.IsChecked);
+            }
+            updatingTypes = false;
+            typesChanged = true;
+        }
+
+        public Task ApplyTypesAsync()
+        {
+            if (!typesChanged)
+                return Task.CompletedTask;
+            typesChanged = false;
+            return SearchAsync();
         }
 
         [RelayCommand]
@@ -186,11 +220,11 @@ namespace AnimeStudio.GUI.ViewModels
             var cts = queryCts = new CancellationTokenSource();
             var source = entries;
             var positions = entryPositions;
-            var currentSort = sort;
+            (string Column, bool Descending)? currentSort = SortColumn == null ? null : (SortColumn, SortDescending);
             IndexedList<AssetEntry> result;
             try
             {
-                result = await Task.Run(() =>
+                var query = Task.Run(() =>
                 {
                     var matches = new List<int>(source.Count);
                     for (var i = 0; i < source.Count; i++)
@@ -230,10 +264,18 @@ namespace AnimeStudio.GUI.ViewModels
                     }
                     return new IndexedList<AssetEntry>(source, indices, positions);
                 }, cts.Token);
+                if (await Task.WhenAny(query, Task.Delay(AssetListViewModel.BusyDelay)) != query && cts == queryCts)
+                    IsBusy = true;
+                result = await query;
             }
             catch (OperationCanceledException)
             {
                 return;
+            }
+            finally
+            {
+                if (cts == queryCts)
+                    IsBusy = false;
             }
             if (!cts.IsCancellationRequested && source == entries)
                 Rows = result;
@@ -241,7 +283,8 @@ namespace AnimeStudio.GUI.ViewModels
 
         public Task SortAsync(string column)
         {
-            sort = (column, sort?.Column == column && !sort.Value.Descending);
+            SortDescending = SortColumn == column && !SortDescending;
+            SortColumn = column;
             return SearchAsync();
         }
 
@@ -344,24 +387,31 @@ namespace AnimeStudio.GUI.ViewModels
             var folder = await Shell.Dialogs.PickFolderAsync("Select your new folder");
             if (folder == null)
                 return;
-            var view = Rows;
-            var missing = await Task.Run(() =>
+            await Shell.RunTaskAsync(TaskKind.AssetMap, $"Relocating the sources to {Path.GetFileName(folder)}", async task =>
             {
-                var files = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
-                    .GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-                    .ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
-                var count = 0;
-                foreach (var entry in view)
+                var view = Rows;
+                session.Status.SetStatus($"Listing the files of {folder}...");
+                var missing = await Task.Run(() =>
                 {
-                    if (files.TryGetValue(Path.GetFileName(entry.Source), out var newPath))
-                        entry.Source = newPath;
-                    else
-                        count++;
-                }
-                return count;
+                    var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                    {
+                        task.Token.ThrowIfCancellationRequested();
+                        files[Path.GetFileName(file)] = file;
+                    }
+                    var count = 0;
+                    foreach (var entry in view)
+                    {
+                        if (files.TryGetValue(Path.GetFileName(entry.Source), out var newPath))
+                            entry.Source = newPath;
+                        else
+                            count++;
+                    }
+                    return count;
+                }, task.Token);
+                Rows = new IndexedList<AssetEntry>(view.Source, view.Indices, entryPositions);
+                Logger.Info($"Relocated sources folder ! Unmoved assets because of missing file : {missing}.");
             });
-            Rows = new IndexedList<AssetEntry>(view.Source, view.Indices);
-            Logger.Info($"Relocated sources folder ! Unmoved assets because of missing file : {missing}.");
         }
     }
 }

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AnimeStudio.GUI.ViewModels"
              xmlns:core="using:AnimeStudio"
+             xmlns:v="using:AnimeStudio.GUI.Views"
              x:Class="AnimeStudio.GUI.Views.AssetBrowserView"
              x:DataType="vm:AssetBrowserViewModel">
     <DockPanel>
@@ -26,7 +27,7 @@
             <TextBox Grid.Column="2" PlaceholderText="Source" Text="{Binding SourceFilter}" Margin="0,0,4,0" />
             <TextBox Grid.Column="3" PlaceholderText="PathID" Text="{Binding PathFilter}" Margin="0,0,4,0" />
             <TextBox Grid.Column="4" PlaceholderText="Hash" Text="{Binding HashFilter}" Margin="0,0,4,0" />
-            <DropDownButton Grid.Column="5" Content="Select Types" Margin="0,0,4,0">
+            <DropDownButton x:Name="TypesButton" Grid.Column="5" Content="Select Types" Margin="0,0,4,0">
                 <DropDownButton.Flyout>
                     <Flyout Placement="BottomEdgeAlignedRight">
                         <ScrollViewer MaxHeight="500">
@@ -43,17 +44,20 @@
             </DropDownButton>
             <Button Grid.Column="6" Content="Search" Command="{Binding SearchCommand}" />
         </Grid>
-        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="4" />
-        <DataGrid x:Name="Grid" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
-                  SelectionMode="Extended" CanUserSortColumns="True" CanUserResizeColumns="True" RowHeight="20">
+        <Panel>
+        <v:SortedGrid x:Name="Grid" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+                  SortColumn="{Binding SortColumn}" SortDescending="{Binding SortDescending}"
+                  SelectionMode="Extended" CanUserSortColumns="True" CanUserReorderColumns="True" CanUserResizeColumns="True" RowHeight="20">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Name" Tag="Name" Width="220" Binding="{Binding Name}" x:DataType="core:AssetEntry" />
-                <DataGridTextColumn Header="Container" Tag="Container" Width="220" Binding="{Binding Container}" x:DataType="core:AssetEntry" />
-                <DataGridTextColumn Header="Source" Tag="Source" Width="260" Binding="{Binding Source}" x:DataType="core:AssetEntry" />
-                <DataGridTextColumn Header="PathID" Tag="PathID" Width="150" Binding="{Binding PathID}" x:DataType="core:AssetEntry" />
-                <DataGridTextColumn Header="Type" Tag="Type" Width="110" Binding="{Binding Type}" x:DataType="core:AssetEntry" />
-                <DataGridTextColumn Header="Hash" Tag="Hash" Width="*" Binding="{Binding Hash}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="Name" Width="220" Binding="{Binding Name}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="Container" Width="220" Binding="{Binding Container}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="Source" Width="260" Binding="{Binding Source}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="PathID" Width="150" Binding="{Binding PathID}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="Type" Width="110" Binding="{Binding Type}" x:DataType="core:AssetEntry" />
+                <DataGridTextColumn Header="Hash" Width="240" Binding="{Binding Hash}" x:DataType="core:AssetEntry" />
             </DataGrid.Columns>
-        </DataGrid>
+        </v:SortedGrid>
+        <ProgressBar Classes="busy" IsVisible="{Binding IsBusy}" />
+        </Panel>
     </DockPanel>
 </UserControl>

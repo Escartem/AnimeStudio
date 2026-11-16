@@ -24,10 +24,12 @@ namespace AnimeStudio.GUI.ViewModels
     public partial class AssetListViewModel : ToolViewModel
     {
         private const int HashQueueLimit = 512;
+        internal const int BusyDelay = 150;
 
         private readonly StudioSession session;
         private readonly DispatcherTimer searchDebounce;
         private CancellationTokenSource queryCts;
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(SortColumn)), NotifyPropertyChangedFor(nameof(SortDescending))]
         private AssetSort? sort;
         private bool updatingTypes;
         private bool resettingSearch;
@@ -40,10 +42,12 @@ namespace AnimeStudio.GUI.ViewModels
         [ObservableProperty] private IndexedRowList rows = IndexedRowList.Empty;
         [ObservableProperty] private string searchText = string.Empty;
         [ObservableProperty] private AssetRow selectedRow;
+        [ObservableProperty] private bool isBusy;
 
         public ObservableCollection<TypeFilterItem> TypeFilters { get; } = new();
         public IList<AssetRow> SelectedRows { get; set; } = new List<AssetRow>();
-        public AssetSort? Sort => sort;
+        public string SortColumn => Sort?.Column.ToString();
+        public bool SortDescending => Sort?.Descending == true;
 
         public event Action<AssetRow> RowSelected;
 
@@ -84,7 +88,7 @@ namespace AnimeStudio.GUI.ViewModels
         public void OnCatalogChanged()
         {
             queryCts?.Cancel();
-            sort = null;
+            Sort = null;
             lock (hashQueue)
             {
                 hashQueue.Clear();
@@ -109,6 +113,19 @@ namespace AnimeStudio.GUI.ViewModels
             {
                 Show(new IndexedRowList(Catalog.Rows, Enumerable.Range(0, Catalog.Rows.Count).ToArray()));
             }
+        }
+
+        public void OnRowsChanged()
+        {
+            var picked = TypeFilters.Where(x => x.IsChecked && x.Type != null).Select(x => x.Type.Value).ToHashSet();
+            var types = Catalog.GetTypes();
+            updatingTypes = true;
+            TypeFilters.Clear();
+            TypeFilters.Add(CreateTypeFilter(null, !types.Any(picked.Contains)));
+            foreach (var type in types)
+                TypeFilters.Add(CreateTypeFilter(type, picked.Contains(type)));
+            updatingTypes = false;
+            _ = ApplyQueryAsync();
         }
 
         private TypeFilterItem CreateTypeFilter(ClassIDType? type, bool isChecked)
@@ -145,7 +162,7 @@ namespace AnimeStudio.GUI.ViewModels
 
         public async Task SortAsync(AssetColumn column)
         {
-            sort = new AssetSort(column, sort?.Column == column && !sort.Value.Descending);
+            Sort = new AssetSort(column, Sort?.Column == column && !Sort.Value.Descending);
             if (column == AssetColumn.Hash && Catalog.Rows.Any(x => !x.HasHash))
             {
                 var rows = Catalog.Rows;
@@ -182,15 +199,23 @@ namespace AnimeStudio.GUI.ViewModels
             queryCts?.Cancel();
             var cts = queryCts = new CancellationTokenSource();
             var source = Catalog.Rows;
-            var currentSort = sort;
+            var currentSort = Sort;
             int[] result;
             try
             {
-                result = await Task.Run(() => AssetQuery.Run(source, filter, currentSort, cts.Token), cts.Token);
+                var query = Task.Run(() => AssetQuery.Run(source, filter, currentSort, cts.Token), cts.Token);
+                if (await Task.WhenAny(query, Task.Delay(BusyDelay)) != query && cts == queryCts)
+                    IsBusy = true;
+                result = await query;
             }
             catch (OperationCanceledException)
             {
                 return;
+            }
+            finally
+            {
+                if (cts == queryCts)
+                    IsBusy = false;
             }
             if (!cts.IsCancellationRequested && source == Catalog.Rows)
                 Show(new IndexedRowList(source, result));
