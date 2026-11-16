@@ -63,7 +63,37 @@ namespace AnimeStudio.App
             return new AssetCatalog(rows, scene, classes, productName);
         }
 
-        private List<AssetRow> BuildRows(AssetsManager manager, CancellationToken token, int index, out string productName)
+        public AssetCatalog Rebuild(AssetCatalog current, CancellationToken token)
+        {
+            var known = new Dictionary<(SerializedFile, long), AssetRow>(current.Rows.Count);
+            foreach (var row in current.Rows)
+            {
+                if (row.SourceFile != null)
+                    known.TryAdd(row.Key, row);
+            }
+            // the scene is already built, new rows of components are linked from their GameObject
+            var nodes = options.DisplayAll ? current.Scene.GameObjectNodes() : null;
+            var links = new List<(PPtr<Component> Component, int Node)>();
+            var rows = BuildRows(context.AssetsManager, token, 0, out _, known, m_GameObject =>
+            {
+                if (nodes != null && nodes.TryGetValue((m_GameObject.assetsFile, m_GameObject.m_PathID), out var node))
+                    links.AddRange(m_GameObject.m_Components.Select(x => (x, node)));
+            });
+            if (links.Count > 0)
+            {
+                var unlinked = rows.Where(x => x.SceneNode < 0).ToDictionary(x => x.Key);
+                foreach (var (component, node) in links)
+                {
+                    if (component.TryGetInfo(out var file, out var info) && unlinked.TryGetValue((file, info.m_PathID), out var row))
+                        row.SceneNode = node;
+                }
+            }
+            rows.AddRange(current.Rows.Where(x => x.IsVirtual));
+            return current.WithRows(rows);
+        }
+
+        private List<AssetRow> BuildRows(AssetsManager manager, CancellationToken token, int index, out string productName,
+            Dictionary<(SerializedFile, long), AssetRow> known = null, Action<GameObject> onGameObject = null)
         {
             status("Building asset list...");
             productName = null;
@@ -105,6 +135,18 @@ namespace AnimeStudio.App
                         continue;
                     if (!options.DisplayAll && !keep && !sceneObject && !type.CanExport())
                         continue;
+                    AssetRow listed = null;
+                    if (known != null && !keep && !sceneObject && known.TryGetValue((assetsFile, info.m_PathID), out listed))
+                    {
+                        if (options.DisplayAll || ExportableClasses.Contains(ObjectFactory.ClassOf(type)))
+                        {
+                            listed.Index = index++;
+                            listed.Container = string.Empty;
+                            rows.Add(listed);
+                            rowByKey.Add(listed.Key, listed);
+                        }
+                        continue;
+                    }
                     Object asset = null;
                     var summary = keep || sceneObject ? null : info.summary;
                     if (summary == null)
@@ -174,6 +216,10 @@ namespace AnimeStudio.App
 
                     var row = asset != null ? new AssetRow(asset) : new AssetRow(assetsFile, info, NameOf(summary));
                     row.Index = rowIndex;
+                    if (known != null && known.TryGetValue(row.Key, out listed))
+                        row.SceneNode = listed.SceneNode;
+                    if (asset is GameObject listedObject)
+                        onGameObject?.Invoke(listedObject);
                     row.FullSize = summary.FullSize;
                     if (row.Name == "")
                         row.Name = row.TypeString + "#" + rowIndex;

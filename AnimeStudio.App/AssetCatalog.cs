@@ -41,6 +41,8 @@ namespace AnimeStudio.App
             ProductName = productName;
         }
 
+        public AssetCatalog WithRows(List<AssetRow> rows) => new(rows, Scene, Classes, ProductName) { names = names };
+
         public ClassIDType[] GetTypes() => Rows.Select(x => x.Type).Distinct().OrderBy(AssetRow.GetTypeName).ToArray();
     }
 }

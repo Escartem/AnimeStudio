@@ -248,6 +248,18 @@ namespace AnimeStudio.GUI.Core
             return new LoadResult(title, files.Count, catalog.Rows.Count, summary);
         }
 
+        public async Task<bool> RebuildRowsAsync(CancellationToken token)
+        {
+            var current = Catalog;
+            if (AssetsManager.assetsFileList.Count == 0)
+                return false;
+            var builder = new CatalogBuilder(Context, Settings.ToCatalogOptions(), Status.SetStatus);
+            var rebuilt = await Task.Run(() => AssetIo.Shared(() => builder.Rebuild(current, token), token), token);
+            Catalog = rebuilt;
+            Status.SetStatus($"{rebuilt.Rows.Count} assets listed");
+            return true;
+        }
+
         #region Saved state
         public string CannotSaveStateReason()
         {

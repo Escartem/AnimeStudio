@@ -66,15 +66,26 @@ namespace AnimeStudio.GUI.ViewModels
             changed?.Invoke();
         }
 
-        public bool DisplayAll { get => Settings.DisplayAll; set => Set(() => Settings.DisplayAll = value); }
+        public async Task RefreshAssetListAsync()
+        {
+            if (Session.AssetsManager.assetsFileList.Count == 0)
+                return;
+            await RunTaskAsync(TaskKind.AssetList, "Updating the asset list", async task =>
+            {
+                if (await Session.RebuildRowsAsync(task.Token))
+                    AssetList.OnRowsChanged();
+            });
+        }
+
+        public bool DisplayAll { get => Settings.DisplayAll; set => Set(() => Settings.DisplayAll = value, () => _ = RefreshAssetListAsync()); }
         public bool EnablePreview { get => Settings.EnablePreview; set => Set(() => Settings.EnablePreview = value, Preview.Refresh); }
         public bool DisplayInfo { get => Settings.DisplayInfo; set => Set(() => Settings.DisplayInfo = value, Preview.UpdateInfo); }
-        public bool EnableModelPreview { get => Settings.EnableModelPreview; set => Set(() => Settings.EnableModelPreview = value); }
+        public bool EnableModelPreview { get => Settings.EnableModelPreview; set => Set(() => Settings.EnableModelPreview = value, Preview.Refresh); }
         public bool ModelsOnly { get => Settings.ModelsOnly; set => Set(() => Settings.ModelsOnly = value, () => _ = AssetList.ApplyQueryAsync()); }
         public bool ResolveDependencies { get => Settings.ResolveDependencies; set => Set(() => Settings.ResolveDependencies = value, Session.ApplySettings); }
         public bool AllowDuplicates { get => Settings.AllowDuplicates; set => Set(() => Settings.AllowDuplicates = value); }
-        public bool UseBundleContainerName { get => Settings.UseBundleContainerName; set => Set(() => Settings.UseBundleContainerName = value); }
-        public bool SkipContainer { get => Settings.SkipContainer; set => Set(() => Settings.SkipContainer = value); }
+        public bool UseBundleContainerName { get => Settings.UseBundleContainerName; set => Set(() => Settings.UseBundleContainerName = value, () => _ = RefreshAssetListAsync()); }
+        public bool SkipContainer { get => Settings.SkipContainer; set => Set(() => Settings.SkipContainer = value, () => _ = RefreshAssetListAsync()); }
         public bool AutoSaveState { get => Settings.AutoSaveState; set => Set(() => Settings.AutoSaveState = value); }
 
         public bool CloseSaveAsk { get => Settings.CloseSave == CloseSaveMode.Ask; set { if (value) SetCloseSave(CloseSaveMode.Ask); } }

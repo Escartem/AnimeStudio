@@ -17,6 +17,7 @@ namespace AnimeStudio.GUI.Core.Tasks
     // Supersedes: users of these are cancelled when the task is queued, Modal: covers the panels, Brief: not listed once finished
     public sealed record TaskKind(string Name, TaskResource Reads, TaskResource Writes, TaskResource Supersedes = TaskResource.None, bool Modal = false, bool Brief = false)
     {
+        public static readonly TaskKind AssetList = new("Asset list", TaskResource.Assets | TaskResource.Maps, TaskResource.None, Modal: true, Brief: true);
         public static readonly TaskKind Measure = new("Measure", TaskResource.None, TaskResource.None, Brief: true);
         public static readonly TaskKind Load = new("Load", TaskResource.Game | TaskResource.Maps, TaskResource.Assets, TaskResource.Assets, Modal: true);
         public static readonly TaskKind RestoreState = new("Restore state", TaskResource.None, TaskResource.Assets | TaskResource.Game, TaskResource.Assets, Modal: true);

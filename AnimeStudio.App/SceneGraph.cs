@@ -75,6 +75,17 @@ namespace AnimeStudio.App
             return id;
         }
 
+        internal Dictionary<(SerializedFile, long), int> GameObjectNodes()
+        {
+            var result = new Dictionary<(SerializedFile, long), int>(nodes.Count);
+            for (var i = 0; i < nodes.Count; i++)
+            {
+                if (nodes[i].File != null)
+                    result.TryAdd((nodes[i].File, nodes[i].PathID), i);
+            }
+            return result;
+        }
+
         internal int AddNode(string name, SerializedFile file = null, long pathID = 0, bool hasModel = false)
         {
             nodes.Add(new Node

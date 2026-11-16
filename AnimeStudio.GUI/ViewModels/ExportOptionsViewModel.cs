@@ -181,10 +181,13 @@ namespace AnimeStudio.GUI.ViewModels
 
         private void Save(StudioSettings source)
         {
+            var typesChanged = session.Settings.Types.Count != source.Types.Count || session.Settings.Types.Except(source.Types).Any();
             session.Settings.CopyExportOptionsFrom(source);
             session.SaveSettings();
             session.ApplySettings();
             Load();
+            if (typesChanged)
+                _ = Shell.RefreshAssetListAsync();
         }
     }
 }
