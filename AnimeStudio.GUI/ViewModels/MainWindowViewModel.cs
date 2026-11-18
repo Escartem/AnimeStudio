@@ -43,9 +43,10 @@ namespace AnimeStudio.GUI.ViewModels
         [ObservableProperty] private IRootDock layout;
         [ObservableProperty] private string title = BaseTitle;
         [ObservableProperty] private string statusText = ReadyText;
-        [ObservableProperty, NotifyPropertyChangedFor(nameof(HasErrors))] private int errorCount;
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(HasErrors)), NotifyPropertyChangedFor(nameof(ErrorsText))] private int errorCount;
 
         public bool HasErrors => ErrorCount > 0;
+        public string ErrorsText => ErrorCount == 1 ? "1 error" : $"{ErrorCount} errors";
 
         public TasksViewModel Tasks { get; }
         public ResourceUsageViewModel Resources { get; } = new();
@@ -127,6 +128,7 @@ namespace AnimeStudio.GUI.ViewModels
                 Preview.Show(row);
                 Dump.Show(row);
             };
+            Log.Cleared += () => ErrorCount = 0;
             session.Context.RequestAssemblyFolder = RequestAssemblyFolder;
 
             InitializeOptions();
@@ -218,8 +220,8 @@ namespace AnimeStudio.GUI.ViewModels
         [RelayCommand]
         private void ShowErrors()
         {
-            ErrorCount = 0;
             Factory.Show(ToolIds.Log);
+            Log.ShowLastError();
         }
     }
 }

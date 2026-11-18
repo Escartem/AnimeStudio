@@ -141,7 +141,7 @@
     // Log panel
     "AppLogTimeBrush": "#808080",
     "AppLogErrorBrush": "#F48771",
-    "AppLogWarningBrush": "#DCDCAA",
+    "AppLogWarningBrush": "#E5B80B",
     "AppLogInfoBrush": "#DCDCDC",
     "AppLogDebugBrush": "#9CDCFE",
     "AppLogVerboseBrush": "#808080",

@@ -12,7 +12,7 @@
                 <CheckBox Content="Auto scroll" IsChecked="{Binding AutoScroll}" />
             </StackPanel>
         </Border>
-        <ListBox x:Name="LogList" ItemsSource="{Binding Lines}" SelectionMode="Multiple" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="12"
+        <ListBox x:Name="LogList" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" SelectionMode="Multiple" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="12"
                  Background="{DynamicResource AppEditorBrush}" DoubleTapped="OnLineDoubleTapped">
             <ListBox.ContextMenu>
                 <ContextMenu>

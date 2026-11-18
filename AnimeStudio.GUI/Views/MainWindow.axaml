@@ -234,7 +234,7 @@
                 </StackPanel>
                 <Button Grid.Column="2" Command="{Binding ShowErrorsCommand}" IsVisible="{Binding HasErrors}" Margin="8,0" ToolTip.Tip="Show the Log">
                     <TextBlock>
-                        <Run Text="&#x26A0; " /><Run Text="{Binding ErrorCount}" /><Run Text=" errors" />
+                        <Run Text="&#x26A0; " /><Run Text="{Binding ErrorsText}" />
                     </TextBlock>
                 </Button>
                 <Button Grid.Column="3" ToolTip.Tip="Tasks" HorizontalContentAlignment="Stretch">

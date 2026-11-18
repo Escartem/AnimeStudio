@@ -24,7 +24,10 @@ namespace AnimeStudio.GUI.Core
         private static readonly Regex pattern = new(
             @"(?<url>https?://[^\s""'<>]+)" +
             @"|(?<quoted>""[^""\r\n]*""|(?<!\w)'[^'\r\n]{1,80}'(?!\w))" +
-            @"|(?<path>(?:[A-Za-z]:[\\/]|\\\\)[^\s""'<>|,]*|(?:[\w.\-]+[\\/])+[\w.\-]+)" +
+            // folders can have spaces, the last part only with an extension or at the end of a Loading line
+            @"|(?<path>(?:[A-Za-z]:[\\/]|\\\\)(?:[^\\/:*?""<>|\r\n]+[\\/])*" +
+            @"(?:[^\\/:*?""<>|\r\n,]*?\.[A-Za-z0-9]{1,10}(?=[\s,;:)]|$)|(?<=^Loading .*)[^\\/:*?""<>|\r\n]+$|[^\s\\/:*?""'<>|,]*)" +
+            @"|(?:[\w.\-]+[\\/])+[\w.\-]+)" +
             @"|(?<number>\b0x[0-9A-Fa-f]+\b|(?<![\w.])\d+(?:\.\d+)*(?:\s?(?:%|B|KB|MB|GB|TB|ms|s)\b)?)" +
             @"|(?<word>\b[A-Za-z_][\w]*\b)",
             RegexOptions.Compiled | RegexOptions.CultureInvariant);

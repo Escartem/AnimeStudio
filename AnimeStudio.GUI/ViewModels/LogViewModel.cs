@@ -43,6 +43,7 @@ namespace AnimeStudio.GUI.ViewModels
         public ObservableCollection<LogLine> Lines { get; } = new();
 
         [ObservableProperty] private bool autoScroll = true;
+        [ObservableProperty] private LogLine selectedLine;
 
         public LogViewModel(StudioSession session) : base(ToolIds.Log, "Log")
         {
@@ -62,7 +63,25 @@ namespace AnimeStudio.GUI.ViewModels
             return errors;
         }
 
+        public event Action Cleared;
+
         [RelayCommand]
-        private void Clear() => Lines.Clear();
+        private void Clear()
+        {
+            Lines.Clear();
+            Cleared?.Invoke();
+        }
+
+        public void ShowLastError()
+        {
+            for (var i = Lines.Count - 1; i >= 0; i--)
+            {
+                if (!Lines[i].IsError)
+                    continue;
+                AutoScroll = false;
+                SelectedLine = Lines[i];
+                return;
+            }
+        }
     }
 }

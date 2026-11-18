@@ -85,7 +85,7 @@ namespace AnimeStudio.GUI.Core
                 if (hub.ShowErrorMessages)
                     hub.PendingErrors.Enqueue(message);
             }
-            else
+            else if (loggerEvent == LoggerEvent.Info)
             {
                 hub.SetStatus(message);
             }
