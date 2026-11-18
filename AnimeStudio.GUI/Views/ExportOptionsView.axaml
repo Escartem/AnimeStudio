@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             xmlns:v="using:AnimeStudio.GUI.Views"
              x:Class="AnimeStudio.GUI.Views.ExportOptionsView"
              x:DataType="vm:ExportOptionsViewModel">
     <DockPanel>
@@ -13,8 +14,8 @@
             <TextBlock Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>
         <ScrollViewer>
-            <WrapPanel Margin="8" Orientation="Horizontal">
-                <HeaderedContentControl Classes="group" Header="Export" Margin="0,0,12,12" Width="400">
+            <v:ColumnsPanel Margin="8" MinColumnWidth="400" Spacing="12">
+                <HeaderedContentControl Classes="group" Header="Export">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Group exported assets by" />
                         <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.GroupOptions}" SelectedIndex="{Binding GroupOption}" HorizontalAlignment="Stretch" />
@@ -36,30 +37,30 @@
                         <CheckBox Content="Minimal AssetMap" IsChecked="{Binding Draft.MinimalAssetMap}" />
 
                         <TextBlock Text="Selected unity type can:" Margin="0,8,0,0" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" Width="200" />
-                            <CheckBox Content="Parse" IsChecked="{Binding TypeParse}" />
-                            <CheckBox Content="Export" IsChecked="{Binding TypeExport}" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" HorizontalAlignment="Stretch" />
+                            <CheckBox Grid.Column="1" Content="Parse" IsChecked="{Binding TypeParse}" />
+                            <CheckBox Grid.Column="2" Content="Export" IsChecked="{Binding TypeExport}" />
+                        </Grid>
 
                         <TextBlock Text="UV mapping options:" Margin="0,8,0,0" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.UvNames}" SelectedItem="{Binding SelectedUv}" Width="80" />
-                            <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.TextureTypes}" SelectedIndex="{Binding UvType}" Width="130" />
-                            <CheckBox Content="Export" IsChecked="{Binding UvEnabled}" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="80,*,Auto" ColumnSpacing="8">
+                            <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.UvNames}" SelectedItem="{Binding SelectedUv}" HorizontalAlignment="Stretch" />
+                            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.TextureTypes}" SelectedIndex="{Binding UvType}" HorizontalAlignment="Stretch" />
+                            <CheckBox Grid.Column="2" Content="Export" IsChecked="{Binding UvEnabled}" />
+                        </Grid>
 
                         <TextBlock Text="Texture mapping options:" Margin="0,8,0,0" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <AutoCompleteBox ItemsSource="{Binding TexNames}" Text="{Binding TexName}" Width="130" FilterMode="StartsWith" />
-                            <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.TextureTypes}" SelectedIndex="{Binding TexType}" Width="120" />
-                            <Button Content="Add" Command="{Binding AddTexCommand}" />
-                            <Button Content="Remove" Command="{Binding RemoveTexCommand}" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="8">
+                            <AutoCompleteBox ItemsSource="{Binding TexNames}" Text="{Binding TexName}" MinWidth="0" FilterMode="StartsWith" />
+                            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.TextureTypes}" SelectedIndex="{Binding TexType}" HorizontalAlignment="Stretch" />
+                            <Button Grid.Column="2" Content="Add" Command="{Binding AddTexCommand}" />
+                            <Button Grid.Column="3" Content="Remove" Command="{Binding RemoveTexCommand}" />
+                        </Grid>
                     </StackPanel>
                 </HeaderedContentControl>
 
-                <HeaderedContentControl Classes="group" Header="Fbx" Margin="0,0,12,12" Width="300">
+                <HeaderedContentControl Classes="group" Header="Fbx">
                     <StackPanel Spacing="6">
                         <CheckBox Content="EulerFilter" IsChecked="{Binding Draft.EulerFilter}" />
                         <Grid ColumnDefinitions="110,*">
@@ -92,7 +93,7 @@
                         <CheckBox Content="Legacy FBX SDK exporter" IsVisible="{x:Static vm:ExportOptionsViewModel.LegacyFbxAvailable}" IsChecked="{Binding Draft.LegacyFbxExporter}" ToolTip.Tip="Write FBX files with the Autodesk FBX SDK instead of the built-in writer" />
                     </StackPanel>
                 </HeaderedContentControl>
-            </WrapPanel>
+            </v:ColumnsPanel>
         </ScrollViewer>
     </DockPanel>
 </UserControl>
