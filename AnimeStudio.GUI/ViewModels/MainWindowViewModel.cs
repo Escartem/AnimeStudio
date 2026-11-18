@@ -90,8 +90,10 @@ namespace AnimeStudio.GUI.ViewModels
             Tasks = new TasksViewModel(new TaskQueue());
             Tasks.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(TasksViewModel.HasModal))
-                    OnPropertyChanged(nameof(IsWorking));
+                if (e.PropertyName != nameof(TasksViewModel.HasModal))
+                    return;
+                OnPropertyChanged(nameof(IsWorking));
+                Factory.SetFloatingEnabled(!IsWorking);
             };
 
             Logger.Default = new AppLogger(session.Status);

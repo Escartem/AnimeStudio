@@ -51,19 +51,19 @@ namespace AnimeStudio.GUI.Views
 
         private void OnDragOver(object sender, DragEventArgs e)
         {
-            e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.DragEffects = ViewModel is { IsWorking: false } && e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
         }
 
         private async void OnDrop(object sender, DragEventArgs e)
         {
             var paths = e.DataTransfer.TryGetFiles()?.Select(x => x.TryGetLocalPath()).Where(x => x != null).ToArray();
-            if (paths?.Length > 0 && ViewModel is { } vm)
+            if (paths?.Length > 0 && ViewModel is { IsWorking: false } vm)
                 await vm.LoadPathsAsync(null, paths);
         }
 
         private void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Source is TextBox || ViewModel is not { } vm)
+            if (e.Source is TextBox || ViewModel is not { IsWorking: false } vm)
                 return;
             if (vm.Preview.HandleKey(e.Key, e.KeyModifiers) && e.Key != Key.A)
                 e.Handled = true;

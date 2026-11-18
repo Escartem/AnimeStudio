@@ -56,7 +56,7 @@
     </Window.Resources>
 
     <DockPanel Margin="{Binding $parent[Window].WindowDecorationMargin}">
-        <Menu x:Name="MainMenu" DockPanel.Dock="Top">
+        <Menu x:Name="MainMenu" DockPanel.Dock="Top" IsEnabled="{Binding !IsWorking}">
             <MenuItem Header="_File">
                 <MenuItem Icon="{StaticResource CodiconFile}" Header="Load file" Command="{Binding LoadFileCommand}" />
                 <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load folder" Command="{Binding LoadFolderCommand}" />
@@ -257,9 +257,8 @@
         </Border>
 
         <Panel>
-            <dock:DockControl x:Name="DockControl" Layout="{Binding Layout}" Factory="{Binding Factory}" InitializeLayout="False" />
+            <dock:DockControl x:Name="DockControl" Layout="{Binding Layout}" Factory="{Binding Factory}" InitializeLayout="False" IsEnabled="{Binding !IsWorking}" />
 
-            <!-- Covers the panels while what is loaded gets replaced. The menus stay usable, new tasks are queued. -->
             <Border Background="#80000000" IsVisible="{Binding IsWorking}">
                 <Border HorizontalAlignment="Center" VerticalAlignment="Center" Width="440" Padding="16,12"
                         Background="{DynamicResource AppPanelBrush}" BorderBrush="{DynamicResource AppAccentBrush}" BorderThickness="1">
