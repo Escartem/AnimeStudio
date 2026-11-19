@@ -7,12 +7,15 @@ namespace AnimeStudio
 {
     public static class StringCache
     {
-        private static readonly HashSet<string> _cache = new(StringComparer.Ordinal);
+        // per thread, a map can be read while another one is built
+        [ThreadStatic]
+        private static HashSet<string> _cache;
 
         public static string Get(string value)
         {
             if (value == null) return null;
 
+            _cache ??= new HashSet<string>(StringComparer.Ordinal);
             if (_cache.TryGetValue(value, out var cached))
                 return cached;
 
@@ -22,10 +25,8 @@ namespace AnimeStudio
 
         public static void Clear()
         {
-            _cache.Clear();
+            _cache = null;
         }
-
-        public static int Count => _cache.Count;
     }
 
     [MessagePackObject]

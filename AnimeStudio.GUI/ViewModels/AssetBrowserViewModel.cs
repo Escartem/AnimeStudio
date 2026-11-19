@@ -63,16 +63,15 @@ namespace AnimeStudio.GUI.ViewModels
             var files = await Shell.Dialogs.PickFilesAsync("Load AssetMap", false, null, mapFilters);
             if (files == null)
                 return;
-            await Shell.RunTaskAsync(TaskKind.AssetMap, $"Loading asset map {Path.GetFileName(files[0])}", async _ =>
+            await Shell.RunTaskAsync(TaskKind.AssetMap, $"Loading asset map {Path.GetFileName(files[0])}", async task =>
             {
                 IsBusy = true;
                 try
                 {
                     session.Status.SetStatus("Reading the asset map...");
                     Logger.Info("Loading AssetMap...");
-                    if (await Task.Run(() => ResourceMap.FromFile(files[0])) == -1)
+                    if (!await Task.Run(() => ResourceMap.FromFile(files[0], task.Token), task.Token))
                     {
-                        Logger.Error("Failed to load map : Map parse failed");
                         session.Status.SetStatus("Could not read the asset map, see the Log");
                         return;
                     }
