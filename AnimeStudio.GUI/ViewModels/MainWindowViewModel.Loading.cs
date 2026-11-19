@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AnimeStudio.App;
 using AnimeStudio.GUI.Services;
@@ -98,7 +99,7 @@ namespace AnimeStudio.GUI.ViewModels
                 return;
             }
             if (await PickStatePathAsync() is { } path)
-                await RunTaskAsync(TaskKind.SaveState, $"Saving state to {Path.GetFileName(path)}", _ => SaveStateToAsync(path));
+                await RunTaskAsync(TaskKind.SaveState, $"Saving state to {Path.GetFileName(path)}", task => SaveStateToAsync(path, task.Token));
         }
 
         private Task<string> PickStatePathAsync()
@@ -108,14 +109,14 @@ namespace AnimeStudio.GUI.ViewModels
             return Dialogs.PickSaveFileAsync($"Save {game} state", name, StateFolder, new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
         }
 
-        private async Task<bool> SaveStateToAsync(string path)
+        private async Task<bool> SaveStateToAsync(string path, CancellationToken token = default)
         {
             Session.Status.SetStatus($"Saving state to {path}...");
             try
             {
-                await Session.SaveStateAsync(path);
+                await Session.SaveStateAsync(path, token);
             }
-            catch (System.Exception e)
+            catch (System.Exception e) when (e is not System.OperationCanceledException)
             {
                 Logger.Error("Unable to save the state", e);
                 Session.Status.SetStatus("Unable to save the state, see the Log");
@@ -145,7 +146,7 @@ namespace AnimeStudio.GUI.ViewModels
             if (!Settings.AutoSaveState || GameStatePath is not { } path || Session.CannotSaveStateReason() != null)
                 return;
             var summary = Session.Status.Status;
-            await SaveStateToAsync(path);
+            await SaveStateToAsync(path, StudioTask.Current?.Token ?? default);
             Session.Status.SetStatus(summary);
         }
 
@@ -181,7 +182,8 @@ namespace AnimeStudio.GUI.ViewModels
                 ClearViews();
                 ShowLoaded(await restore);
                 Game.Refresh();
-                SetGameStatePath(path);
+                if (!task.IsCancellationRequested)
+                    SetGameStatePath(path);
             });
         }
 

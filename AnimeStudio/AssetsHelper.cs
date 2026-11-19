@@ -159,52 +159,71 @@ namespace AnimeStudio
             return files;
         }
 
-        public static void BuildMaps(MapBuildRequest request)
+        // False when it failed or was cancelled, the CAB map in use stays as it was.
+        public static bool BuildMaps(MapBuildRequest request)
         {
             var buildCab = !string.IsNullOrEmpty(request.CabMapPath);
             if (!buildCab && !request.BuildAssetMap)
             {
                 Logger.Warning("Nothing to build, select a CABMap and/or an AssetMap output");
-                return;
+                return false;
             }
 
             Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
             Logger.Info(buildCab && request.BuildAssetMap ? "Building CABMap and AssetMap..." : buildCab ? "Building CABMap..." : "Building AssetMap...");
+            var token = tokenSource.Token;
             try
             {
-                CABMap.Clear();
                 Progress.Reset();
                 var collision = 0;
-                BaseFolder = request.BaseFolder ?? string.Empty;
+                var cabMap = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
+                var baseFolder = request.BaseFolder ?? string.Empty;
                 assetsManager.Game = request.Game;
 
                 using var assetMap = request.BuildAssetMap ? new AssetMapWriter(request) : null;
                 ForEachLoadedBundle(request.Files, file =>
                 {
                     if (buildCab)
-                        BuildCABMap(file, ref collision);
+                        BuildCABMap(cabMap, baseFolder, file, ref collision);
                     assetMap?.Add(file);
-                });
+                    token.ThrowIfCancellationRequested();
+                }, token);
 
                 if (buildCab)
                 {
+                    BaseFolder = baseFolder;
+                    CABMap = cabMap;
                     DumpCABMap(request.CabMapPath);
                     Logger.Info($"CABMap build successfully !! {collision} collisions found");
                 }
                 assetMap?.Complete();
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                Logger.Info("Building the maps has been cancelled !!");
+                return false;
             }
             catch (Exception e)
             {
-                Logger.Warning($"Map was not build, {e}");
+                Logger.Error("Map was not build", e);
+                return false;
+            }
+            finally
+            {
+                assetsManager.Clear();
+                StringCache.Clear();
             }
         }
 
         // process runs once per bundle, a HSR .block has over a hundred.
-        private static void ForEachLoadedBundle(string[] files, Action<string> process)
+        private static void ForEachLoadedBundle(string[] files, Action<string> process, CancellationToken token)
         {
+            using var stop = token.Register(assetsManager.Abort);
             var filesList = SplitFile.Join(files).ToList();
             for (int i = 0; i < filesList.Count; i++)
             {
+                token.ThrowIfCancellationRequested();
                 var file = filesList[i];
                 var processedViaCallback = false;
 
@@ -217,7 +236,7 @@ namespace AnimeStudio
                         return;
                     }
                     processedViaCallback = true;
-                    if (assetsManager.assetsFileList.Count > 0)
+                    if (assetsManager.assetsFileList.Count > 0 && !token.IsCancellationRequested)
                     {
                         process(file);
                     }
@@ -235,6 +254,7 @@ namespace AnimeStudio
                 {
                     assetsManager.AfterBundleLoaded = null;
                 }
+                token.ThrowIfCancellationRequested();
 
                 // AfterBundleLoaded isn't called for files outside bundles.
                 if (!processedViaCallback && assetsManager.assetsFileList.Count > 0)
@@ -259,16 +279,11 @@ namespace AnimeStudio
             }
         }
 
-        private static void BuildCABMap(string file, ref int collision)
+        private static void BuildCABMap(Dictionary<string, Entry> cabMap, string baseFolder, string file, ref int collision)
         {
-            var relativePath = Path.GetRelativePath(BaseFolder, file);
+            var relativePath = Path.GetRelativePath(baseFolder, file);
             foreach (var assetsFile in assetsManager.assetsFileList)
             {
-                if (tokenSource.IsCancellationRequested)
-                {
-                    Logger.Info("Building CABMap has been cancelled !!");
-                    return;
-                }
                 var entry = new Entry()
                 {
                     Path = relativePath,
@@ -276,12 +291,10 @@ namespace AnimeStudio
                     Dependencies = assetsFile.m_Externals.Select(x => x.fileName).ToList()
                 };
 
-                if (CABMap.ContainsKey(assetsFile.fileName))
+                if (!cabMap.TryAdd(assetsFile.fileName, entry))
                 {
                     collision++;
-                    continue;
                 }
-                CABMap.Add(assetsFile.fileName, entry);
             }
         }
 
@@ -310,21 +323,21 @@ namespace AnimeStudio
             }
         }
 
-        public static bool LoadCABMap(string nameOrPath)
+        // The map in use stays when it fails.
+        public static bool LoadCABMap(string nameOrPath, CancellationToken token = default)
         {
             var path = ResolveCABMapPath(nameOrPath);
             var mapName = Path.GetFileNameWithoutExtension(path);
             Logger.Info($"Loading {mapName}...");
             try
             {
-                CABMap.Clear();
                 using var fs = File.OpenRead(path);
                 using var reader = new BinaryReader(fs);
-                ParseCABMap(reader);
+                ParseCABMap(reader, token);
                 Logger.Verbose($"Initialized CABMap with {CABMap.Count} entries");
                 Logger.Info($"Loaded {mapName} !!");
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not OperationCanceledException)
             {
                 Logger.Warning($"{mapName} was not loaded, {e}");
                 return false;
@@ -333,12 +346,15 @@ namespace AnimeStudio
             return true;
         }
 
-        private static void ParseCABMap(BinaryReader reader)
+        private static void ParseCABMap(BinaryReader reader, CancellationToken token)
         {
-            BaseFolder = reader.ReadString();
+            var baseFolder = reader.ReadString();
             var count = reader.ReadInt32();
+            var cabMap = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < count; i++)
             {
+                if ((i & 0xFFF) == 0)
+                    token.ThrowIfCancellationRequested();
                 var cab = reader.ReadString();
                 var path = reader.ReadString();
                 var offset = reader.ReadInt64();
@@ -354,9 +370,11 @@ namespace AnimeStudio
                     Offset = offset,
                     Dependencies = dependencies
                 };
-                CABMap.Add(cab, entry);
+                cabMap.Add(cab, entry);
             }
-        } 
+            BaseFolder = baseFolder;
+            CABMap = cabMap;
+        }
 
         // Entries are written as they come, except for Genshin (containers are changed after the scan) and JSON.
         private sealed class AssetMapWriter : IDisposable
@@ -366,6 +384,7 @@ namespace AnimeStudio
             private readonly List<AssetEntry> batch = new List<AssetEntry>(256);
             private FileStream tempEntries;
             private string tempEntriesPath;
+            private readonly string xmlPath;
             private XmlWriter xmlWriter;
             private long entryCount;
 
@@ -388,8 +407,9 @@ namespace AnimeStudio
                 }
                 if (types.HasFlag(ExportListType.XML))
                 {
-                    var xmlPath = Path.Combine(request.AssetMapDirectory, $"{request.AssetMapName}.xml");
-                    xmlWriter = XmlWriter.Create(xmlPath, new XmlWriterSettings { Indent = true });
+                    // Renamed at the end, a cancelled build keeps the previous map.
+                    xmlPath = Path.Combine(request.AssetMapDirectory, $"{request.AssetMapName}.xml");
+                    xmlWriter = XmlWriter.Create(xmlPath + ".tmp", new XmlWriterSettings { Indent = true });
                     WriteXmlHeader(xmlWriter, xmlPath);
                 }
                 if (types == ExportListType.None)
@@ -435,7 +455,9 @@ namespace AnimeStudio
                 {
                     xmlWriter.WriteEndElement();
                     xmlWriter.WriteEndDocument();
-                    xmlWriter.Flush();
+                    xmlWriter.Dispose();
+                    xmlWriter = null;
+                    File.Move(xmlPath + ".tmp", xmlPath, true);
                 }
 
                 if (tempEntries != null)
@@ -474,7 +496,11 @@ namespace AnimeStudio
 
             public void Dispose()
             {
-                xmlWriter?.Dispose();
+                if (xmlWriter != null)
+                {
+                    xmlWriter.Dispose();
+                    File.Delete(xmlPath + ".tmp");
+                }
                 tempEntries?.Dispose();
                 if (tempEntriesPath != null && File.Exists(tempEntriesPath))
                 {
@@ -518,11 +544,7 @@ namespace AnimeStudio
             {
                 foreach (var objInfo in assetsFile.m_Objects)
                 {
-                    if (tokenSource.IsCancellationRequested)
-                    {
-                        Logger.Info("Building AssetMap has been cancelled !!");
-                        return;
-                    }
+                    tokenSource.Token.ThrowIfCancellationRequested();
                     var objectReader = new ObjectReader(assetsFile.reader, assetsFile, objInfo, assetsManager.Game);
                     var obj = new Object(objectReader);
                     // obj can be set to null below.
@@ -706,21 +728,17 @@ namespace AnimeStudio
             switch (mapType)
             {
                 case ExportListType.MessagePack:
+                case ExportListType.JSON:
+                    AssetMapReader.Read(mapName, entry =>
                     {
-                        using var stream = File.OpenRead(mapName);
-                        var assetMap = MessagePackSerializer.Deserialize<AssetMap>(stream, MessagePackSerializerOptions.Standard.WithCompression(MessagePackCompression.Lz4BlockArray));
-                        foreach(var entry in assetMap.AssetEntries)
+                        var isNameMatch = nameFilter.Length == 0 || nameFilter.Any(x => x.IsMatch(entry.Name));
+                        var isContainerMatch = containerFilter.Length == 0 || containerFilter.Any(x => x.IsMatch(entry.Container));
+                        var isTypeMatch = typeFilter.Length == 0 || typeFilter.Any(x => x == entry.Type);
+                        if (isNameMatch && isContainerMatch && isTypeMatch)
                         {
-                            var isNameMatch = nameFilter.Length == 0 || nameFilter.Any(x => x.IsMatch(entry.Name));
-                            var isContainerMatch = containerFilter.Length == 0 || containerFilter.Any(x => x.IsMatch(entry.Container));
-                            var isTypeMatch = typeFilter.Length == 0 || typeFilter.Any(x => x == entry.Type);
-                            if (isNameMatch && isContainerMatch && isTypeMatch)
-                            {
-                                matches.Add(entry.Source);
-                            }
+                            matches.Add(entry.Source);
                         }
-                    }
-
+                    });
                     break;
                 case ExportListType.XML:
                     {
@@ -758,29 +776,6 @@ namespace AnimeStudio
 
                             reader.ReadEndElement();
                         } while (reader.ReadToNextSibling("Asset"));
-                    }
-
-                    break;
-                case ExportListType.JSON:
-                    {
-                        using var stream = File.OpenRead(mapName);
-                        using var file = new StreamReader(stream);
-                        using var reader = new JsonTextReader(file);
-
-                        var serializer = new JsonSerializer() { Formatting = Newtonsoft.Json.Formatting.Indented };
-                        serializer.Converters.Add(new StringEnumConverter());
-
-                        var entries = serializer.Deserialize<List<AssetEntry>>(reader);
-                        foreach (var entry in entries)
-                        {
-                            var isNameMatch = nameFilter.Length == 0 || nameFilter.Any(x => x.IsMatch(entry.Name));
-                            var isContainerMatch = containerFilter.Length == 0 || containerFilter.Any(x => x.IsMatch(entry.Container));
-                            var isTypeMatch = typeFilter.Length == 0 || typeFilter.Any(x => x == entry.Type);
-                            if (isNameMatch && isContainerMatch && isTypeMatch)
-                            {
-                                matches.Add(entry.Source);
-                            }
-                        }
                     }
 
                     break;

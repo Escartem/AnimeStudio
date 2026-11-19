@@ -155,7 +155,7 @@ namespace AnimeStudio.GUI.ViewModels
             if (file != null)
             {
                 var scene = Session.Catalog.Scene;
-                await RunTaskAsync(TaskKind.Export, "Exporting the scene hierarchy", _ => Session.Exports.ExportSceneHierarchyAsync(file, scene));
+                await RunTaskAsync(TaskKind.Export, "Exporting the scene hierarchy", task => Session.Exports.ExportSceneHierarchyAsync(file, scene, task.Token));
             }
         }
 

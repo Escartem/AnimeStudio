@@ -79,7 +79,7 @@ namespace AnimeStudio.GUI.Core
         public void Abort()
         {
             Logger.Info("Aborting....");
-            AssetsManager.tokenSource.Cancel();
+            AssetsManager.Abort();
             AssetsHelper.tokenSource.Cancel();
         }
 
@@ -172,7 +172,7 @@ namespace AnimeStudio.GUI.Core
             await ResetAsync();
             MemoryPolicy.Apply(Settings.MemoryStrategy);
             Logger.Info($"Loading with memory usage {MemoryPolicy.Strategy}");
-            using var stop = token.Register(() => AssetsManager.tokenSource.Cancel());
+            using var stop = token.Register(AssetsManager.Abort);
             AssetsManager.SpecifyUnityVersion = UnityVersion;
             AssetsManager.Game = Game;
             AssetsManager.FilterData = new AssetFilterData { Items = filter ?? new List<AssetFilterDataItem>() };
@@ -268,11 +268,11 @@ namespace AnimeStudio.GUI.Core
             return SessionState.CanSave(Game, out var reason) ? null : reason;
         }
 
-        public Task SaveStateAsync(string path)
+        public Task SaveStateAsync(string path, CancellationToken token = default)
         {
             var catalog = Catalog;
             var title = Title;
-            return Task.Run(() => AssetIo.Run(() => SessionState.Save(path, Context, catalog, title)));
+            return Task.Run(() => AssetIo.Run(() => SessionState.Save(path, Context, catalog, title, token), token), token);
         }
 
         public static Task<SessionState.Header> ReadStateAsync(string path) => Task.Run(() =>
@@ -303,12 +303,22 @@ namespace AnimeStudio.GUI.Core
             AssetsManager.SpecifyUnityVersion = UnityVersion;
             AssetsManager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
 
-            var catalog = await Task.Run(() =>
+            AssetCatalog catalog;
+            try
             {
-                var restored = SessionState.Restore(path, Context);
-                _ = restored.Names;
-                return restored;
-            }, token);
+                catalog = await Task.Run(() =>
+                {
+                    var restored = SessionState.Restore(path, Context, token);
+                    _ = restored.Names;
+                    return restored;
+                }, token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Nothing half restored.
+                await ResetAsync();
+                return new LoadResult(null, 0, 0, "Loading cancelled");
+            }
             AssetsManager.ReleaseParkedObjectTables();
             Catalog = catalog;
             Title = header.Title.Length > 0 ? header.Title : null;

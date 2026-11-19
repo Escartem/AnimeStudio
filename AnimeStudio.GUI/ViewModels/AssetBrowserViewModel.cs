@@ -358,7 +358,7 @@ namespace AnimeStudio.GUI.ViewModels
                 manager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
                 var options = new CatalogOptions { IncludeModelGameObjects = true, BuildScene = false };
                 var token = task.Token;
-                using var stop = token.Register(() => manager.tokenSource.Cancel());
+                using var stop = token.Register(manager.Abort);
                 await Task.Run(() =>
                 {
                     for (int i = 0; i < files.Count; i++)

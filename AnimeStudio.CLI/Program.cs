@@ -35,6 +35,7 @@ namespace AnimeStudio.CLI
         {
             try
             {
+                Logger.Default = new ConsoleLogger();
                 AppPaths.Apply();
                 var game = GameManager.GetGame(o.GameName);
                 var context = new StudioContext(new AssetsManager() { ResolveDependencies = false });
@@ -44,6 +45,7 @@ namespace AnimeStudio.CLI
                 {
                     Console.WriteLine("Invalid Game !!");
                     Console.WriteLine(GameManager.SupportedGames());
+                    Environment.ExitCode = 1;
                     return;
                 }
 
@@ -54,7 +56,6 @@ namespace AnimeStudio.CLI
                 }
 
                 context.Game = game;
-                Logger.Default = new ConsoleLogger();
                 Logger.Flags = o.LoggerFlags.Aggregate((e, x) => e |= x);
                 Logger.FileLogging = Settings.Default.enableFileLogging;
                 AssetsHelper.Minimal = Settings.Default.minimalAssetMap;
@@ -115,7 +116,7 @@ namespace AnimeStudio.CLI
                 {
                     if (o.MapOp.HasFlag(MapOpType.Load))
                     {
-                        AssetsHelper.BuildMaps(MapRequest(cabMap: true, assetMap: false));
+                        BuildMaps(MapRequest(cabMap: true, assetMap: false));
                     }
                     else
                     {
@@ -131,12 +132,12 @@ namespace AnimeStudio.CLI
                     }
                     else
                     {
-                        AssetsHelper.BuildMaps(MapRequest(cabMap: false, assetMap: true));
+                        BuildMaps(MapRequest(cabMap: false, assetMap: true));
                     }
                 }
                 if (o.MapOp.HasFlag(MapOpType.Both))
                 {
-                    AssetsHelper.BuildMaps(MapRequest(cabMap: true, assetMap: true));
+                    BuildMaps(MapRequest(cabMap: true, assetMap: true));
                 }
                 if (o.MapOp.Equals(MapOpType.None) || o.MapOp.HasFlag(MapOpType.Load))
                 {
@@ -145,8 +146,15 @@ namespace AnimeStudio.CLI
             }
             catch (Exception e)
             {
-                Console.WriteLine(e);
+                Logger.Error("Stopped by an error", e);
+                Environment.ExitCode = 1;
             }
+        }
+
+        private static void BuildMaps(MapBuildRequest request)
+        {
+            if (!AssetsHelper.BuildMaps(request))
+                Environment.ExitCode = 1;
         }
 
         private static void ExportFiles(StudioContext context, Options o, string[] files, ClassIDType[] classTypeFilter)

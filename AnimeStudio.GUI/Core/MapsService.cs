@@ -56,7 +56,7 @@ namespace AnimeStudio.GUI.Core
 
         public async Task<bool> LoadCABMapAsync(string nameOrPath, CancellationToken token = default)
         {
-            var loaded = await Task.Run(() => AssetsHelper.LoadCABMap(nameOrPath), token);
+            var loaded = await Task.Run(() => AssetsHelper.LoadCABMap(nameOrPath, token), token);
             if (loaded)
             {
                 Select(nameOrPath);
@@ -102,7 +102,8 @@ namespace AnimeStudio.GUI.Core
             var folder = Path.GetDirectoryName(Path.GetFullPath(outputFile));
             var name = Path.GetFileNameWithoutExtension(outputFile);
             Logger.Info("Scanning for files...");
-            var files = await Task.Run(() => Directory.GetFiles(gameFolder, "*.*", SearchOption.AllDirectories), token);
+            var files = await Task.Run(() => Directory.EnumerateFiles(gameFolder, "*.*", SearchOption.AllDirectories).TakeWhile(_ => !token.IsCancellationRequested).ToArray(), token);
+            token.ThrowIfCancellationRequested();
             Logger.Info($"Found {files.Length} files");
             if (files.Length == 0)
                 return;
@@ -113,7 +114,7 @@ namespace AnimeStudio.GUI.Core
             if (AssetsHelper.tokenSource.IsCancellationRequested)
                 AssetsHelper.tokenSource = new CancellationTokenSource();
             using var stop = token.Register(() => AssetsHelper.tokenSource.Cancel());
-            await Task.Run(() => AssetsHelper.BuildMaps(new MapBuildRequest
+            var built = await Task.Run(() => AssetsHelper.BuildMaps(new MapBuildRequest
             {
                 Files = files,
                 BaseFolder = gameFolder,
@@ -125,7 +126,10 @@ namespace AnimeStudio.GUI.Core
                 AssetMapTypes = assetMapTypes,
             }));
 
-            if (cabPath != null && File.Exists(cabPath))
+            token.ThrowIfCancellationRequested();
+            if (!built)
+                throw new InvalidOperationException("The maps were not built, see the Log");
+            if (cabPath != null)
                 Select(cabPath);
         }
     }

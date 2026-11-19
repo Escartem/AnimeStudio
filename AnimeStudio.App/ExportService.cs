@@ -341,9 +341,9 @@ namespace AnimeStudio.App
             status("Finished exporting class structures");
         });
 
-        public Task ExportSceneHierarchyAsync(string path, SceneGraph scene) => Run(() =>
+        public Task ExportSceneHierarchyAsync(string path, SceneGraph scene, CancellationToken token = default) => Run(() =>
         {
-            var json = AssetIo.Run(() => JsonConvert.SerializeObject(scene.BuildHierarchyDump(), Newtonsoft.Json.Formatting.Indented));
+            var json = AssetIo.Run(() => JsonConvert.SerializeObject(scene.BuildHierarchyDump(token), Newtonsoft.Json.Formatting.Indented), token);
             File.WriteAllText(path, json);
             Logger.Info("Scene Hierarchy dumped sucessfully !!");
         });

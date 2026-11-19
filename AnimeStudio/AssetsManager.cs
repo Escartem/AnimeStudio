@@ -22,6 +22,18 @@ namespace AnimeStudio
         // Called after each bundle of a file, map builds release it before the next one.
         public Action AfterBundleLoaded;
 
+        // From any thread, Clear can replace the source at the same time.
+        public void Abort()
+        {
+            try
+            {
+                tokenSource.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+
         public int ResourceFileCount => resourceFileReaders.Count + resourceSources.Count;
         public CancellationTokenSource tokenSource = new CancellationTokenSource();
         public List<SerializedFile> assetsFileList = new List<SerializedFile>();
@@ -602,6 +614,8 @@ namespace AnimeStudio
                 var webFile = new WebFile(reader);
                 foreach (var file in webFile.fileList)
                 {
+                    if (tokenSource.IsCancellationRequested)
+                        break;
                     var dummyPath = Path.Combine(Path.GetDirectoryName(reader.FullPath), file.fileName);
                     var subReader = new FileReader(dummyPath, file.stream);
                     switch (subReader.FileType)
@@ -665,6 +679,8 @@ namespace AnimeStudio
                     Logger.Verbose("Merge split files and load the result");
                     foreach (string basePath in splitFiles)
                     {
+                        if (tokenSource.IsCancellationRequested)
+                            break;
                         try
                         {
                             Stream splitStream = new MemoryStream();
@@ -692,9 +708,11 @@ namespace AnimeStudio
                     }
 
                     Logger.Verbose("Load all entries");
-                    Logger.Verbose($"Found {archive.Entries.Count} entries"); 
+                    Logger.Verbose($"Found {archive.Entries.Count} entries");
                     foreach (ZipArchiveEntry entry in archive.Entries)
                     {
+                        if (tokenSource.IsCancellationRequested)
+                            break;
                         try
                         {
                             string dummyPath = Path.Combine(Path.GetDirectoryName(reader.FullPath), reader.FileName, entry.FullName);
@@ -758,6 +776,8 @@ namespace AnimeStudio
                     int? manualTotal = (manualOffsets != null && manualOffsets.Count > 0) ? manualOffsets.Count : (int?)null;
                     foreach (var offset in offsetsEnumerable)
                     {
+                        if (tokenSource.IsCancellationRequested)
+                            break;
                         var name = offset.ToString("X8");
                         Logger.Verbose($"Loading Block {name}");
 
@@ -826,6 +846,11 @@ namespace AnimeStudio
                 }
                 foreach (var cabReader in assetsReaders)
                 {
+                    if (tokenSource.IsCancellationRequested)
+                    {
+                        cabReader.Dispose();
+                        continue;
+                    }
                     LoadAssetsFromMemory(cabReader, originalPath ?? reader.FullPath, file.m_Header.unityRevision, originalOffset);
                 }
                 file.ReleaseDirectory();
@@ -870,11 +895,14 @@ namespace AnimeStudio
         }
 
         #region Saved state
-        public void WriteState(BinaryWriter writer)
+        public void WriteState(BinaryWriter writer, CancellationToken token = default)
         {
             writer.Write(assetsFileList.Count);
             foreach (var assetsFile in assetsFileList)
+            {
+                token.ThrowIfCancellationRequested();
                 assetsFile.WriteState(writer);
+            }
 
             lock (resourceFileReaders)
             {
@@ -911,11 +939,12 @@ namespace AnimeStudio
         }
 
         // Needs an empty manager with Game set.
-        public void ReadState(BinaryReader reader)
+        public void ReadState(BinaryReader reader, CancellationToken token = default)
         {
             var count = reader.ReadInt32();
             for (int i = 0; i < count; i++)
             {
+                token.ThrowIfCancellationRequested();
                 var assetsFile = SerializedFile.ReadState(reader, this);
                 assetsFileList.Add(assetsFile);
                 assetsFileIndexCache[assetsFile.fileName] = i;

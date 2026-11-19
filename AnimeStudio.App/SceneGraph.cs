@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace AnimeStudio.App
 {
@@ -247,21 +248,22 @@ namespace AnimeStudio.App
             }
         }
 
-        public Dictionary<string, object> BuildHierarchyDump()
+        public Dictionary<string, object> BuildHierarchyDump(CancellationToken token = default)
         {
             var result = new Dictionary<string, object>();
             foreach (var root in roots)
-                result.TryAdd(nodes[root].Name, DumpNode(root));
+                result.TryAdd(nodes[root].Name, DumpNode(root, token));
             return result;
         }
 
-        private object DumpNode(int id)
+        private object DumpNode(int id, CancellationToken token)
         {
+            token.ThrowIfCancellationRequested();
             var dict = new Dictionary<string, object>();
             foreach (var child in GetChildren(id))
             {
                 if (HasAnimatedGameObject(child))
-                    dict.TryAdd(nodes[child].Name, DumpNode(child));
+                    dict.TryAdd(nodes[child].Name, DumpNode(child, token));
             }
             return dict.Count == 0 ? string.Empty : dict;
         }

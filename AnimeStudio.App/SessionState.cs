@@ -4,6 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Threading;
 
 namespace AnimeStudio.App
 {
@@ -35,7 +36,7 @@ namespace AnimeStudio.App
             return true;
         }
 
-        public static void Save(string path, StudioContext context, AssetCatalog catalog, string title)
+        public static void Save(string path, StudioContext context, AssetCatalog catalog, string title, CancellationToken token = default)
         {
             var manager = context.AssetsManager;
             if (!CanSave(context.Game, out var reason))
@@ -78,12 +79,15 @@ namespace AnimeStudio.App
                         writer.Write(source.LastWriteUtc.Ticks);
                     }
 
-                    manager.WriteState(writer);
+                    manager.WriteState(writer, token);
 
                     writer.Write(catalog.ProductName ?? string.Empty);
                     writer.Write(catalog.Rows.Count);
-                    foreach (var row in catalog.Rows)
-                        WriteRow(writer, row, fileIndex);
+                    for (var i = 0; i < catalog.Rows.Count; i++)
+                    {
+                        ReportRow(i, catalog.Rows.Count, token);
+                        WriteRow(writer, catalog.Rows[i], fileIndex);
+                    }
 
                     catalog.Scene.Write(writer, x => fileIndex.TryGetValue(x, out var index) ? index : -1);
                     WriteClasses(writer, catalog.Classes);
@@ -103,12 +107,12 @@ namespace AnimeStudio.App
             return ReadHeader(reader);
         }
 
-        public static AssetCatalog Restore(string path, StudioContext context)
+        public static AssetCatalog Restore(string path, StudioContext context, CancellationToken token = default)
         {
             using var reader = OpenReader(path);
             ReadHeader(reader);
             var manager = context.AssetsManager;
-            manager.ReadState(reader);
+            manager.ReadState(reader, token);
             var files = manager.assetsFileList;
 
             var productName = reader.ReadString();
@@ -116,6 +120,7 @@ namespace AnimeStudio.App
             var rows = new List<AssetRow>(count);
             for (var i = 0; i < count; i++)
             {
+                ReportRow(i, count, token);
                 if (ReadRow(reader, files) is { } row)
                     rows.Add(row);
             }
@@ -123,6 +128,14 @@ namespace AnimeStudio.App
             var scene = SceneGraph.Read(reader, files);
             var classes = ReadClasses(reader);
             return new AssetCatalog(rows, scene, classes, productName.Length > 0 ? productName : null);
+        }
+
+        private static void ReportRow(int index, int count, CancellationToken token)
+        {
+            if ((index & 0xFFFF) != 0)
+                return;
+            token.ThrowIfCancellationRequested();
+            Progress.Report(index, count);
         }
 
         private static BinaryReader OpenReader(string path)
