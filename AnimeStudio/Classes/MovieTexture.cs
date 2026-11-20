@@ -1,10 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-
-namespace AnimeStudio
+﻿namespace AnimeStudio
 {
+    // gone since 2019.3
     public sealed class MovieTexture : Texture
     {
         public byte[] m_MovieData;
@@ -12,10 +8,11 @@ namespace AnimeStudio
 
         public MovieTexture(ObjectReader reader) : base(reader)
         {
-            var m_Loop = reader.ReadBoolean();
-            reader.AlignStream();
-            m_AudioClip = new PPtr<AudioClip>(reader);
-            m_MovieData = reader.ReadUInt8Array();
+            ref var f = ref reader.Fields;
+            if (!f.Has("m_MovieData"))
+                return;
+            m_AudioClip = f.PPtr<AudioClip>("m_AudioClip");
+            m_MovieData = f.Bytes("m_MovieData");
         }
     }
 }

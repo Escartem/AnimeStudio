@@ -15,22 +15,6 @@ namespace AnimeStudio
             size = f.UInt32("size");
             path = f.String("path");
         }
-
-        public StreamingInfo(ObjectReader reader)
-        {
-            var version = reader.version;
-
-            if (version[0] >= 2020) //2020.1 and up
-            {
-                offset = reader.ReadInt64();
-            }
-            else
-            {
-                offset = reader.ReadUInt32();
-            }
-            size = reader.ReadUInt32();
-            path = reader.ReadAlignedString();
-        }
     }
 
     public class GLTextureSettings

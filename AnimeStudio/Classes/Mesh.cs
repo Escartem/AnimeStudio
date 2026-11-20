@@ -2,23 +2,11 @@
 using System.Buffers.Binary;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 
 namespace AnimeStudio
 {
-    public class MinMaxAABB
-    {
-        public Vector3 m_Min;
-        public Vector3 m_Max;
-
-        public MinMaxAABB(ObjectReader reader)
-        {
-            m_Min = reader.ReadVector3();
-            m_Max = reader.ReadVector3();
-        }
-    }
-
     public class CompressedMesh
     {
         public PackedFloatVector m_Vertices;
@@ -35,223 +23,26 @@ namespace AnimeStudio
         public PackedIntVector m_Colors;
         public uint m_UVInfo;
 
-        public CompressedMesh(ObjectReader reader)
+        public CompressedMesh(ref FieldReader f)
         {
-            var version = reader.version;
-
-            m_Vertices = new PackedFloatVector(reader);
-            m_UV = new PackedFloatVector(reader);
-            if (version[0] < 5)
-            {
-                m_BindPoses = new PackedFloatVector(reader);
-            }
-            m_Normals = new PackedFloatVector(reader);
-            m_Tangents = new PackedFloatVector(reader);
-            m_Weights = new PackedIntVector(reader);
-            m_NormalSigns = new PackedIntVector(reader);
-            m_TangentSigns = new PackedIntVector(reader);
-            if (version[0] >= 5)
-            {
-                m_FloatColors = new PackedFloatVector(reader);
-            }
-            m_BoneIndices = new PackedIntVector(reader);
-            m_Triangles = new PackedIntVector(reader);
-            if (version[0] > 3 || (version[0] == 3 && version[1] >= 5)) //3.5 and up
-            {
-                if (version[0] < 5)
-                {
-                    m_Colors = new PackedIntVector(reader);
-                }
-                else
-                {
-                    m_UVInfo = reader.ReadUInt32();
-                }
-            }
-        }
-    }
-
-    public class StreamInfo
-    {
-        public uint channelMask;
-        public uint offset;
-        public uint stride;
-        public uint align;
-        public byte dividerOp;
-        public ushort frequency;
-
-        public StreamInfo() { }
-
-        public StreamInfo(ObjectReader reader)
-        {
-            var version = reader.version;
-
-            channelMask = reader.ReadUInt32();
-            offset = reader.ReadUInt32();
-
-            if (version[0] < 4) //4.0 down
-            {
-                stride = reader.ReadUInt32();
-                align = reader.ReadUInt32();
-            }
-            else
-            {
-                stride = reader.ReadByte();
-                dividerOp = reader.ReadByte();
-                frequency = reader.ReadUInt16();
-            }
-        }
-    }
-
-    public class ChannelInfo
-    {
-        public byte stream;
-        public byte offset;
-        public byte format;
-        public byte dimension;
-
-        public ChannelInfo() { }
-
-        public ChannelInfo(ObjectReader reader)
-        {
-            stream = reader.ReadByte();
-            offset = reader.ReadByte();
-            format = reader.ReadByte();
-            dimension = (byte)(reader.ReadByte() & 0xF);
-        }
-    }
-
-    public class VertexData
-    {
-        public uint m_CurrentChannels;
-        public uint m_VertexCount;
-        public List<ChannelInfo> m_Channels;
-        public List<StreamInfo> m_Streams;
-        public byte[] m_DataSize;
-
-        public VertexData(ObjectReader reader)
-        {
-            var version = reader.version;
-
-            if (version[0] < 2018)//2018 down
-            {
-                m_CurrentChannels = reader.ReadUInt32();
-            }
-
-            m_VertexCount = reader.ReadUInt32();
-
-            if (version[0] >= 4) //4.0 and up
-            {
-                var m_ChannelsSize = reader.ReadInt32();
-                m_Channels = new List<ChannelInfo>();
-                for (int i = 0; i < m_ChannelsSize; i++)
-                {
-                    m_Channels.Add(new ChannelInfo(reader));
-                }
-            }
-
-            if (version[0] < 5) //5.0 down
-            {
-                var numStreams = version[0] < 4 ? 4 : reader.ReadInt32();
-                m_Streams = new List<StreamInfo>();
-                for (int i = 0; i < numStreams; i++)
-                {
-                    m_Streams.Add(new StreamInfo(reader));
-                }
-
-                if (version[0] < 4) //4.0 down
-                {
-                    GetChannels(version);
-                }
-            }
-            else //5.0 and up
-            {
-                GetStreams(version);
-            }
-
-            m_DataSize = reader.ReadUInt8Array();
-            reader.AlignStream();
+            m_Vertices = Floats(ref f, "m_Vertices");
+            m_UV = Floats(ref f, "m_UV");
+            m_BindPoses = Floats(ref f, "m_BindPoses");
+            m_Normals = Floats(ref f, "m_Normals");
+            m_Tangents = Floats(ref f, "m_Tangents");
+            m_Weights = Ints(ref f, "m_Weights");
+            m_NormalSigns = Ints(ref f, "m_NormalSigns");
+            m_TangentSigns = Ints(ref f, "m_TangentSigns");
+            m_FloatColors = Floats(ref f, "m_FloatColors");
+            m_BoneIndices = Ints(ref f, "m_BoneIndices");
+            m_Triangles = Ints(ref f, "m_Triangles");
+            m_Colors = Ints(ref f, "m_Colors");
+            if (f.Has("m_UVInfo"))
+                m_UVInfo = f.UInt32("m_UVInfo");
         }
 
-        private void GetStreams(int[] version)
-        {
-            var streamCount = m_Channels.Max(x => x.stream) + 1;
-            m_Streams = new List<StreamInfo>();
-            uint offset = 0;
-            for (int s = 0; s < streamCount; s++)
-            {
-                uint chnMask = 0;
-                uint stride = 0;
-                for (int chn = 0; chn < m_Channels.Count; chn++)
-                {
-                    var m_Channel = m_Channels[chn];
-                    if (m_Channel.stream == s)
-                    {
-                        if (m_Channel.dimension > 0)
-                        {
-                            chnMask |= 1u << chn;
-                            stride += m_Channel.dimension * MeshHelper.GetFormatSize(MeshHelper.ToVertexFormat(m_Channel.format, version));
-                        }
-                    }
-                }
-                m_Streams.Add(new StreamInfo
-                {
-                    channelMask = chnMask,
-                    offset = offset,
-                    stride = stride,
-                    dividerOp = 0,
-                    frequency = 0
-                });
-                offset += m_VertexCount * stride;
-                //static size_t AlignStreamSize (size_t size) { return (size + (kVertexStreamAlign-1)) & ~(kVertexStreamAlign-1); }
-                offset = (offset + (16u - 1u)) & ~(16u - 1u);
-            }
-        }
-
-        private void GetChannels(int[] version)
-        {
-            m_Channels = new List<ChannelInfo>(6);
-            for (int i = 0; i < 6; i++)
-            {
-                m_Channels.Add(new ChannelInfo());
-            }
-            for (var s = 0; s < m_Streams.Count; s++)
-            {
-                var m_Stream = m_Streams[s];
-                var channelMask = new BitArray(new[] { (int)m_Stream.channelMask });
-                byte offset = 0;
-                for (int i = 0; i < 6; i++)
-                {
-                    if (channelMask.Get(i))
-                    {
-                        var m_Channel = m_Channels[i];
-                        m_Channel.stream = (byte)s;
-                        m_Channel.offset = offset;
-                        switch (i)
-                        {
-                            case 0: //kShaderChannelVertex
-                            case 1: //kShaderChannelNormal
-                                m_Channel.format = 0; //kChannelFormatFloat
-                                m_Channel.dimension = 3;
-                                break;
-                            case 2: //kShaderChannelColor
-                                m_Channel.format = 2; //kChannelFormatColor
-                                m_Channel.dimension = 4;
-                                break;
-                            case 3: //kShaderChannelTexCoord0
-                            case 4: //kShaderChannelTexCoord1
-                                m_Channel.format = 0; //kChannelFormatFloat
-                                m_Channel.dimension = 2;
-                                break;
-                            case 5: //kShaderChannelTangent
-                                m_Channel.format = 0; //kChannelFormatFloat
-                                m_Channel.dimension = 4;
-                                break;
-                        }
-                        offset += (byte)(m_Channel.dimension * MeshHelper.GetFormatSize(MeshHelper.ToVertexFormat(m_Channel.format, version)));
-                    }
-                }
-            }
-        }
+        private static PackedFloatVector Floats(ref FieldReader f, string name) => f.Has(name) ? f.Struct(name, static (ref FieldReader s) => new PackedFloatVector(ref s)) : null;
+        private static PackedIntVector Ints(ref FieldReader f, string name) => f.Has(name) ? f.Struct(name, static (ref FieldReader s) => new PackedIntVector(ref s)) : null;
     }
 
     public class BoneWeights4
@@ -265,201 +56,17 @@ namespace AnimeStudio
             boneIndex = new int[4];
         }
 
-        public BoneWeights4(ObjectReader reader)
+        private struct Data
         {
-            weight = reader.ReadSingleArray(4);
-            boneIndex = reader.ReadInt32Array(4);
+            public float weight0, weight1, weight2, weight3;
+            public int bone0, bone1, bone2, bone3;
         }
-    }
 
-    public class BlendShapeVertex
-    {
-        public Vector3 vertex;
-        public Vector3 normal;
-        public Vector3 tangent;
-        public uint index;
-
-        public BlendShapeVertex() { }
-
-        public BlendShapeVertex(ObjectReader reader)
+        public static List<BoneWeights4> ReadList(ref FieldReader f, string name) => f.Array<Data>(name).Select(x => new BoneWeights4
         {
-            vertex = reader.ReadVector3();
-            normal = reader.ReadVector3();
-            tangent = reader.ReadVector3();
-            index = reader.ReadUInt32();
-        }
-    }
-
-    public class BlendShapeAdditionalVertex
-    {
-        public Vector3 additionalNormal;
-
-        public BlendShapeAdditionalVertex() { }
-
-        public BlendShapeAdditionalVertex(ObjectReader reader)
-        {
-            additionalNormal = reader.ReadVector3();
-        }
-    }
-
-    public class MeshBlendShape
-    {
-        public string name;
-        public uint firstVertex;
-        public uint vertexCount;
-        public bool hasNormals;
-        public bool hasTangents;
-        public bool hasAdditionalNormals;
-
-        public MeshBlendShape(ObjectReader reader)
-        {
-            var version = reader.version;
-
-            if (version[0] == 4 && version[1] < 3) //4.3 down
-            {
-                name = reader.ReadAlignedString();
-            }
-            firstVertex = reader.ReadUInt32();
-            vertexCount = reader.ReadUInt32();
-            if (version[0] == 4 && version[1] < 3) //4.3 down
-            {
-                var aabbMinDelta = reader.ReadVector3();
-                var aabbMaxDelta = reader.ReadVector3();
-            }
-            hasNormals = reader.ReadBoolean();
-            hasTangents = reader.ReadBoolean();
-            if (reader.Game.Type.IsHNACB1())
-            {
-                // god fears nothing but this simple function
-                reader.AlignStream();
-                hasAdditionalNormals = reader.ReadBoolean();
-            }
-            if (!reader.Game.Type.IsLoveAndDeepspace() && (version[0] > 4 || (version[0] == 4 && version[1] >= 3))) //4.3 and up
-            {
-                reader.AlignStream();
-            }
-        }
-    }
-
-    public class MeshBlendShapeChannel
-    {
-        public string name;
-        public uint nameHash;
-        public int frameIndex;
-        public int frameCount;
-
-        public MeshBlendShapeChannel(ObjectReader reader)
-        {
-            name = reader.ReadAlignedString();
-            nameHash = reader.ReadUInt32();
-            frameIndex = reader.ReadInt32();
-            frameCount = reader.ReadInt32();
-        }
-    }
-
-    public class BlendShapeData
-    {
-        public List<BlendShapeVertex> vertices;
-        public List<MeshBlendShape> shapes;
-        public List<MeshBlendShapeChannel> channels;
-        public float[] fullWeights;
-        public List<BlendShapeAdditionalVertex> additionalVertices;
-
-        public BlendShapeData(ObjectReader reader)
-        {
-            var version = reader.version;
-
-            if (version[0] > 4 || (version[0] == 4 && version[1] >= 3)) //4.3 and up
-            {
-                int numVerts = reader.ReadInt32();
-                vertices = new List<BlendShapeVertex>();
-                for (int i = 0; i < numVerts; i++)
-                {
-                    vertices.Add(new BlendShapeVertex(reader));
-                }
-
-                int numShapes = reader.ReadInt32();
-                shapes = new List<MeshBlendShape>();
-                for (int i = 0; i < numShapes; i++)
-                {
-                    shapes.Add(new MeshBlendShape(reader));
-                }
-
-                if (reader.Game.Type.IsLoveAndDeepspace())
-                {
-                    reader.AlignStream();
-                }
-
-                int numChannels = reader.ReadInt32();
-                channels = new List<MeshBlendShapeChannel>();
-                for (int i = 0; i < numChannels; i++)
-                {
-                    channels.Add(new MeshBlendShapeChannel(reader));
-                }
-
-                fullWeights = reader.ReadSingleArray();
-
-                if (reader.Game.Type.IsHNACB1())
-                {
-                    additionalVertices = new List<BlendShapeAdditionalVertex>();
-                    var length = reader.ReadInt32();
-                    for (int i = 0; i < length; i++)
-                    {
-                        var additionalVertex = new BlendShapeAdditionalVertex(reader);
-                        if (additionalVertex != null)
-                        {
-                            additionalVertices.Add(additionalVertex);
-                        }
-                    }
-                }
-
-                if (reader.Game.Type.IsLoveAndDeepspace())
-                {
-                    var varintVerticesSize = reader.ReadInt32();
-                    if (varintVerticesSize > 0)
-                    {
-                        var pos = reader.Position;
-                        while (reader.Position < pos + varintVerticesSize)
-                        {
-                            var value = reader.ReadUInt32();
-                            var index = value & 0x0FFFFFFF;
-                            var flags = value >> 0x1D;
-                            var blendShapeVertex = new BlendShapeVertex
-                            {
-                                index = index,
-                                vertex = (flags & 4) != 0 ? reader.ReadVector3() : Vector3.Zero,
-                                normal = (flags & 2) != 0 ? reader.ReadVector3() : Vector3.Zero,
-                                tangent = (flags & 1) != 0 ? reader.ReadVector3() : Vector3.Zero,
-                            };
-                            vertices.Add(blendShapeVertex);
-                        }
-                        reader.AlignStream();
-
-                        var stride = (uint)(varintVerticesSize / vertices.Count);
-                        foreach (var shape in shapes)
-                        {
-                            shape.firstVertex /= stride;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                var m_ShapesSize = reader.ReadInt32();
-                var m_Shapes = new List<MeshBlendShape>();
-                for (int i = 0; i < m_ShapesSize; i++)
-                {
-                    m_Shapes.Add(new MeshBlendShape(reader));
-                }
-                reader.AlignStream();
-                var m_ShapeVerticesSize = reader.ReadInt32();
-                var m_ShapeVertices = new List<BlendShapeVertex>(); //MeshBlendShapeVertex
-                for (int i = 0; i < m_ShapeVerticesSize; i++)
-                {
-                    m_ShapeVertices.Add(new BlendShapeVertex(reader));
-                }
-            }
-        }
+            weight = new[] { x.weight0, x.weight1, x.weight2, x.weight3 },
+            boneIndex = new[] { x.bone0, x.bone1, x.bone2, x.bone3 },
+        }).ToList();
     }
 
     public enum GfxPrimitiveType
@@ -483,30 +90,18 @@ namespace AnimeStudio
         public uint vertexCount;
         public AABB localAABB;
 
-        public SubMesh(ObjectReader reader)
+        public SubMesh(ref FieldReader f)
         {
-            var version = reader.version;
-
-            firstByte = reader.ReadUInt32();
-            indexCount = reader.ReadUInt32();
-            topology = (GfxPrimitiveType)reader.ReadInt32();
-
-            if (version[0] < 4) //4.0 down
-            {
-                triangleCount = reader.ReadUInt32();
-            }
-
-            if (version[0] > 2017 || (version[0] == 2017 && version[1] >= 3)) //2017.3 and up
-            {
-                baseVertex = reader.ReadUInt32();
-            }
-
-            if (version[0] >= 3) //3.0 and up
-            {
-                firstVertex = reader.ReadUInt32();
-                vertexCount = reader.ReadUInt32();
-                localAABB = new AABB(reader);
-            }
+            firstByte = f.UInt32("firstByte");
+            indexCount = f.UInt32("indexCount");
+            topology = (GfxPrimitiveType)f.Integer(f.Has("topology") ? "topology" : "isTriStrip");
+            if (f.Has("triangleCount"))
+                triangleCount = f.UInt32("triangleCount");
+            if (f.Has("baseVertex"))
+                baseVertex = f.UInt32("baseVertex");
+            firstVertex = f.UInt32("firstVertex");
+            vertexCount = f.UInt32("vertexCount");
+            localAABB = f.Struct("localAABB", static (ref FieldReader s) => new AABB(ref s));
         }
     }
 
@@ -557,321 +152,98 @@ namespace AnimeStudio
         private StreamingInfo m_StreamData;
         private bool m_CollisionMeshBaked = false;
 
-        public static bool HasVertexColorSkinning(SerializedType type) => type.Match("413A501B79022BF2DF389A82002FC81F");
-
         public Mesh(ObjectReader reader) : base(reader)
         {
-            if (version[0] < 3 || (version[0] == 3 && version[1] < 5)) //3.5 down
+            ref var f = ref reader.Fields;
+            if (f.Has("m_Use16BitIndices"))
+                m_Use16BitIndices = f.Int32("m_Use16BitIndices") > 0;
+            m_SubMeshes = f.List("m_SubMeshes", static (ref FieldReader e) => new SubMesh(ref e));
+            if (f.Has("m_ShapeVertices"))
             {
-                m_Use16BitIndices = reader.ReadInt32() > 0;
+                var shapes = f.List("m_Shapes", static (ref FieldReader e) => new MeshBlendShape(ref e));
+                m_Shapes = new BlendShapeData(shapes, f.Array<BlendShapeVertex>("m_ShapeVertices").ToList());
+            }
+            else if (f.Has("m_Shapes"))
+            {
+                m_Shapes = f.Struct("m_Shapes", static (ref FieldReader s) => new BlendShapeData(ref s));
+            }
+            // after the skin before 4.3, with the vertices before 3.5
+            var hasBoneHashes = f.Has("m_BoneNameHashes");
+            if (hasBoneHashes)
+            {
+                bindPose = f.Array<Matrix4x4>("m_BindPose");
+                m_BoneNameHashes = f.Array<uint>("m_BoneNameHashes");
             }
 
-            if (version[0] == 2 && version[1] <= 5) //2.5 and down
+            var m_MeshCompression = f.Byte("m_MeshCompression");
+            if (f.Has("m_CollisionMeshBaked"))
+                m_CollisionMeshBaked = f.Bool("m_CollisionMeshBaked");
+            if (f.Has("m_IndexFormat"))
             {
-                int m_IndexBuffer_size = reader.ReadInt32();
-
-                if (m_Use16BitIndices)
-                {
-                    m_IndexBuffer = new uint[m_IndexBuffer_size / 2];
-                    for (int i = 0; i < m_IndexBuffer_size / 2; i++)
-                    {
-                        m_IndexBuffer[i] = reader.ReadUInt16();
-                    }
-                    reader.AlignStream();
-                }
+                if (m_MeshCompression != 0 && LacksIndexFormat)
+                    f.Raw("m_IndexFormat");
                 else
-                {
-                    m_IndexBuffer = reader.ReadUInt32Array(m_IndexBuffer_size / 4);
-                }
+                    m_Use16BitIndices = f.Int32("m_IndexFormat") == 0;
             }
+            m_IndexBuffer = ToIndices(f.Bytes("m_IndexBuffer"), m_Use16BitIndices, reader.Endian);
 
-            int m_SubMeshesSize = reader.ReadInt32();
-            m_SubMeshes = new List<SubMesh>();
-            for (int i = 0; i < m_SubMeshesSize; i++)
+            if (f.Has("m_VertexData"))
             {
-                m_SubMeshes.Add(new SubMesh(reader));
-            }
-
-            if (version[0] > 4 || (version[0] == 4 && version[1] >= 1)) //4.1 and up
-            {
-                m_Shapes = new BlendShapeData(reader);
-            }
-
-            if (version[0] > 4 || (version[0] == 4 && version[1] >= 3)) //4.3 and up
-            {
-                bindPose = reader.ReadMatrixArray();
-                m_BoneNameHashes = reader.ReadUInt32Array();
-                var m_RootBoneNameHash = reader.ReadUInt32();
-            }
-
-            if (version[0] > 2 || (version[0] == 2 && version[1] >= 6)) //2.6.0 and up
-            {
-                if (version[0] >= 2019) //2019 and up
-                {
-                    var m_BonesAABBSize = reader.ReadInt32();
-                    var m_BonesAABB = new List<MinMaxAABB>();
-                    for (int i = 0; i < m_BonesAABBSize; i++)
-                    {
-                        m_BonesAABB.Add(new MinMaxAABB(reader));
-                    }
-
-                    var m_VariableBoneCountWeights = reader.ReadUInt32Array();
-                }
-
-                var m_MeshCompression = reader.ReadByte();
-                if (version[0] >= 4)
-                {
-                    if (version[0] < 5)
-                    {
-                        var m_StreamCompression = reader.ReadByte();
-                    }
-                    var m_IsReadable = reader.ReadBoolean();
-                    if (reader.Game.Type.IsBH3())
-                    {
-                        var m_IsHighPrecisionPosition = reader.ReadBoolean();
-                        var m_IsHighPrecisionTangent = reader.ReadBoolean();
-                        var m_IsHighPrecisionUv = reader.ReadBoolean();
-                    }
-                    var m_KeepVertices = reader.ReadBoolean();
-                    var m_KeepIndices = reader.ReadBoolean();
-                    if (reader.Game.Type.IsRewindingCadence())
-                    {
-                        var m_VertexAttributePacking = reader.ReadBoolean();
-                        var m_IsDisableAutoUpload = reader.ReadBoolean();
-                        var m_VertexAttributePackingMask = reader.ReadUInt32();
-                    }
-                    if (reader.Game.Type.IsArknightsEndfieldCB3() || reader.Game.Type.IsArknightsEndfield())
-                    {
-                        var m_CollisionMeshOnly = reader.ReadBoolean();
-                        m_CollisionMeshBaked = reader.ReadBoolean();
-                        var m_CollisionMeshConvex = reader.ReadBoolean();
-                    }
-                    if (reader.Game.Type.IsHYGCB1())
-                    {
-                        var m_FullPrecisionVertexPosition = reader.ReadBoolean();
-                    }
-                    if (reader.Game.Type.IsBH3() && HasVertexColorSkinning(reader.serializedType)) 
-                    {
-                        var m_VertexColorSkinning = reader.ReadBoolean();
-                    }
-                    if (reader.Game.Type.IsArknightsEndfieldCB2())
-                    {
-                        var m_CollisionMeshOnly = reader.ReadBoolean();
-                        m_CollisionMeshBaked = reader.ReadBoolean();
-                        var m_CollisionMeshConvex = reader.ReadBoolean();
-                    }
-                }
-                reader.AlignStream();
-                if (reader.Game.Type.IsGISubGroup() || (reader.Game.Type.IsBH3() && HasVertexColorSkinning(reader.serializedType)))
-                {
-                    var m_PackSkinDataToUV2UV3 = reader.ReadBoolean();
-                    reader.AlignStream();
-                }
-                if (reader.Game.Type.IsHYGCB1())
-                {
-                    var m_UseForSoftBody = reader.ReadBoolean();
-                    reader.AlignStream();
-                }
-
-                //Unity fixed it in 2017.3.1p1 and later versions
-                if ((version[0] > 2017 || (version[0] == 2017 && version[1] >= 4)) || //2017.4
-                    ((version[0] == 2017 && version[1] == 3 && version[2] == 1) && buildType.IsPatch) || //fixed after 2017.3.1px
-                    ((version[0] == 2017 && version[1] == 3) && m_MeshCompression == 0))//2017.3.xfx with no compression
-                {
-                    var m_IndexFormat = reader.ReadInt32();
-                    m_Use16BitIndices = m_IndexFormat == 0;
-                }
-
-                int m_IndexBuffer_size = reader.ReadInt32();
-                if (m_Use16BitIndices)
-                {
-                    m_IndexBuffer = new uint[m_IndexBuffer_size / 2];
-                    for (int i = 0; i < m_IndexBuffer_size / 2; i++)
-                    {
-                        m_IndexBuffer[i] = reader.ReadUInt16();
-                    }
-                    reader.AlignStream();
-                }
-                else
-                {
-                    m_IndexBuffer = reader.ReadUInt32Array(m_IndexBuffer_size / 4);
-                }
-            }
-
-            if (version[0] < 3 || (version[0] == 3 && version[1] < 5)) //3.4.2 and earlier
-            {
-                vertexCount = reader.ReadInt32();
-                vertices = reader.ReadSingleArray(vertexCount * 3); //Vector3
-
-                var skinNum = reader.ReadInt32();
-                skin = new List<BoneWeights4>();
-                for (int s = 0; s < skinNum; s++)
-                {
-                    skin.Add(new BoneWeights4(reader));
-                }
-
-                bindPose = reader.ReadMatrixArray();
-
-                uv0 = reader.ReadSingleArray(reader.ReadInt32() * 2); //Vector2
-
-                uv1 = reader.ReadSingleArray(reader.ReadInt32() * 2); //Vector2
-
-                if (version[0] == 2 && version[1] <= 5) //2.5 and down
-                {
-                    int m_TangentSpace_size = reader.ReadInt32();
-                    normals = new float[m_TangentSpace_size * 3];
-                    tangents = new float[m_TangentSpace_size * 4];
-                    for (int v = 0; v < m_TangentSpace_size; v++)
-                    {
-                        normals[v * 3] = reader.ReadSingle();
-                        normals[v * 3 + 1] = reader.ReadSingle();
-                        normals[v * 3 + 2] = reader.ReadSingle();
-                        tangents[v * 3] = reader.ReadSingle();
-                        tangents[v * 3 + 1] = reader.ReadSingle();
-                        tangents[v * 3 + 2] = reader.ReadSingle();
-                        tangents[v * 3 + 3] = reader.ReadSingle(); //handedness
-                    }
-                }
-                else //2.6.0 and later
-                {
-                    tangents = reader.ReadSingleArray(reader.ReadInt32() * 4); //Vector4
-
-                    normals = reader.ReadSingleArray(reader.ReadInt32() * 3); //Vector3
-                }
+                if (f.Has("m_Skin"))
+                    skin = BoneWeights4.ReadList(ref f, "m_Skin");
+                if (!hasBoneHashes)
+                    bindPose = f.Array<Matrix4x4>("m_BindPose");
+                m_VertexData = f.Struct("m_VertexData", (ref FieldReader s) => new VertexData(ref s, version));
             }
             else
             {
-                if (version[0] < 2018 || (version[0] == 2018 && version[1] < 2)) //2018.2 down
-                {
-                    var skinNum = reader.ReadInt32();
-                    skin = new List<BoneWeights4>();
-                    for (int s = 0; s < skinNum; s++)
-                    {
-                        skin.Add(new BoneWeights4(reader));
-                    }
-                }
-
-                if (version[0] == 3 || (version[0] == 4 && version[1] <= 2)) //4.2 and down
-                {
-                    bindPose = reader.ReadMatrixArray();
-                }
-
-                m_VertexData = new VertexData(reader);
+                vertices = ToFloats(f.Array<Vector3>("m_Vertices"));
+                vertexCount = vertices.Length / 3;
+                skin = BoneWeights4.ReadList(ref f, "m_Skin");
+                bindPose = f.Array<Matrix4x4>("m_BindPose");
+                uv0 = ToFloats(f.Array<Vector2>("m_UV"));
+                uv1 = ToFloats(f.Array<Vector2>("m_UV1"));
+                tangents = ToFloats(f.Array<Vector4>("m_Tangents"));
+                normals = ToFloats(f.Array<Vector3>("m_Normals"));
             }
 
-            if ((version[0] > 2 || (version[0] == 2 && version[1] >= 6)) && !m_CollisionMeshBaked) //2.6.0 and later
+            if (m_CollisionMeshBaked)
+                f.Raw("m_CompressedMesh");
+            else
+                m_CompressedMesh = f.Struct("m_CompressedMesh", static (ref FieldReader s) => new CompressedMesh(ref s));
+
+            if (f.Has("m_Colors"))
             {
-                m_CompressedMesh = new CompressedMesh(reader);
+                var rgba = f.Array<uint>("m_Colors");
+                if (reader.Endian == EndianType.BigEndian)
+                    BinaryPrimitives.ReverseEndianness(rgba, rgba);
+                colors = Array.ConvertAll(MemoryMarshal.AsBytes(rgba.AsSpan()).ToArray(), x => (float)x / 0xFF);
             }
+            if (f.Has("m_StreamData"))
+                m_StreamData = f.Struct("m_StreamData", static (ref FieldReader s) => new StreamingInfo(ref s));
+        }
 
-            reader.Position += 24; //AABB m_LocalAABB
+        // 2017.3 leaves the format out of compressed meshes, fixed in 2017.3.1p1
+        private bool LacksIndexFormat => version[0] == 2017 && version[1] == 3 && !(version[2] == 1 && buildType.IsPatch);
 
-            if (version[0] < 3 || (version[0] == 3 && version[1] <= 4)) //3.4.2 and earlier
+        private static float[] ToFloats<T>(T[] values) where T : unmanaged => MemoryMarshal.Cast<T, float>(values).ToArray();
+
+        private static uint[] ToIndices(byte[] data, bool use16Bit, EndianType endian)
+        {
+            var indices = new uint[data.Length / (use16Bit ? 2 : 4)];
+            if (use16Bit)
             {
-                int m_Colors_size = reader.ReadInt32();
-                colors = new float[m_Colors_size * 4];
-                for (int v = 0; v < m_Colors_size * 4; v++)
-                {
-                    colors[v] = (float)reader.ReadByte() / 0xFF;
-                }
-
-                int m_CollisionTriangles_size = reader.ReadInt32();
-                reader.Position += m_CollisionTriangles_size * 4; //UInt32 indices
-                int m_CollisionVertexCount = reader.ReadInt32();
+                var source = MemoryMarshal.Cast<byte, ushort>(data);
+                for (int i = 0; i < indices.Length; i++)
+                    indices[i] = endian == EndianType.BigEndian ? BinaryPrimitives.ReverseEndianness(source[i]) : source[i];
             }
-
-            if (reader.Game.Type.IsExAstris())
+            else
             {
-                var m_ColliderType = reader.ReadInt32();
+                MemoryMarshal.Cast<byte, uint>(data)[..indices.Length].CopyTo(indices);
+                if (endian == EndianType.BigEndian)
+                    BinaryPrimitives.ReverseEndianness(indices, indices);
             }
-
-            int m_MeshUsageFlags = reader.ReadInt32();
-
-            if (version[0] > 2022 || (version[0] == 2022 && version[1] >= 1)) //2022.1 and up
-            {
-                int m_CookingOptions = reader.ReadInt32();
-            }
-
-            if (version[0] >= 5) //5.0 and up
-            {
-                var m_BakedConvexCollisionMesh = reader.ReadUInt8Array();
-                reader.AlignStream();
-                var m_BakedTriangleCollisionMesh = reader.ReadUInt8Array();
-                reader.AlignStream();
-                if (reader.Game.Type.IsBH3())
-                {
-                    var m_MeshOptimized = reader.ReadBoolean();
-                }
-            }
-
-            if (reader.Game.Type.IsZZZCB1())
-            {
-                var m_CloseMeshDynamicCompression = reader.ReadBoolean();
-                reader.AlignStream();
-
-                var m_CompressLevelVertexData = reader.ReadInt32();
-                var m_CompressLevelNormalAndTangent = reader.ReadInt32();
-                var m_CompressLevelTexCoordinates = reader.ReadInt32();
-            }
-
-            if (reader.Game.Type.IsGIGroup() || version[0] > 2018 || (version[0] == 2018 && version[1] >= 2)) //2018.2 and up
-            {
-                var m_MeshMetrics = new float[2];
-                m_MeshMetrics[0] = reader.ReadSingle();
-                m_MeshMetrics[1] = reader.ReadSingle();
-                if (reader.Game.Type.IsArknightsEndfieldGroup())
-                {
-                    var m_MeshMetrics2 = reader.ReadSingle();
-                }
-            }
-
-            if (reader.Game.Type.IsGIGroup())
-            {
-                var m_MetricsDirty = reader.ReadBoolean();
-                reader.AlignStream();
-                var m_CloseMeshDynamicCompression = reader.ReadBoolean();
-                reader.AlignStream();
-                if (!reader.Game.Type.IsGICB1() && !reader.Game.Type.IsGIPack())
-                {
-                    var m_IsStreamingMesh = reader.ReadBoolean();
-                    reader.AlignStream();
-                }
-            }
-
-            if (reader.Game.Type.IsZZZ())
-            {
-                var m_MetricsDirty = reader.ReadBoolean();
-                reader.AlignStream();
-                var m_CloseMeshDynamicCompression = reader.ReadBoolean();
-                reader.AlignStream();
-
-                var m_CompressLevelVertexData = reader.ReadInt32();
-                var m_CompressLevelNormalAndTangent = reader.ReadInt32();
-                var m_CompressLevelTexCoordinates = reader.ReadInt32();
-
-                var m_PackSkinDataToUV2UV3 = reader.ReadBoolean();
-                reader.AlignStream();
-                var m_BakeBVHData = reader.ReadBoolean();
-                var m_BakeRefittableBVH = reader.ReadBoolean();
-                reader.AlignStream();
-                var m_BVHBakeLevels = reader.ReadUInt8Array();
-                reader.AlignStream();
-                var m_BakedBVHSize = reader.ReadUInt64();
-                var m_BVHDataBuffer = reader.ReadUInt8Array();
-                reader.AlignStream();
-            }
-
-            if (version[0] > 2018 || (version[0] == 2018 && version[1] >= 3)) //2018.3 and up
-            {
-                reader.AlignStream();
-                m_StreamData = new StreamingInfo(reader);
-            }
-
-            if (reader.Game.Type.IsArknightsEndfield())
-            {
-                var m_BonesPerVertex = reader.ReadUInt32();
-            }
-
+            return indices;
         }
 
         private void EnsureDecoded()
@@ -974,9 +346,9 @@ namespace AnimeStudio
 
                         int[] componentsIntArray = null;
                         float[] componentsFloatArray = null;
-                        if (reader.Game.Type.IsArknightsEndfieldGroup() && chn == 1 && m_Channel.dimension == 1)
+                        // Endfield packs normals in one component
+                        if (chn == 1 && m_Channel.dimension == 1)
                         {
-                            //componentsFloatArray = MeshHelper.BytesToFloatArray(componentBytes, vertexFormat);
                             componentsFloatArray = MeshHelper.DecompressEndfieldNormal(componentBytes, vertexFormat);
                         }
                         else
@@ -1431,262 +803,6 @@ namespace AnimeStudio
                 default:
                     throw new ArgumentOutOfRangeException();
             }
-        }
-    }
-
-    public static class MeshHelper
-    {
-        public enum VertexChannelFormat
-        {
-            Float,
-            Float16,
-            Color,
-            Byte,
-            UInt32
-        }
-
-        public enum VertexFormat2017
-        {
-            Float,
-            Float16,
-            Color,
-            UNorm8,
-            SNorm8,
-            UNorm16,
-            SNorm16,
-            UInt8,
-            SInt8,
-            UInt16,
-            SInt16,
-            UInt32,
-            SInt32
-        }
-
-        public enum VertexFormat
-        {
-            Float,
-            Float16,
-            UNorm8,
-            SNorm8,
-            UNorm16,
-            SNorm16,
-            UInt8,
-            SInt8,
-            UInt16,
-            SInt16,
-            UInt32,
-            SInt32
-        }
-
-        public static VertexFormat ToVertexFormat(int format, int[] version)
-        {
-            if (version[0] < 2017)
-            {
-                switch ((VertexChannelFormat)format)
-                {
-                    case VertexChannelFormat.Float:
-                        return VertexFormat.Float;
-                    case VertexChannelFormat.Float16:
-                        return VertexFormat.Float16;
-                    case VertexChannelFormat.Color: //in 4.x is size 4
-                        return VertexFormat.UNorm8;
-                    case VertexChannelFormat.Byte:
-                        return VertexFormat.UInt8;
-                    case VertexChannelFormat.UInt32: //in 5.x
-                        return VertexFormat.UInt32;
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(format), format, null);
-                }
-            }
-            else if (version[0] < 2019)
-            {
-                switch ((VertexFormat2017)format)
-                {
-                    case VertexFormat2017.Float:
-                        return VertexFormat.Float;
-                    case VertexFormat2017.Float16:
-                        return VertexFormat.Float16;
-                    case VertexFormat2017.Color:
-                    case VertexFormat2017.UNorm8:
-                        return VertexFormat.UNorm8;
-                    case VertexFormat2017.SNorm8:
-                        return VertexFormat.SNorm8;
-                    case VertexFormat2017.UNorm16:
-                        return VertexFormat.UNorm16;
-                    case VertexFormat2017.SNorm16:
-                        return VertexFormat.SNorm16;
-                    case VertexFormat2017.UInt8:
-                        return VertexFormat.UInt8;
-                    case VertexFormat2017.SInt8:
-                        return VertexFormat.SInt8;
-                    case VertexFormat2017.UInt16:
-                        return VertexFormat.UInt16;
-                    case VertexFormat2017.SInt16:
-                        return VertexFormat.SInt16;
-                    case VertexFormat2017.UInt32:
-                        return VertexFormat.UInt32;
-                    case VertexFormat2017.SInt32:
-                        return VertexFormat.SInt32;
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(format), format, null);
-                }
-            }
-            else
-            {
-                return (VertexFormat)format;
-            }
-        }
-
-
-        public static uint GetFormatSize(VertexFormat format)
-        {
-            switch (format)
-            {
-                case VertexFormat.Float:
-                case VertexFormat.UInt32:
-                case VertexFormat.SInt32:
-                    return 4u;
-                case VertexFormat.Float16:
-                case VertexFormat.UNorm16:
-                case VertexFormat.SNorm16:
-                case VertexFormat.UInt16:
-                case VertexFormat.SInt16:
-                    return 2u;
-                case VertexFormat.UNorm8:
-                case VertexFormat.SNorm8:
-                case VertexFormat.UInt8:
-                case VertexFormat.SInt8:
-                    return 1u;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(format), format, null);
-            }
-        }
-
-        public static bool IsIntFormat(VertexFormat format)
-        {
-            return format >= VertexFormat.UInt8;
-        }
-
-        public static float[] BytesToFloatArray(byte[] inputBytes, VertexFormat format)
-        {
-            var size = GetFormatSize(format);
-            var len = inputBytes.Length / size;
-            var result = new float[len];
-            for (int i = 0; i < len; i++)
-            {
-                switch (format)
-                {
-                    case VertexFormat.Float:
-                        result[i] = BinaryPrimitives.ReadSingleLittleEndian(inputBytes.AsSpan(i * 4));
-                        break;
-                    case VertexFormat.Float16:
-                        result[i] = Half.ToHalf(inputBytes, i * 2);
-                        break;
-                    case VertexFormat.UNorm8:
-                        result[i] = inputBytes[i] / 255f;
-                        break;
-                    case VertexFormat.SNorm8:
-                        result[i] = Math.Max((sbyte)inputBytes[i] / 127f, -1f);
-                        break;
-                    case VertexFormat.UNorm16:
-                        result[i] = BinaryPrimitives.ReadUInt16LittleEndian(inputBytes.AsSpan(i * 2)) / 65535f;
-                        break;
-                    case VertexFormat.SNorm16:
-                        result[i] = Math.Max(BinaryPrimitives.ReadInt16LittleEndian(inputBytes.AsSpan(i * 2)) / 32767f, -1f);
-                        break;
-                }
-            }
-            return result;
-        }
-
-        public static int[] BytesToIntArray(byte[] inputBytes, VertexFormat format)
-        {
-            var size = GetFormatSize(format);
-            var len = inputBytes.Length / size;
-            var result = new int[len];
-            for (int i = 0; i < len; i++)
-            {
-                switch (format)
-                {
-                    case VertexFormat.UInt8:
-                    case VertexFormat.SInt8:
-                        result[i] = inputBytes[i];
-                        break;
-                    case VertexFormat.UInt16:
-                    case VertexFormat.SInt16:
-                        result[i] = BinaryPrimitives.ReadInt16LittleEndian(inputBytes.AsSpan(i * 2));
-                        break;
-                    case VertexFormat.UInt32:
-                    case VertexFormat.SInt32:
-                        result[i] = BinaryPrimitives.ReadInt32LittleEndian(inputBytes.AsSpan(i * 4));
-                        break;
-                }
-            }
-            return result;
-        }
-
-        // From: https://github.com/Hororiya/YarikStudio/blob/main/AssetStudio/Classes/Mesh.cs#L1535
-        public static float[] DecompressEndfieldNormal(byte[] inputBytes, VertexFormat format) // 8bits per component
-        {
-            var size = GetFormatSize(format);
-            var len = inputBytes.Length / size;
-            var result = new float[len * 3];
-            var readFloat = new float[len];
-            readFloat = BytesToFloatArray(inputBytes, format);
-
-            for (int i = 0; i < len; i++)
-            {
-                float value = readFloat[i];
-
-                float r0x = BitConverter.ToInt32(BitConverter.GetBytes(value)) & 0x40000000;
-                r0x = (BitConverter.ToUInt32(BitConverter.GetBytes(r0x)) > 0) ? 1.0f : 0.0f;
-
-                // (((int3)v2.xxx << (32 - int3(10,10,10) - int3(0,10,20))) >> (32 - int3(10,10,10)))
-                float r0y = (BitConverter.ToInt32(BitConverter.GetBytes(value)) << 22) >> 22;
-                float r0z = (BitConverter.ToInt32(BitConverter.GetBytes(value)) << 12) >> 22;
-                float r0w = (BitConverter.ToInt32(BitConverter.GetBytes(value)) << 2) >> 22;
-
-                float r1x = (BitConverter.ToUInt32(BitConverter.GetBytes(value))) >> 31;
-
-                float r1y = 0.00195694715f * r0y;
-                float r1z = 0.00195694715f * r0z;
-                float r1w = 0.00195694715f * r0w;
-
-                float leng = r1x * r1x + r1y * r1y + r1z * r1z + r1w * r1w;
-
-                float r2x = 1.0f - Math.Abs(r1y);
-                float r2y = 1.0f - Math.Abs(r1z);
-                float r2z = 1.0f - Math.Abs(r1y);
-
-                float r3z = r2x - Math.Abs(r1z);
-
-                r2x = r3z < 0.0f ? 1.0f : 0.0f;
-
-                r0y = r0y >= 0.0f ? 1.0f : 0.0f;
-                r0z = r0z >= 0.0f ? 1.0f : 0.0f;
-
-                r0y = r0y * 2.0f - 1.0f;
-                r0z = r0z * 2.0f - 1.0f;
-
-                r0y = r2y * r0y;
-                r0z = r2z * r0z;
-
-                float r3x = (r2x == 1.0f) ? r0y : r1y;
-                float r3y = (r2x == 1.0f) ? r0z : r1z;
-
-                r0y = r3x * r3x + r3y * r3y + r3z * r3z;
-                r0y = 1.0f / (float)Math.Sqrt(r0y);
-
-                r2x = r3x * r0y;
-                r2y = r3y * r0y;
-                r2z = r3z * r0y;
-
-                // 计算result[i * 3]的值
-                result[i * 3] = r2x;
-                result[i * 3 + 1] = r2y;
-                result[i * 3 + 2] = r2z;
-            }
-            return result;
         }
     }
 }

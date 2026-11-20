@@ -8,12 +8,7 @@ namespace AnimeStudio
 
         public ResourceManager(ObjectReader reader) : base(reader)
         {
-            var m_ContainerSize = reader.ReadInt32();
-            m_Container = new List<KeyValuePair<string, PPtr<Object>>>();
-            for (int i = 0; i < m_ContainerSize; i++)
-            {
-                m_Container.Add(new KeyValuePair<string, PPtr<Object>>(reader.ReadAlignedString(), new PPtr<Object>(reader)));
-            }
+            m_Container = reader.Fields.List("m_Container", static (ref FieldReader e) => new KeyValuePair<string, PPtr<Object>>(e.String("first"), e.PPtr<Object>("second")));
         }
     }
 }

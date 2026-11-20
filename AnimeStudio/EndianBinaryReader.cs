@@ -115,8 +115,12 @@ namespace AnimeStudio
             {
                 return Array.Empty<byte>();
             }
+            if (count < 0)
+            {
+                throw new EndOfStreamException($"Invalid length {count}");
+            }
             // a corrupt length would allocate up to 2 GB
-            if (count > 0 && BaseStream.CanSeek)
+            if (BaseStream.CanSeek)
             {
                 count = (int)Math.Min(count, Math.Max(Remaining, 0));
                 if (count == 0)

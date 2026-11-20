@@ -51,6 +51,12 @@ namespace AnimeStudio
             return index < 0 || Plan.Nodes[index].Kind != FieldKind.Array ? null : Plan.Nodes[Plan.Nodes[index].Element].Type;
         }
 
+        public int ElementSizeOf(string name)
+        {
+            var index = IndexOf(name);
+            return index < 0 || Plan.Nodes[index].Kind != FieldKind.Array ? -1 : Plan.Nodes[Plan.Nodes[index].Element].FixedSize;
+        }
+
         private int IndexOf(string name)
         {
             if (IsValue)
@@ -269,6 +275,14 @@ namespace AnimeStudio
             cursor++;
         }
 
+        // for a field that isn't stored the way the layout says
+        public ObjectReader Raw(string name)
+        {
+            Seek(name);
+            cursor++;
+            return Object;
+        }
+
         private T ReadScoped<T>(int index, ReadField<T> read)
         {
             var scoped = new FieldReader(Object, Plan, index);
@@ -345,6 +359,7 @@ namespace AnimeStudio
         public Vector4 Vector4(string name) => Fixed(name, 16, static r => r.ReadVector4());
         public Quaternion Quaternion(string name) => Fixed(name, 16, static r => r.ReadQuaternion());
         public Color Color(string name) => Fixed(name, 16, static r => r.ReadColor4());
+        public Guid Guid(string name) => Fixed(name, 16, static r => new Guid(r.ReadBytes(16)));
         public Matrix4x4 Matrix(string name) => Fixed(name, 64, static r => r.ReadMatrix());
 
         private T Fixed<T>(string name, int size, Func<ObjectReader, T> read)

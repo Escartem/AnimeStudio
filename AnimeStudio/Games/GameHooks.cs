@@ -82,7 +82,6 @@ namespace AnimeStudio
 
         public bool StoresRawShaderBlobs { get; init; }
 
-        // Depends on the shader's type hash.
         public bool MayHaveUpdatedGpuPrograms { get; init; }
 
         public virtual bool HasLooseAssets => false;

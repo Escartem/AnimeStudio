@@ -15,10 +15,6 @@ namespace AnimeStudio.LayoutCheck
     //     compares the type trees in the files with the bundled ones
     // read <path>... [--game Name] [--pattern *] [--bundled] [--fit] [--show 3]
     //     checks that every object takes exactly its bytes, with the tree of the file or the bundled one (--bundled)
-    // compare <path>... [--game Name] [--pattern *] [--show 3] [--class Name]
-    //     reads every object with and without its layout and compares the values
-    // bench <path>... [--game Name] [--pattern *] [--rounds 5]
-    //     times both ways
     // hashes <path>... [--game Name] [--pattern *] [--out file]
     //     distinct type hashes per class and version, --out also writes the trees of the files
     // layout <game> <unity version> <class> [hash]
@@ -26,7 +22,7 @@ namespace AnimeStudio.LayoutCheck
     // checklayout <file.layout>... [--dumps <game bundle .astt>] [--map dump=GameType:version] [--all] [--unity version] [--verbose]
     //     checks the hashes and fields of layout files, and what they give against the dumps
     // synth [--game G,G2] [--class C] [--unity V] [--count 8] [--record dir | --golden dir]
-    //     same as compare on random objects, see Synth
+    //     reads random objects and compares the values with recorded ones, see Synth
     // export <file.layout>... --game T [--version V] --out file.dump
     //     every class of a game version, in the dump format
     // bundlehashes <game bundle .astt>
@@ -47,8 +43,6 @@ namespace AnimeStudio.LayoutCheck
                 "dump" => Dump(args[1], args[2]),
                 "trees" => Trees(args[1..]),
                 "read" => Read(args[1..]),
-                "compare" => Compare(args[1..]),
-                "bench" => Bench(args[1..]),
                 "hashes" => Hashes(args[1..]),
                 "layout" => ShowLayout(args[1..]),
                 "checklayout" => CheckLayout(args[1..]),
@@ -314,151 +308,6 @@ namespace AnimeStudio.LayoutCheck
             Console.WriteLine($"{assetsManager.assetsFileList.Count} files, {objects} objects walked in {watch.ElapsedMilliseconds} ms: {objects - failedObjects} ok, {failedObjects} failed");
             Console.WriteLine($"{results.Count(r => r.Value.Failed > 0)} of {results.Count} classes with failures; {skippedScripts} script objects without a tree skipped, {noTree} objects with no bundled tree");
             return failedObjects == 0 ? 0 : 1;
-        }
-
-        private static readonly Newtonsoft.Json.JsonSerializerSettings jsonSettings = new()
-        {
-            ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore,
-            Formatting = Newtonsoft.Json.Formatting.None,
-        };
-
-        private static int Compare(string[] args)
-        {
-            var show = int.Parse(Option(args, "--show", "3"));
-            var onlyClass = Option(args, "--class", null);
-            var assetsManager = LoadFiles(args, out _);
-
-            var results = new SortedDictionary<(string Version, ClassIDType Type), ClassResult>();
-            long legacyTicks = 0, layoutTicks = 0;
-            int compared = 0;
-            foreach (var file in assetsManager.assetsFileList)
-            {
-                foreach (var info in file.m_Objects)
-                {
-                    if (!Enum.IsDefined(typeof(ClassIDType), info.classID))
-                        continue;
-                    var type = (ClassIDType)info.classID;
-                    if (!Layouts.IsMigrated(type) || (onlyClass != null && type.ToString() != onlyClass))
-                        continue;
-                    var key = (file.unityVersion, type);
-                    if (!results.TryGetValue(key, out var result))
-                        results[key] = result = new ClassResult();
-                    compared++;
-
-                    string failure = null;
-                    Layouts.Enabled = false;
-                    var start = Stopwatch.GetTimestamp();
-                    string legacyJson;
-                    try
-                    {
-                        legacyJson = Newtonsoft.Json.JsonConvert.SerializeObject(ObjectFactory.Create(file.CreateObjectReader(info)), jsonSettings);
-                    }
-                    catch (Exception e)
-                    {
-                        legacyJson = $"(the old reader threw: {e.GetType().Name}: {e.Message})";
-                    }
-                    legacyTicks += Stopwatch.GetTimestamp() - start;
-
-                    Layouts.Enabled = true;
-                    var reader = file.CreateObjectReader(info);
-                    start = Stopwatch.GetTimestamp();
-                    AnimeStudio.Object obj = null;
-                    try
-                    {
-                        obj = ObjectFactory.Create(reader);
-                    }
-                    catch (Exception e)
-                    {
-                        failure = $"the layout reader threw: {e.GetType().Name}: {e.Message}";
-                    }
-                    layoutTicks += Stopwatch.GetTimestamp() - start;
-
-                    if (failure == null && (reader.LegacyOnly || !reader.Fields.IsActive))
-                        failure = reader.LegacyOnly ? "fell back to the old reader (layout failed)" : "not read through a layout (no tree)";
-                    if (failure == null)
-                    {
-                        // What is left has to fit in the object.
-                        try
-                        {
-                            reader.Fields.Finish();
-                            var read = reader.Position - reader.byteStart;
-                            if (read != info.byteSize)
-                                failure = $"layout took {read} of {info.byteSize} bytes";
-                        }
-                        catch (LayoutException e)
-                        {
-                            failure = $"layout overruns the object: {e.Message}";
-                        }
-                    }
-                    if (failure == null)
-                    {
-                        var layoutJson = Newtonsoft.Json.JsonConvert.SerializeObject(obj, jsonSettings);
-                        // See Synth.
-                        if (layoutJson != legacyJson && !Synth.SameReading(legacyJson, layoutJson, out var conflict))
-                            failure = $"values differ: {conflict}";
-                    }
-
-                    if (failure == null)
-                    {
-                        result.Ok++;
-                    }
-                    else
-                    {
-                        result.Failed++;
-                        if (result.Failures.Count < show)
-                            result.Failures.Add($"{file.fileName} #{info.m_PathID}: {failure}");
-                    }
-                }
-            }
-
-            foreach (var ((version, type), r) in results)
-            {
-                Console.WriteLine($"{(r.Failed == 0 ? "ok  " : "FAIL")} {version} {type}: {r.Ok} same, {r.Failed} failed");
-                foreach (var f in r.Failures)
-                    Console.WriteLine($"       {f}");
-            }
-            var failed = results.Values.Sum(r => r.Failed);
-            Console.WriteLine();
-            Console.WriteLine($"{compared} objects compared: {compared - failed} same, {failed} failed");
-            Console.WriteLine($"old reader {Stopwatch.GetElapsedTime(0, legacyTicks).TotalMilliseconds:F0} ms, layout reader {Stopwatch.GetElapsedTime(0, layoutTicks).TotalMilliseconds:F0} ms (both include building the object)");
-            return failed == 0 ? 0 : 1;
-        }
-
-        private static int Bench(string[] args)
-        {
-            var rounds = int.Parse(Option(args, "--rounds", "5"));
-            var assetsManager = LoadFiles(args, out _);
-            var objects = assetsManager.assetsFileList
-                .SelectMany(f => f.m_Objects.Select(o => (File: f, Info: o)))
-                .Where(o => Enum.IsDefined(typeof(ClassIDType), o.Info.classID) && Layouts.IsMigrated((ClassIDType)o.Info.classID))
-                .ToList();
-            var bytes = objects.Sum(o => (long)o.Info.byteSize);
-            Console.WriteLine($"{objects.Count} objects, {bytes / 1024.0 / 1024.0:F1} MB");
-
-            double Pass(bool layouts)
-            {
-                Layouts.Enabled = layouts;
-                var start = Stopwatch.GetTimestamp();
-                foreach (var (file, info) in objects)
-                    ObjectFactory.Create(file.CreateObjectReader(info));
-                return Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            }
-
-            // The first rounds decode the blocks and compile the code.
-            Pass(false);
-            Pass(true);
-            var legacy = new List<double>();
-            var layout = new List<double>();
-            for (int r = 0; r < rounds; r++)
-            {
-                legacy.Add(Pass(false));
-                layout.Add(Pass(true));
-            }
-            legacy.Sort();
-            layout.Sort();
-            Console.WriteLine($"old reader:    median {legacy[rounds / 2]:F0} ms (min {legacy[0]:F0})");
-            Console.WriteLine($"layout reader: median {layout[rounds / 2]:F0} ms (min {layout[0]:F0}), {layout[rounds / 2] / legacy[rounds / 2]:F2}x the old one");
-            return 0;
         }
 
         private static int Hashes(string[] args)

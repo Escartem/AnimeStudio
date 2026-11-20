@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-
-namespace AnimeStudio
+﻿namespace AnimeStudio
 {
     public sealed class AudioClip : NamedObject
     {
@@ -33,62 +27,45 @@ namespace AnimeStudio
 
         public AudioClip(ObjectReader reader) : base(reader)
         {
-            if (version[0] < 5)
+            ref var f = ref reader.Fields;
+            if (f.Has("m_Resource"))
             {
-                m_Format = reader.ReadInt32();
-                m_Type = (FMODSoundType)reader.ReadInt32();
-                m_3D = reader.ReadBoolean();
-                m_UseHardware = reader.ReadBoolean();
-                reader.AlignStream();
-
-                if (version[0] >= 4 || (version[0] == 3 && version[1] >= 2)) //3.2.0 to 5
-                {
-                    int m_Stream = reader.ReadInt32();
-                    m_Size = reader.ReadInt32();
-                    var tsize = m_Size % 4 != 0 ? m_Size + 4 - m_Size % 4 : m_Size;
-                    if (reader.byteSize + reader.byteStart - reader.Position != tsize)
-                    {
-                        m_Offset = reader.ReadUInt32();
-                        m_Source = assetsFile.fullName + ".resS";
-                    }
-                }
-                else
-                {
-                    m_Size = reader.ReadInt32();
-                }
+                m_LoadType = f.Int32("m_LoadType");
+                m_Channels = f.Int32("m_Channels");
+                m_Frequency = f.Int32("m_Frequency");
+                m_BitsPerSample = f.Int32("m_BitsPerSample");
+                m_Length = f.Single("m_Length");
+                m_IsTrackerFormat = f.Bool("m_IsTrackerFormat");
+                m_SubsoundIndex = f.Int32("m_SubsoundIndex");
+                m_PreloadAudioData = f.Bool("m_PreloadAudioData");
+                m_LoadInBackground = f.Bool("m_LoadInBackground");
+                m_Legacy3D = f.Bool("m_Legacy3D");
+                var resource = f.Struct("m_Resource", static (ref FieldReader s) => new StreamedResource(ref s));
+                m_Source = resource.m_Source;
+                m_Offset = resource.m_Offset;
+                m_Size = resource.m_Size;
+                m_CompressionFormat = (AudioCompressionFormat)f.Int32("m_CompressionFormat");
             }
             else
             {
-                m_LoadType = reader.ReadInt32();
-                m_Channels = reader.ReadInt32();
-                m_Frequency = reader.ReadInt32();
-                m_BitsPerSample = reader.ReadInt32();
-                m_Length = reader.ReadSingle();
-                m_IsTrackerFormat = reader.ReadBoolean();
-                reader.AlignStream();
-                m_SubsoundIndex = reader.ReadInt32();
-                m_PreloadAudioData = reader.ReadBoolean();
-                m_LoadInBackground = reader.ReadBoolean();
-                m_Legacy3D = reader.ReadBoolean();
-                reader.AlignStream();
-
-                //StreamedResource m_Resource
-                m_Source = reader.ReadAlignedString();
-                m_Offset = reader.ReadInt64();
-                m_Size = reader.ReadInt64();
-                m_CompressionFormat = (AudioCompressionFormat)reader.ReadInt32();
+                m_Format = f.Int32("m_Format");
+                m_Type = (FMODSoundType)f.Int32("m_Type");
+                m_3D = f.Bool("m_3D");
+                m_UseHardware = f.Bool("m_UseHardware");
+                // streamed clips have an offset in the .resS instead of the data
+                var streamable = f.Has("m_Stream");
+                f.Raw("m_AudioData");
+                m_Size = reader.ReadInt32();
+                if (streamable && reader.Remaining != (m_Size + 3 & ~3L))
+                {
+                    m_Offset = reader.ReadUInt32();
+                    m_Source = assetsFile.fullName + ".resS";
+                }
             }
 
-            ResourceReader resourceReader;
-            if (!string.IsNullOrEmpty(m_Source))
-            {
-                resourceReader = new ResourceReader(m_Source, assetsFile, m_Offset, m_Size);
-            }
-            else
-            {
-                resourceReader = new ResourceReader(reader, reader.BaseStream.Position, m_Size);
-            }
-            m_AudioData = resourceReader;
+            m_AudioData = !string.IsNullOrEmpty(m_Source)
+                ? new ResourceReader(m_Source, assetsFile, m_Offset, m_Size)
+                : new ResourceReader(reader, reader.BaseStream.Position, m_Size);
         }
     }
 

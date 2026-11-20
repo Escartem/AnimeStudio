@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+﻿using System.Collections.Generic;
 
 namespace AnimeStudio
 {
@@ -11,13 +8,7 @@ namespace AnimeStudio
 
         public Animation(ObjectReader reader) : base(reader)
         {
-            var m_Animation = new PPtr<AnimationClip>(reader);
-            int numAnimations = reader.ReadInt32();
-            m_Animations = new List<PPtr<AnimationClip>>();
-            for (int i = 0; i < numAnimations; i++)
-            {
-                m_Animations.Add(new PPtr<AnimationClip>(reader));
-            }
+            m_Animations = reader.Fields.PPtrList<AnimationClip>("m_Animations");
         }
     }
 }

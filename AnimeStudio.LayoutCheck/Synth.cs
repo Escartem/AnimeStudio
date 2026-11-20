@@ -8,14 +8,13 @@ namespace AnimeStudio.LayoutCheck
 {
     // Reads random objects, for the games without files to test on.
     //
-    // synth [--game G,G2] [--class C,C2] [--unity V,V2] [--count 8] [--show 3] [--record dir | --golden dir | --consumed]
+    // synth [--game G,G2] [--class C,C2] [--unity V,V2] [--count 8] [--show 3] [--record dir | --golden dir]
     //
     // Makes objects from every tree the layouts give a class, one per game version, and puts them in a serialized file
     // with type hashes and no type trees, like the ones of games.
-    //   (default)       reads them with and without the layout and compares the values
-    //   --record dir    writes the values read without the layout
-    //   --golden dir    compares the values with recorded ones
-    //   --consumed      only checks that reading without the layout stays in the object
+    //   (default)       checks that every object takes exactly its bytes
+    //   --golden dir    also compares the values with recorded ones
+    //   --record dir    records the values
     // The random seed is fixed, so recorded values stay valid.
     //
     // Random values can send a decoder into an endless loop. An object taking more than 2 GB or 20 s is added to
@@ -33,8 +32,10 @@ namespace AnimeStudio.LayoutCheck
         private sealed class FieldsOnly : Newtonsoft.Json.Serialization.DefaultContractResolver
         {
             protected override IList<Newtonsoft.Json.Serialization.JsonProperty> CreateProperties(Type type, Newtonsoft.Json.MemberSerialization memberSerialization) =>
-                base.CreateProperties(type, memberSerialization).Where(p => p.DeclaringType.GetField(p.UnderlyingName) != null).ToList();
+                base.CreateProperties(type, memberSerialization).Where(p => p.DeclaringType.GetField(p.UnderlyingName) != null || ReadOnDemand.Contains(p.UnderlyingName)).ToList();
         }
+
+        private static readonly HashSet<string> ReadOnDemand = new() { "m_ParsedForm", "compressedBlob", "m_SubProgramInfoBlob", "m_CompressedCodeBlob" };
 
         private static readonly string[] SampledMinors = { "5.6.", "2017.4.", "2018.4.", "2019.4.", "2020.3.", "2021.3.", "2022.3.", "2023.2.", "6000.0.", "6000.2." };
 
@@ -58,7 +59,6 @@ namespace AnimeStudio.LayoutCheck
             var show = int.Parse(Option(args, "--show", "3"));
             var record = Option(args, "--record", null);
             var golden = Option(args, "--golden", null);
-            var consumed = args.Contains("--consumed");
             var classFilter = Option(args, "--class", null)?.Split(',').ToHashSet(StringComparer.OrdinalIgnoreCase);
             var games = Option(args, "--game", null)?.Split(',') ?? DefaultGames();
             var unityFilter = Option(args, "--unity", null)?.Split(',');
@@ -92,7 +92,7 @@ namespace AnimeStudio.LayoutCheck
                             continue;
                         contexts++;
                         var key = $"{game.Name} {unity} {type}";
-                        var result = consumed ? RunConsumed(game, unity, type, trees, count) : RunContext(game, unity, type, trees, count, record, golden);
+                        var result = RunContext(game, unity, type, trees, count, record, golden);
                         same += result.Same;
                         differ += result.Failures.Count;
                         added += result.Added;
@@ -383,38 +383,6 @@ namespace AnimeStudio.LayoutCheck
             return objects;
         }
 
-        private static Result RunConsumed(Game game, string unity, ClassIDType type, List<TypeTree> trees, int count)
-        {
-            var result = new Result();
-            var objects = Objects(game, unity, type, trees, count);
-            var file = BuildFile(game, unity, (int)type, trees, objects);
-            for (int i = 0; i < objects.Count; i++)
-            {
-                var info = file.m_Objects[i];
-                Layouts.Enabled = false;
-                try
-                {
-                    var reader = file.CreateObjectReader(info);
-                    ObjectFactory.Create(reader);
-                    var read = reader.Position - reader.byteStart;
-                    // Stopping early is fine, the last fields can be unused.
-                    if (read <= info.byteSize)
-                        result.Same++;
-                    else
-                        result.Failures.Add($"{objects[i].Label}: old reader took {read} of {info.byteSize} bytes");
-                }
-                catch (Exception e)
-                {
-                    result.Failures.Add($"{objects[i].Label}: old reader threw {e.GetType().Name}: {e.Message}");
-                }
-                finally
-                {
-                    Layouts.Enabled = true;
-                }
-            }
-            return result;
-        }
-
         private static Result RunContext(Game game, string unity, ClassIDType type, List<TypeTree> trees, int count, string record, string golden)
         {
             var result = new Result();
@@ -441,15 +409,14 @@ namespace AnimeStudio.LayoutCheck
                 currentStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (Trace)
                     Console.Error.WriteLine($"{type} {label} ({objects[i].Data.Length} bytes), {GC.GetTotalMemory(false) / 1048576} MB");
-                string failure;
+                var now = Read(file, info, out var failure);
                 if (record != null)
                 {
-                    recorded.Add($"{label}\t{Read(file, info, layouts: false, out _)}");
+                    recorded.Add($"{label}\t{now}");
                     result.Same++;
                     continue;
                 }
-                string then;
-                var now = Read(file, info, layouts: true, out failure);
+                var then = now;
                 if (golden != null)
                 {
                     if (expected == null || !expected.TryGetValue(label, out then))
@@ -462,10 +429,6 @@ namespace AnimeStudio.LayoutCheck
                         result.Skipped++;
                         continue;
                     }
-                }
-                else
-                {
-                    then = Read(file, info, layouts: false, out _);
                 }
                 if (failure != null)
                 {
@@ -483,20 +446,19 @@ namespace AnimeStudio.LayoutCheck
             return result;
         }
 
-        private static string Read(SerializedFile file, ObjectInfo info, bool layouts, out string failure)
+        private static string Read(SerializedFile file, ObjectInfo info, out string failure)
         {
             failure = null;
-            Layouts.Enabled = layouts;
             try
             {
                 var reader = file.CreateObjectReader(info);
                 var obj = ObjectFactory.Create(reader);
                 if (Trace)
-                    Console.Error.WriteLine($"  read ({(layouts ? "layout" : "old")}), {GC.GetTotalMemory(false) / 1048576} MB");
-                if (layouts && Layouts.IsMigrated(reader.type))
+                    Console.Error.WriteLine($"  read, {GC.GetTotalMemory(false) / 1048576} MB");
+                if (Layouts.IsUsedBy(reader.type))
                 {
-                    if (reader.LegacyOnly || !reader.Fields.IsActive)
-                        failure = reader.LegacyOnly ? "fell back to the old reader (layout failed)" : "not read through a layout";
+                    if (obj.GetType() == typeof(AnimeStudio.Object))
+                        failure = "not read, no layout or it failed";
                     else
                     {
                         try
@@ -517,10 +479,6 @@ namespace AnimeStudio.LayoutCheck
             catch (Exception e)
             {
                 return $"(threw {e.GetType().Name}: {e.Message})";
-            }
-            finally
-            {
-                Layouts.Enabled = true;
             }
         }
 

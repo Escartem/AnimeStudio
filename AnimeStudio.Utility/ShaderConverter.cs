@@ -927,7 +927,7 @@ namespace AnimeStudio
             m_SubPrograms = new ShaderSubProgram[subProgramsCapacity];
             if (shader.assetsFile.game.Hooks.MayHaveUpdatedGpuPrograms)
             {
-                hasUpdatedGpuProgram = SerializedSubProgram.HasInstancedStructuredBuffers(shader.serializedType) || SerializedSubProgram.HasGlobalLocalKeywordIndices(shader.serializedType);
+                hasUpdatedGpuProgram = shader.HasField("m_GlobalKeywordIndices");
             }
         }
 
@@ -1052,11 +1052,8 @@ namespace AnimeStudio
                         {
                             try
                             {
-                                var programCodeSpan = m_ProgramCode.AsSpan();
-                                var g = Compiler.Disassemble(programCodeSpan.GetPinnableReference(), new PointerUSize((ulong)programCodeSpan.Length), DisasmFlags.None, "");
-
-                                sb.Append($"// hash: {ComputeHash64(programCodeSpan):x8}\n");
-                                sb.Append(g.AsString());
+                                sb.Append($"// hash: {ComputeHash64(m_ProgramCode):x8}\n");
+                                sb.Append(Disassemble(m_ProgramCode));
                             }
                             catch (Exception e)
                             {
@@ -1105,8 +1102,7 @@ namespace AnimeStudio
 
                                 try
                                 {
-                                    var g = Compiler.Disassemble(buffSpan.GetPinnableReference(), new PointerUSize((ulong)buffSpan.Length), DisasmFlags.None, "");
-                                    sb.Append(g.AsString());
+                                    sb.Append(Disassemble(buffSpan));
                                 }
                                 catch (Exception ex)
                                 {
@@ -1159,6 +1155,16 @@ namespace AnimeStudio
             sb.Append('"');
             return sb.ToString();
         }
+
+        private static unsafe string Disassemble(ReadOnlySpan<byte> code)
+        {
+            fixed (byte* pointer = code)
+            {
+                using var text = Compiler.Disassemble((IntPtr)pointer, new PointerUSize((ulong)code.Length), DisasmFlags.None, "");
+                return text.AsString();
+            }
+        }
+
         public ulong ComputeHash64(Span<byte> data)
         {
             ulong hval = 0;

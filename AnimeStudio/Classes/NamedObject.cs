@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-
 namespace AnimeStudio
 {
     public class NamedObject : EditorExtension
@@ -13,6 +8,7 @@ namespace AnimeStudio
 
         protected NamedObject(ObjectReader reader) : base(reader)
         {
+            // the name comes first, it can be read without a layout
             m_Name = reader.Fields.IsActive ? reader.Fields.String("m_Name") : reader.ReadAlignedString();
         }
     }

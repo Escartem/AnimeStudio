@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
 
 namespace AnimeStudio
 {
@@ -9,10 +8,10 @@ namespace AnimeStudio
         public PPtr<Texture2D> texture;
         public string name;
 
-        public SecondarySpriteTexture(ObjectReader reader)
+        public SecondarySpriteTexture(ref FieldReader f)
         {
-            texture = new PPtr<Texture2D>(reader);
-            name = reader.ReadStringToNull();
+            texture = f.PPtr<Texture2D>("texture");
+            name = f.String("name");
         }
     }
 
@@ -46,9 +45,9 @@ namespace AnimeStudio
         public SpritePackingRotation packingRotation;
         public SpriteMeshType meshType;
 
-        public SpriteSettings(BinaryReader reader)
+        public SpriteSettings(uint raw)
         {
-            settingsRaw = reader.ReadUInt32();
+            settingsRaw = raw;
 
             packed = settingsRaw & 1; //1
             packingMode = (SpritePackingMode)((settingsRaw >> 1) & 1); //1
@@ -63,15 +62,11 @@ namespace AnimeStudio
         public Vector3 pos;
         public Vector2 uv;
 
-        public SpriteVertex(ObjectReader reader)
+        public SpriteVertex(ref FieldReader f)
         {
-            var version = reader.version;
-
-            pos = reader.ReadVector3();
-            if (version[0] < 4 || (version[0] == 4 && version[1] <= 3)) //4.3 and down
-            {
-                uv = reader.ReadVector2();
-            }
+            pos = f.Vector3("pos");
+            if (f.Has("uv"))
+                uv = f.Vector2("uv");
         }
     }
 
@@ -83,9 +78,11 @@ namespace AnimeStudio
         public List<SubMesh> m_SubMeshes;
         public byte[] m_IndexBuffer;
         public VertexData m_VertexData;
+        // before 5.6
         public List<SpriteVertex> vertices;
         public ushort[] indices;
         public Matrix4x4[] m_Bindpose;
+        // 2018.1 only
         public List<BoneWeights4> m_SourceSkin;
         public Rectf textureRect;
         public Vector2 textureRectOffset;
@@ -94,84 +91,39 @@ namespace AnimeStudio
         public Vector4 uvTransform;
         public float downscaleMultiplier;
 
-        public SpriteRenderData(ObjectReader reader)
+        public SpriteRenderData(ref FieldReader f)
         {
-            var version = reader.version;
+            var version = f.Object.version;
 
-            texture = new PPtr<Texture2D>(reader);
-            if (version[0] > 5 || (version[0] == 5 && version[1] >= 2)) //5.2 and up
+            texture = f.PPtr<Texture2D>("texture");
+            if (f.Has("alphaTexture"))
+                alphaTexture = f.PPtr<Texture2D>("alphaTexture");
+            if (f.Has("secondaryTextures"))
+                secondaryTextures = f.List("secondaryTextures", static (ref FieldReader e) => new SecondarySpriteTexture(ref e));
+            if (f.Has("m_VertexData"))
             {
-                alphaTexture = new PPtr<Texture2D>(reader);
-            }
-
-            if (version[0] >= 2019) //2019 and up
-            {
-                var secondaryTexturesSize = reader.ReadInt32();
-                secondaryTextures = new List<SecondarySpriteTexture>();
-                for (int i = 0; i < secondaryTexturesSize; i++)
-                {
-                    secondaryTextures.Add(new SecondarySpriteTexture(reader));
-                }
-            }
-
-            if (version[0] > 5 || (version[0] == 5 && version[1] >= 6)) //5.6 and up
-            {
-                var m_SubMeshesSize = reader.ReadInt32();
-                m_SubMeshes = new List<SubMesh>();
-                for (int i = 0; i < m_SubMeshesSize; i++)
-                {
-                    m_SubMeshes.Add(new SubMesh(reader));
-                }
-
-                m_IndexBuffer = reader.ReadUInt8Array();
-                reader.AlignStream();
-
-                m_VertexData = new VertexData(reader);
+                m_SubMeshes = f.List("m_SubMeshes", static (ref FieldReader e) => new SubMesh(ref e));
+                m_IndexBuffer = f.Bytes("m_IndexBuffer");
+                m_VertexData = f.Struct("m_VertexData", (ref FieldReader s) => new VertexData(ref s, version));
             }
             else
             {
-                var verticesSize = reader.ReadInt32();
-                vertices = new List<SpriteVertex>();
-                for (int i = 0; i < verticesSize; i++)
-                {
-                    vertices.Add(new SpriteVertex(reader));
-                }
-
-                indices = reader.ReadUInt16Array();
-                reader.AlignStream();
+                vertices = f.List("vertices", static (ref FieldReader e) => new SpriteVertex(ref e));
+                indices = f.Array<ushort>("indices");
             }
-
-            if (version[0] >= 2018) //2018 and up
-            {
-                m_Bindpose = reader.ReadMatrixArray();
-
-                if (version[0] == 2018 && version[1] < 2) //2018.2 down
-                {
-                    var m_SourceSkinSize = reader.ReadInt32();
-                    for (int i = 0; i < m_SourceSkinSize; i++)
-                    {
-                        m_SourceSkin[i] = new BoneWeights4(reader);
-                    }
-                }
-            }
-
-            textureRect = new Rectf(reader);
-            textureRectOffset = reader.ReadVector2();
-            if (version[0] > 5 || (version[0] == 5 && version[1] >= 6)) //5.6 and up
-            {
-                atlasRectOffset = reader.ReadVector2();
-            }
-
-            settingsRaw = new SpriteSettings(reader);
-            if (version[0] > 4 || (version[0] == 4 && version[1] >= 5)) //4.5 and up
-            {
-                uvTransform = reader.ReadVector4();
-            }
-
-            if (version[0] >= 2017) //2017 and up
-            {
-                downscaleMultiplier = reader.ReadSingle();
-            }
+            if (f.Has("m_Bindpose"))
+                m_Bindpose = f.Array<Matrix4x4>("m_Bindpose");
+            if (f.Has("m_SourceSkin"))
+                m_SourceSkin = BoneWeights4.ReadList(ref f, "m_SourceSkin");
+            textureRect = f.Struct("textureRect", static (ref FieldReader s) => new Rectf(ref s));
+            textureRectOffset = f.Vector2("textureRectOffset");
+            if (f.Has("atlasRectOffset"))
+                atlasRectOffset = f.Vector2("atlasRectOffset");
+            settingsRaw = new SpriteSettings(f.UInt32("settingsRaw"));
+            if (f.Has("uvTransform"))
+                uvTransform = f.Vector4("uvTransform");
+            if (f.Has("downscaleMultiplier"))
+                downscaleMultiplier = f.Single("downscaleMultiplier");
         }
     }
 
@@ -182,12 +134,12 @@ namespace AnimeStudio
         public float width;
         public float height;
 
-        public Rectf(BinaryReader reader)
+        public Rectf(ref FieldReader f)
         {
-            x = reader.ReadSingle();
-            y = reader.ReadSingle();
-            width = reader.ReadSingle();
-            height = reader.ReadSingle();
+            x = f.Single("x");
+            y = f.Single("y");
+            width = f.Single("width");
+            height = f.Single("height");
         }
     }
 
@@ -208,53 +160,28 @@ namespace AnimeStudio
 
         public Sprite(ObjectReader reader) : base(reader)
         {
-            m_Rect = new Rectf(reader);
-            m_Offset = reader.ReadVector2();
-            if (version[0] > 4 || (version[0] == 4 && version[1] >= 5)) //4.5 and up
+            ref var f = ref reader.Fields;
+            m_Rect = f.Struct("m_Rect", static (ref FieldReader s) => new Rectf(ref s));
+            m_Offset = f.Vector2("m_Offset");
+            if (f.Has("m_Border"))
+                m_Border = f.Vector4("m_Border");
+            m_PixelsToUnits = f.Single("m_PixelsToUnits");
+            if (f.Has("m_Pivot"))
+                m_Pivot = f.Vector2("m_Pivot");
+            m_Extrude = f.UInt32("m_Extrude");
+            if (f.Has("m_IsPolygon"))
+                m_IsPolygon = f.Bool("m_IsPolygon");
+            if (f.Has("m_RenderDataKey"))
             {
-                m_Border = reader.ReadVector4();
+                m_RenderDataKey = f.Struct("m_RenderDataKey", ReadRenderDataKey);
+                m_AtlasTags = f.Strings("m_AtlasTags");
+                m_SpriteAtlas = f.PPtr<SpriteAtlas>("m_SpriteAtlas");
             }
-
-            m_PixelsToUnits = reader.ReadSingle();
-            if (version[0] > 5
-                || (version[0] == 5 && version[1] > 4)
-                || (version[0] == 5 && version[1] == 4 && version[2] >= 2)
-                || (version[0] == 5 && version[1] == 4 && version[2] == 1 && buildType.IsPatch && version[3] >= 3)) //5.4.1p3 and up
-            {
-                m_Pivot = reader.ReadVector2();
-            }
-
-            m_Extrude = reader.ReadUInt32();
-            if (version[0] > 5 || (version[0] == 5 && version[1] >= 3)) //5.3 and up
-            {
-                m_IsPolygon = reader.ReadBoolean();
-                reader.AlignStream();
-            }
-
-            if (version[0] >= 2017) //2017 and up
-            {
-                var first = new Guid(reader.ReadBytes(16));
-                var second = reader.ReadInt64();
-                m_RenderDataKey = new KeyValuePair<Guid, long>(first, second);
-
-                m_AtlasTags = reader.ReadStringArray();
-
-                m_SpriteAtlas = new PPtr<SpriteAtlas>(reader);
-            }
-
-            m_RD = new SpriteRenderData(reader);
-
-            if (version[0] >= 2017) //2017 and up
-            {
-                var m_PhysicsShapeSize = reader.ReadInt32();
-                m_PhysicsShape = new List<Vector2[]>();
-                for (int i = 0; i < m_PhysicsShapeSize; i++)
-                {
-                    m_PhysicsShape.Add(reader.ReadVector2Array());
-                }
-            }
-
-            //vector m_Bones 2018 and up
+            m_RD = f.Struct("m_RD", static (ref FieldReader s) => new SpriteRenderData(ref s));
+            if (f.Has("m_PhysicsShape"))
+                m_PhysicsShape = f.List("m_PhysicsShape", static (ref FieldReader e) => e.Array<Vector2>(FieldReader.Self));
         }
+
+        internal static KeyValuePair<Guid, long> ReadRenderDataKey(ref FieldReader f) => new(f.Guid("first"), f.Int64("second"));
     }
 }

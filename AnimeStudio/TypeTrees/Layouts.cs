@@ -19,12 +19,7 @@ namespace AnimeStudio
 
     public static class Layouts
     {
-        // False reads the classes without their layout when they can, for LayoutCheck compare.
-        public static bool Enabled = true;
-
-        // Only read through a layout, a plain Object when none fits. Derived classes share the reader of their base, so
-        // they have to be listed too.
-        private static readonly HashSet<ClassIDType> layoutOnly = new()
+        private static readonly HashSet<ClassIDType> classes = new()
         {
             ClassIDType.Transform,
             ClassIDType.RectTransform,
@@ -39,18 +34,33 @@ namespace AnimeStudio
             ClassIDType.AnimatorOverrideController,
             ClassIDType.Avatar,
             ClassIDType.IndexObject,
+            ClassIDType.Shader,
+            ClassIDType.Mesh,
+            ClassIDType.AnimationClip,
+            ClassIDType.Sprite,
+            ClassIDType.SpriteAtlas,
+            ClassIDType.AudioClip,
+            ClassIDType.VideoClip,
+            ClassIDType.MovieTexture,
+            ClassIDType.Font,
+            ClassIDType.TextAsset,
+            ClassIDType.MeshFilter,
+            ClassIDType.Animation,
+            ClassIDType.MonoBehaviour,
+            ClassIDType.MonoScript,
+            ClassIDType.PlayerSettings,
+            ClassIDType.ResourceManager,
         };
 
-        // Can be read both with and without a layout.
-        private static readonly HashSet<ClassIDType> migrated = new();
-
-        public static bool IsMigrated(ClassIDType type) => migrated.Contains(type) || layoutOnly.Contains(type);
-
-        public static bool IsLayoutOnly(ClassIDType type) => layoutOnly.Contains(type);
+        public static bool IsUsedBy(ClassIDType type) => classes.Contains(type);
 
         // in order: the file's own tree, the one its type hash names, the one that fits the object's bytes
         public static (TypeTree Tree, LayoutSource Source) Resolve(ObjectReader reader)
         {
+            // the fields after the name depend on the script
+            if (reader.type == ClassIDType.MonoBehaviour && reader.platform != BuildTarget.NoTarget)
+                return (UnityTree(reader.assetsFile.unityVersion, reader.info.classID), LayoutSource.Unity);
+
             var (tree, source) = Resolve(reader.assetsFile.unityVersion, reader.info.classID, reader.serializedType, reader.Game);
             if (source is LayoutSource.File or LayoutSource.GameVerified or LayoutSource.UnityVerified)
                 return (tree, source);
@@ -65,6 +75,9 @@ namespace AnimeStudio
             foreach (var candidate in candidates)
                 if (candidate.Changed && Fits(reader, candidate.Tree) == Fit.Prefix)
                     return (candidate.Tree, LayoutSource.GamePrefix);
+            // no type hashes before Unity 5
+            if (unityTree != null && reader.serializedType?.m_OldTypeHash == null)
+                return (unityTree, LayoutSource.Unity);
             return (null, LayoutSource.None);
         }
 
@@ -121,53 +134,44 @@ namespace AnimeStudio
             }
         }
 
-        // The first object of each type picks the layout for the whole file.
         internal static void Begin(ObjectReader reader)
         {
-            reader.Fields = default;
-            if (reader.LegacyOnly || !IsMigrated(reader.type) || (!Enabled && !IsLayoutOnly(reader.type)))
-                return;
-            var plan = PlanFor(reader);
-            if (plan != null)
-                reader.Fields = new FieldReader(reader, plan, 0);
+            var plan = IsUsedBy(reader.type) ? PlanFor(reader) : null;
+            reader.Fields = plan != null ? new FieldReader(reader, plan, 0) : default;
         }
 
-        public static bool HasLayout(ObjectReader reader) => !reader.LegacyOnly && PlanFor(reader) != null;
+        public static bool HasLayout(ObjectReader reader) => IsUsedBy(reader.type) && PlanFor(reader) != null;
 
         private static LayoutPlan PlanFor(ObjectReader reader)
         {
             var file = reader.assetsFile;
-            var plans = file.LayoutPlans;
-            if (plans == null)
+            var type = reader.serializedType;
+            if (type?.Layout is { } shared && shared.UnityVersion == file.unityVersion)
+                return shared.Plan;
+            if (file.LayoutPlans?.TryGetValue(reader.info.typeID, out var plan) == true)
+                return plan;
+
+            var (tree, source) = Resolve(reader);
+            plan = tree != null ? LayoutPlan.For(tree) : null;
+            // one picked by the size of an object is only good for its file
+            if (type != null && (source is LayoutSource.File or LayoutSource.GameVerified or LayoutSource.UnityVerified || reader.type == ClassIDType.MonoBehaviour))
             {
-                System.Threading.Interlocked.CompareExchange(ref file.LayoutPlans, new(), null);
-                plans = file.LayoutPlans;
+                type.Layout = new(plan, file.unityVersion);
+                return plan;
             }
-            if (!plans.TryGetValue(reader.info.typeID, out var plan))
-            {
-                var (tree, _) = Resolve(reader);
-                plan = tree != null ? LayoutPlan.For(tree) : null;
-                if (tree == null)
-                    NoFit(reader);
-                plans.TryAdd(reader.info.typeID, plan);
-            }
+            if (plan == null)
+                Warn(reader, "fits none of its layouts");
+            System.Threading.Interlocked.CompareExchange(ref file.LayoutPlans, new(), null);
+            file.LayoutPlans.TryAdd(reader.info.typeID, plan);
             return plan;
         }
 
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<(ClassIDType, string), bool> warned = new();
 
-        private static void NoFit(ObjectReader reader)
+        internal static void Warn(ObjectReader reader, string problem)
         {
             if (warned.TryAdd((reader.type, reader.assetsFile.unityVersion), true))
-                Logger.Warning($"{reader.type} of Unity {reader.assetsFile.unityVersion} fits none of its layouts, read {(IsLayoutOnly(reader.type) ? "as a plain object" : "without it")} instead.");
-        }
-
-        // Warns once per class and version.
-        internal static void Failed(ObjectReader reader, LayoutException e)
-        {
-            if (warned.TryAdd((reader.type, reader.assetsFile.unityVersion), true))
-                Logger.Warning($"{reader.type} of Unity {reader.assetsFile.unityVersion} doesn't read with its layout, read {(IsLayoutOnly(reader.type) ? "as a plain object" : "without it")} instead: {e.Message}");
-            reader.LegacyOnly = true;
+                Logger.Warning($"{reader.type} of Unity {reader.assetsFile.unityVersion} {problem}, it can only be dumped or exported raw.");
         }
     }
 }

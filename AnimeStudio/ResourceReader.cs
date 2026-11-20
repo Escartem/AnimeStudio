@@ -5,18 +5,16 @@ namespace AnimeStudio
 {
     public class ResourceReader
     {
-        private bool needSearch;
-        private string path;
-        private SerializedFile assetsFile;
-        private long offset;
-        private long size;
-        private BinaryReader reader;
+        private readonly string path;
+        private readonly SerializedFile assetsFile;
+        private readonly long offset;
+        private readonly long size;
+        private volatile BinaryReader reader;
 
         public int Size { get => (int)size; }
 
         public ResourceReader(string path, SerializedFile assetsFile, long offset, long size)
         {
-            needSearch = true;
             this.path = path;
             this.assetsFile = assetsFile;
             this.offset = offset;
@@ -30,34 +28,22 @@ namespace AnimeStudio
             this.size = size;
         }
 
-        private BinaryReader GetReader()
+        // set last, sprites of the same texture call this from several threads
+        private BinaryReader GetReader() => reader ??= FindReader();
+
+        private BinaryReader FindReader()
         {
-            if (needSearch)
-            {
-                var resourceFileName = Path.GetFileName(path);
-                if (assetsFile.assetsManager.TryGetResourceReader(resourceFileName, out reader))
-                {
-                    needSearch = false;
-                    return reader;
-                }
-                var assetsFileDirectory = Path.GetDirectoryName(assetsFile.fullName);
-                if (SplitFile.Find(assetsFileDirectory, resourceFileName) is { } resourceFilePath)
-                {
-                    needSearch = false;
-                    reader = new BinaryReader(SplitFile.OpenRead(resourceFilePath));
-                    if (!assetsFile.assetsManager.AddResourceReader(resourceFileName, reader))
-                    {
-                        reader.Dispose();
-                        assetsFile.assetsManager.TryGetResourceReader(resourceFileName, out reader);
-                    }
-                    return reader;
-                }
-                throw new FileNotFoundException($"Can't find the resource file {resourceFileName}");
-            }
-            else
-            {
-                return reader;
-            }
+            var manager = assetsFile.assetsManager;
+            var fileName = Path.GetFileName(path);
+            if (manager.TryGetResourceReader(fileName, out var found))
+                return found;
+            var filePath = SplitFile.Find(Path.GetDirectoryName(assetsFile.fullName), fileName)
+                ?? throw new FileNotFoundException($"Can't find the resource file {fileName}");
+            var opened = new BinaryReader(SplitFile.OpenRead(filePath));
+            if (manager.AddResourceReader(fileName, opened))
+                return opened;
+            opened.Dispose();
+            return manager.TryGetResourceReader(fileName, out found) ? found : throw new FileNotFoundException($"The resource file {fileName} was closed");
         }
 
         public byte[] GetData()
@@ -83,7 +69,7 @@ namespace AnimeStudio
         public void WriteData(string path)
         {
             var binaryReader = GetReader();
-            using var writer = File.OpenWrite(path);
+            using var writer = File.Create(path);
             lock (binaryReader)
             {
                 binaryReader.BaseStream.Position = offset;
