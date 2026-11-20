@@ -4,7 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using AnimeStudio.App;
-using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 
 namespace AnimeStudio.GUI.Core.Preview
 {
@@ -51,18 +51,44 @@ namespace AnimeStudio.GUI.Core.Preview
         public Task<string> GetDumpAsync(AssetRow row, CancellationToken token)
         {
             if (row.IsVirtual)
-                return Task.FromResult(row.VirtualContent ?? row.InfoText ?? row.ExternalPath);
+                return Task.FromResult(Cut(row.VirtualContent ?? row.InfoText ?? row.ExternalPath));
             return AssetIo.ForAsync(row.Type, () => row.Asset is { } asset ? Dump(asset) : Unreadable, token);
         }
 
         private const string Unreadable = "Unable to read this asset, see the log for the error.";
 
-        public string Dump(Object obj)
+        // the editor gets slow with more, and some shaders make gigabytes of text
+        private const int MaxText = 2_000_000;
+        private const string TextIsCut = "\r\n(cut here, export the asset to get all of it)";
+
+        private static string Cut(string text) => text?.Length > MaxText ? text[..MaxText] + TextIsCut : text;
+
+        private string Dump(Object obj)
         {
-            var str = obj.Dump();
-            if (str == null && obj is MonoBehaviour m_MonoBehaviour)
-                str = m_MonoBehaviour.Dump(context.MonoBehaviourToTypeTree(m_MonoBehaviour));
-            return string.IsNullOrEmpty(str) ? AssetExporter.SerializeJson(obj) : str;
+            if (obj is MiHoYoBinData data)
+                return Cut(data.AsString);
+            if (obj is NapAssetBundleIndexAsset)
+                return Json(obj);
+            if (context.TextTreeOf(obj) is not { } tree)
+                return $"No type tree or layout describes {obj.type} of Unity {obj.assetsFile.unityVersion}. It can still be exported raw.";
+            using var text = new StringWriter();
+            try
+            {
+                if (!TypeTreeHelper.WriteText(tree, obj.reader, text, MaxText))
+                    text.Write(TextIsCut);
+            }
+            catch (EndOfStreamException e)
+            {
+                text.Write($"\r\n(the rest doesn't fit its type tree: {e.Message})");
+            }
+            return text.ToString();
+        }
+
+        private static string Json(object obj)
+        {
+            using var text = new StringWriter();
+            AssetExporter.WriteJson(text, obj, new StringEnumConverter());
+            return Cut(text.ToString());
         }
 
         private PreviewResult Create(AssetRow row)
@@ -84,12 +110,12 @@ namespace AnimeStudio.GUI.Core.Preview
                 case Shader m_Shader:
                     if (m_Shader.byteSize > 0xFFFFFFF)
                         return new TextPreview("Shader is too large to parse");
-                    return new TextPreview(m_Shader.Convert() ?? "Serialized Shader can't be read");
+                    return new TextPreview(Cut(m_Shader.Convert()) ?? "Serialized Shader can't be read");
                 case TextAsset m_TextAsset:
-                    return new TextPreview(Encoding.UTF8.GetString(m_TextAsset.m_Script).Replace("\0", ""));
+                    return new TextPreview(Cut(Encoding.UTF8.GetString(m_TextAsset.m_Script).Replace("\0", "")));
                 case MonoBehaviour m_MonoBehaviour:
                     var obj = m_MonoBehaviour.ToType() ?? m_MonoBehaviour.ToType(context.MonoBehaviourToTypeTree(m_MonoBehaviour));
-                    return new TextPreview(JsonConvert.SerializeObject(obj, Formatting.Indented));
+                    return new TextPreview(Json(obj));
                 case Font m_Font:
                     return m_Font.m_FontData != null
                         ? new FontPreview(m_Font.m_FontData)
@@ -106,14 +132,13 @@ namespace AnimeStudio.GUI.Core.Preview
                     return Sprite(m_Sprite);
                 case AnimationClip m_AnimationClip:
                     var clip = m_AnimationClip.Convert();
-                    return new TextPreview(string.IsNullOrEmpty(clip) ? "Legacy animation is not supported" : clip);
+                    return new TextPreview(string.IsNullOrEmpty(clip) ? "Legacy animation is not supported" : Cut(clip));
                 case MiHoYoBinData m_MiHoYoBinData:
-                    return new TextPreview(m_MiHoYoBinData.AsString) { Status = "Can be exported/previewed as JSON if data is a valid JSON (check XOR)." };
+                    return new TextPreview(Cut(m_MiHoYoBinData.AsString)) { Status = "Can be exported/previewed as JSON if data is a valid JSON (check XOR)." };
                 case NapAssetBundleIndexAsset:
                     return new TextPreview(Dump(asset));
                 default:
-                    var str = asset.Dump();
-                    return str != null ? new TextPreview(str) : new NoPreview();
+                    return context.TextTreeOf(asset) != null ? new TextPreview(Dump(asset)) : new NoPreview();
             }
         }
 
@@ -225,7 +250,7 @@ namespace AnimeStudio.GUI.Core.Preview
                     };
                 case ClassIDType.TextAsset:
                     row.VirtualContent ??= game.Hooks.ReadLooseText(row.ExternalPath);
-                    return new TextPreview(row.VirtualContent)
+                    return new TextPreview(Cut(row.VirtualContent))
                     {
                         InfoText = $"Path: {row.ExternalPath}",
                         Status = $"{game.DisplayName} loose text preview",

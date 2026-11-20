@@ -1,339 +1,297 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Globalization;
 using System.IO;
-using System.Text;
 
 namespace AnimeStudio
 {
     public static class TypeTreeHelper
     {
-        public static string ReadTypeString(TypeTree m_Type, ObjectReader reader)
+        // stops near maxLength characters and returns false
+        public static bool WriteText(TypeTree type, ObjectReader reader, TextWriter output, long maxLength = long.MaxValue)
         {
             reader.Reset();
-            var sb = new StringBuilder();
-            var m_Nodes = m_Type.m_Nodes;
-            for (int i = 0; i < m_Nodes.Count; i++)
-            {
-                ReadStringValue(sb, m_Nodes, reader, ref i);
-            }
-            var readed = reader.Position - reader.byteStart;
-            if (readed != reader.byteSize)
-            {
-                Logger.Info($"Error while read type, read {readed} bytes but expected {reader.byteSize} bytes");
-            }
-            return sb.ToString();
+            var writer = new TextDump(type.m_Nodes, reader, output, maxLength);
+            writer.Write(0);
+            if (writer.IsFull)
+                return false;
+            CheckEnd(reader);
+            return true;
         }
 
-        private static void ReadStringValue(StringBuilder sb, List<TypeTreeNode> m_Nodes, EndianBinaryReader reader, ref int i)
-        {
-            var m_Node = m_Nodes[i];
-            var level = m_Node.m_Level;
-            var varTypeStr = m_Node.m_Type;
-            var varNameStr = m_Node.m_Name;
-            object value = null;
-            var append = true;
-            var align = (m_Node.m_MetaFlag & 0x4000) != 0;
-            switch (varTypeStr)
-            {
-                case "SInt8":
-                    value = reader.ReadSByte();
-                    break;
-                case "UInt8":
-                    value = reader.ReadByte();
-                    break;
-                case "char":
-                    value = BitConverter.ToChar(reader.ReadBytes(2), 0);
-                    break;
-                case "short":
-                case "SInt16":
-                    value = reader.ReadInt16();
-                    break;
-                case "UInt16":
-                case "unsigned short":
-                    value = reader.ReadUInt16();
-                    break;
-                case "int":
-                case "SInt32":
-                    value = reader.ReadInt32();
-                    break;
-                case "UInt32":
-                case "unsigned int":
-                case "Type*":
-                    value = reader.ReadUInt32();
-                    break;
-                case "long long":
-                case "SInt64":
-                    value = reader.ReadInt64();
-                    break;
-                case "UInt64":
-                case "unsigned long long":
-                case "FileSize":
-                    value = reader.ReadUInt64();
-                    break;
-                case "float":
-                    value = reader.ReadSingle();
-                    break;
-                case "double":
-                    value = reader.ReadDouble();
-                    break;
-                case "bool":
-                    value = reader.ReadBoolean();
-                    break;
-                case "string":
-                    append = false;
-                    var str = reader.ReadAlignedString();
-                    sb.AppendFormat("{0}{1} {2} = \"{3}\"\r\n", (new string('\t', level)), varTypeStr, varNameStr, str);
-                    var toSkip = GetNodes(m_Nodes, i);
-                    i += toSkip.Count - 1;
-                    break;
-                case "map":
-                    {
-                        if ((m_Nodes[i + 1].m_MetaFlag & 0x4000) != 0)
-                            align = true;
-                        append = false;
-                        sb.AppendFormat("{0}{1} {2}\r\n", (new string('\t', level)), varTypeStr, varNameStr);
-                        sb.AppendFormat("{0}{1} {2}\r\n", (new string('\t', level + 1)), "Array", "Array");
-                        var size = reader.ReadInt32();
-                        sb.AppendFormat("{0}{1} {2} = {3}\r\n", (new string('\t', level + 1)), "int", "size", size);
-                        var map = GetNodes(m_Nodes, i);
-                        i += map.Count - 1;
-                        var first = GetNodes(map, 4);
-                        var next = 4 + first.Count;
-                        var second = GetNodes(map, next);
-                        for (int j = 0; j < size; j++)
-                        {
-                            sb.AppendFormat("{0}[{1}]\r\n", (new string('\t', level + 2)), j);
-                            sb.AppendFormat("{0}{1} {2}\r\n", (new string('\t', level + 2)), "pair", "data");
-                            int tmp1 = 0;
-                            int tmp2 = 0;
-                            ReadStringValue(sb, first, reader, ref tmp1);
-                            ReadStringValue(sb, second, reader, ref tmp2);
-                        }
-                        break;
-                    }
-                case "TypelessData":
-                    {
-                        append = false;
-                        var size = reader.ReadInt32();
-                        reader.ReadBytes(size);
-                        i += 2;
-                        sb.AppendFormat("{0}{1} {2}\r\n", (new string('\t', level)), varTypeStr, varNameStr);
-                        sb.AppendFormat("{0}{1} {2} = {3}\r\n", (new string('\t', level)), "int", "size", size);
-                        break;
-                    }
-                default:
-                    {
-                        if (i < m_Nodes.Count - 1 && m_Nodes[i + 1].m_Type == "Array") //Array
-                        {
-                            if ((m_Nodes[i + 1].m_MetaFlag & 0x4000) != 0)
-                                align = true;
-                            append = false;
-                            sb.AppendFormat("{0}{1} {2}\r\n", (new string('\t', level)), varTypeStr, varNameStr);
-                            sb.AppendFormat("{0}{1} {2}\r\n", (new string('\t', level + 1)), "Array", "Array");
-                            var size = reader.ReadInt32();
-                            sb.AppendFormat("{0}{1} {2} = {3}\r\n", (new string('\t', level + 1)), "int", "size", size);
-                            var vector = GetNodes(m_Nodes, i);
-                            i += vector.Count - 1;
-                            for (int j = 0; j < size; j++)
-                            {
-                                sb.AppendFormat("{0}[{1}]\r\n", (new string('\t', level + 2)), j);
-                                int tmp = 3;
-                                ReadStringValue(sb, vector, reader, ref tmp);
-                            }
-                            break;
-                        }
-                        else //Class
-                        {
-                            append = false;
-                            sb.AppendFormat("{0}{1} {2}\r\n", (new string('\t', level)), varTypeStr, varNameStr);
-                            var @class = GetNodes(m_Nodes, i);
-                            i += @class.Count - 1;
-                            for (int j = 1; j < @class.Count; j++)
-                            {
-                                ReadStringValue(sb, @class, reader, ref j);
-                            }
-                            break;
-                        }
-                    }
-            }
-            if (append)
-                sb.AppendFormat("{0}{1} {2} = {3}\r\n", (new string('\t', level)), varTypeStr, varNameStr, value);
-            if (align)
-                reader.AlignStream();
-        }
-
-        public static OrderedDictionary ReadType(TypeTree m_Types, ObjectReader reader)
+        public static OrderedDictionary ReadType(TypeTree type, ObjectReader reader)
         {
             reader.Reset();
-            var obj = new OrderedDictionary();
-            var m_Nodes = m_Types.m_Nodes;
-            for (int i = 1; i < m_Nodes.Count; i++)
-            {
-                var m_Node = m_Nodes[i];
-                var varNameStr = m_Node.m_Name;
-                obj[varNameStr] = ReadValue(m_Nodes, reader, ref i);
-            }
-            var readed = reader.Position - reader.byteStart;
-            if (readed != reader.byteSize)
-            {
-                Logger.Info($"Error while read type, read {readed} bytes but expected {reader.byteSize} bytes");
-            }
-            return obj;
+            var values = new TreeValues(type.m_Nodes, reader).Fields(0);
+            CheckEnd(reader);
+            return values;
         }
 
-        private static object ReadValue(List<TypeTreeNode> m_Nodes, EndianBinaryReader reader, ref int i)
+        private static void CheckEnd(ObjectReader reader)
         {
-            var m_Node = m_Nodes[i];
-            var varTypeStr = m_Node.m_Type;
-            
-            object value;
-            var align = (m_Node.m_MetaFlag & 0x4000) != 0;
-            Logger.Verbose($"Reading {m_Node.m_Name} of type {varTypeStr} at {reader.Position - 4200} with align {align} and {reader.Remaining} left");
-
-            if (reader.Remaining <= 0)
-            {
-                return 0;
-            }
-
-            switch (varTypeStr)
-            {
-                case "SInt8":
-                    value = reader.ReadSByte();
-                    break;
-                case "UInt8":
-                    value = reader.ReadByte();
-                    break;
-                case "char":
-                    value = BitConverter.ToChar(reader.ReadBytes(2), 0);
-                    break;
-                case "short":
-                case "SInt16":
-                    value = reader.ReadInt16();
-                    break;
-                case "UInt16":
-                case "unsigned short":
-                    value = reader.ReadUInt16();
-                    break;
-                case "int":
-                case "SInt32":
-                    value = reader.ReadInt32();
-                    break;
-                case "UInt32":
-                case "unsigned int":
-                case "Type*":
-                    value = reader.ReadUInt32();
-                    break;
-                case "long long":
-                case "SInt64":
-                    value = reader.ReadInt64();
-                    break;
-                case "UInt64":
-                case "unsigned long long":
-                case "FileSize":
-                    value = reader.ReadUInt64();
-                    break;
-                case "float":
-                    value = reader.ReadSingle();
-                    break;
-                case "double":
-                    value = reader.ReadDouble();
-                    break;
-                case "bool":
-                    value = reader.ReadBoolean();
-                    break;
-                case "string":
-                    value = reader.ReadAlignedString();
-                    var toSkip = GetNodes(m_Nodes, i);
-                    i += toSkip.Count - 1;
-                    break;
-                case "map":
-                    {
-                        if ((m_Nodes[i + 1].m_MetaFlag & 0x4000) != 0)
-                            align = true;
-                        var map = GetNodes(m_Nodes, i);
-                        i += map.Count - 1;
-                        var first = GetNodes(map, 4);
-                        var next = 4 + first.Count;
-                        var second = GetNodes(map, next);
-                        var size = reader.ReadInt32();
-                        var dic = new List<KeyValuePair<object, object>>();
-                        for (int j = 0; j < size; j++)
-                        {
-                            int tmp1 = 0;
-                            int tmp2 = 0;
-                            dic.Add(new KeyValuePair<object, object>(ReadValue(first, reader, ref tmp1), ReadValue(second, reader, ref tmp2)));
-                        }
-                        value = dic;
-                        break;
-                    }
-                case "TypelessData":
-                    {
-                        var size = reader.ReadInt32();
-                        value = reader.ReadBytes(size);
-                        i += 2;
-                        break;
-                    }
-                default:
-                    {
-                        if (i < m_Nodes.Count - 1 && m_Nodes[i + 1].m_Type == "Array") //Array
-                        {
-                            if ((m_Nodes[i + 1].m_MetaFlag & 0x4000) != 0)
-                                align = true;
-                            var vector = GetNodes(m_Nodes, i);
-                            i += vector.Count - 1;
-                            var size = reader.ReadInt32();
-                            var list = new List<object>();
-                            if (size > reader.Remaining)
-                            {
-                                value = list;
-                                break;
-                            }
-                            for (int j = 0; j < size; j++)
-                            {
-                                int tmp = 3;
-                                list.Add(ReadValue(vector, reader, ref tmp));
-                            }
-                            value = list;
-                            break;
-                        }
-                        else //Class
-                        {
-                            var @class = GetNodes(m_Nodes, i);
-                            i += @class.Count - 1;
-                            var obj = new OrderedDictionary();
-                            for (int j = 1; j < @class.Count; j++)
-                            {
-                                var classmember = @class[j];
-                                var name = classmember.m_Name;
-                                obj[name] = ReadValue(@class, reader, ref j);
-                            }
-                            value = obj;
-                            break;
-                        }
-                    }
-            }
-            if (align)
-                reader.AlignStream();
-            return value;
+            var read = reader.Position - reader.byteStart;
+            if (read != reader.byteSize)
+                Logger.Info($"The type tree of {reader.type} {reader.m_PathID} takes {read} of its {reader.byteSize} bytes.");
         }
 
-        private static List<TypeTreeNode> GetNodes(List<TypeTreeNode> m_Nodes, int index)
+        private static int[] EndsOf(List<TypeTreeNode> nodes)
         {
-            var nodes = new List<TypeTreeNode>();
-            nodes.Add(m_Nodes[index]);
-            var level = m_Nodes[index].m_Level;
-            for (int i = index + 1; i < m_Nodes.Count; i++)
+            var ends = new int[nodes.Count];
+            var open = new Stack<int>();
+            for (int i = 0; i < nodes.Count; i++)
             {
-                var member = m_Nodes[i];
-                var level2 = member.m_Level;
-                if (level2 <= level)
+                while (open.Count > 0 && nodes[open.Peek()].m_Level >= nodes[i].m_Level)
+                    ends[open.Pop()] = i;
+                open.Push(i);
+            }
+            while (open.Count > 0)
+                ends[open.Pop()] = nodes.Count;
+            return ends;
+        }
+
+        private static bool Aligns(TypeTreeNode node) => (node.m_MetaFlag & LayoutPlan.AlignFlag) != 0;
+
+        private static bool IsArray(List<TypeTreeNode> nodes, int i) => i < nodes.Count - 1 && nodes[i + 1].m_Type == "Array";
+
+        private static char ReadChar(ObjectReader reader, TypeTreeNode node) => node.m_ByteSize == 1 ? (char)reader.ReadByte() : (char)reader.ReadUInt16();
+
+        private static int ReadCount(ObjectReader reader)
+        {
+            var count = reader.ReadInt32();
+            if (count < 0 || count > reader.Remaining)
+                throw new EndOfStreamException($"An array of {count} elements with {reader.Remaining} bytes left.");
+            return count;
+        }
+
+        // an array is a node, its Array node, the size, then the element
+        private const int Element = 3;
+
+        private sealed class TextDump
+        {
+            private readonly List<TypeTreeNode> nodes;
+            private readonly int[] ends;
+            private readonly ObjectReader reader;
+            private readonly TextWriter output;
+            private long left;
+
+            public bool IsFull => left <= 0;
+
+            public TextDump(List<TypeTreeNode> nodes, ObjectReader reader, TextWriter output, long maxLength)
+            {
+                this.nodes = nodes;
+                this.reader = reader;
+                this.output = output;
+                left = maxLength;
+                ends = EndsOf(nodes);
+            }
+
+            public void Write(int i)
+            {
+                var node = nodes[i];
+                var level = node.m_Level;
+                var align = Aligns(node);
+                switch (node.m_Type)
                 {
-                    return nodes;
+                    case "SInt8": Value(node, reader.ReadSByte()); break;
+                    case "UInt8": Value(node, reader.ReadByte()); break;
+                    case "char": Value(node, ReadChar(reader, node)); break;
+                    case "short" or "SInt16": Value(node, reader.ReadInt16()); break;
+                    case "UInt16" or "unsigned short": Value(node, reader.ReadUInt16()); break;
+                    case "int" or "SInt32": Value(node, reader.ReadInt32()); break;
+                    case "UInt32" or "unsigned int" or "Type*": Value(node, reader.ReadUInt32()); break;
+                    case "long long" or "SInt64": Value(node, reader.ReadInt64()); break;
+                    case "UInt64" or "unsigned long long" or "FileSize": Value(node, reader.ReadUInt64()); break;
+                    case "float": Value(node, reader.ReadSingle()); break;
+                    case "double": Value(node, reader.ReadDouble()); break;
+                    case "bool":
+                        Line(level, node.m_Type, node.m_Name, reader.ReadBoolean() ? "True" : "False");
+                        break;
+                    case "string":
+                        var text = reader.ReadAlignedString();
+                        Line(level, node.m_Type, node.m_Name, $"\"{(text.Length > left ? text[..(int)left] : text)}\"");
+                        break;
+                    case "TypelessData":
+                        Line(level, node.m_Type, node.m_Name);
+                        var length = Count(level);
+                        reader.Position += length;
+                        break;
+                    case "map":
+                        align |= Aligns(nodes[i + 1]);
+                        Line(level, node.m_Type, node.m_Name);
+                        Line(level + 1, "Array", "Array");
+                        var pairs = Count(level + 1);
+                        for (int j = 0; j < pairs && !IsFull; j++)
+                        {
+                            Index(level + 2, j);
+                            Line(level + 2, "pair", "data");
+                            Write(i + Element + 1);
+                            Write(ends[i + Element + 1]);
+                        }
+                        break;
+                    case var _ when IsArray(nodes, i):
+                        align |= Aligns(nodes[i + 1]);
+                        Line(level, node.m_Type, node.m_Name);
+                        Line(level + 1, "Array", "Array");
+                        var count = Count(level + 1);
+                        for (int j = 0; j < count && !IsFull; j++)
+                        {
+                            Index(level + 2, j);
+                            Write(i + Element);
+                        }
+                        break;
+                    default:
+                        Line(level, node.m_Type, node.m_Name);
+                        for (int j = i + 1; j < ends[i] && !IsFull; j = ends[j])
+                            Write(j);
+                        break;
                 }
-                nodes.Add(member);
+                if (align)
+                    reader.AlignStream();
             }
-            return nodes;
+
+            private int Count(int level)
+            {
+                var count = ReadCount(reader);
+                Line(level, "int", "size", count.ToString(CultureInfo.InvariantCulture));
+                return count;
+            }
+
+            private void Value<T>(TypeTreeNode node, T value) where T : ISpanFormattable
+            {
+                Span<char> text = stackalloc char[40];
+                value.TryFormat(text, out var length, default, CultureInfo.InvariantCulture);
+                Line(node.m_Level, node.m_Type, node.m_Name, text[..length]);
+            }
+
+            private void Index(int level, int index)
+            {
+                Indent(level);
+                output.Write('[');
+                output.Write(index);
+                output.Write("]\r\n");
+                left -= level + 8;
+            }
+
+            private void Line(int level, string type, string name, ReadOnlySpan<char> value = default)
+            {
+                Indent(level);
+                output.Write(type);
+                output.Write(' ');
+                output.Write(name);
+                if (value.Length > 0)
+                {
+                    output.Write(" = ");
+                    output.Write(value);
+                }
+                output.Write("\r\n");
+                left -= level + type.Length + name.Length + value.Length + 6;
+            }
+
+            private void Indent(int level)
+            {
+                for (int i = 0; i < level; i++)
+                    output.Write('\t');
+            }
+        }
+
+        private sealed class TreeValues
+        {
+            private readonly List<TypeTreeNode> nodes;
+            private readonly int[] ends;
+            private readonly ObjectReader reader;
+
+            public TreeValues(List<TypeTreeNode> nodes, ObjectReader reader)
+            {
+                this.nodes = nodes;
+                this.reader = reader;
+                ends = EndsOf(nodes);
+            }
+
+            public OrderedDictionary Fields(int i)
+            {
+                var fields = new OrderedDictionary();
+                for (int j = i + 1; j < ends[i]; j = ends[j])
+                    fields[nodes[j].m_Name] = Read(j);
+                return fields;
+            }
+
+            private object Read(int i)
+            {
+                // script trees can have fields the object doesn't
+                if (reader.Remaining <= 0)
+                    return 0;
+                var node = nodes[i];
+                var align = Aligns(node);
+                object value;
+                switch (node.m_Type)
+                {
+                    case "SInt8": value = reader.ReadSByte(); break;
+                    case "UInt8": value = reader.ReadByte(); break;
+                    case "char": value = ReadChar(reader, node); break;
+                    case "short" or "SInt16": value = reader.ReadInt16(); break;
+                    case "UInt16" or "unsigned short": value = reader.ReadUInt16(); break;
+                    case "int" or "SInt32": value = reader.ReadInt32(); break;
+                    case "UInt32" or "unsigned int" or "Type*": value = reader.ReadUInt32(); break;
+                    case "long long" or "SInt64": value = reader.ReadInt64(); break;
+                    case "UInt64" or "unsigned long long" or "FileSize": value = reader.ReadUInt64(); break;
+                    case "float": value = reader.ReadSingle(); break;
+                    case "double": value = reader.ReadDouble(); break;
+                    case "bool": value = reader.ReadBoolean(); break;
+                    case "string": value = reader.ReadAlignedString(); break;
+                    case "TypelessData": value = reader.ReadBytes(reader.ReadInt32()); break;
+                    case "map":
+                        {
+                            align |= Aligns(nodes[i + 1]);
+                            var count = reader.ReadInt32();
+                            var pairs = new List<KeyValuePair<object, object>>();
+                            for (int j = 0; j < count; j++)
+                                pairs.Add(new(Read(i + Element + 1), Read(ends[i + Element + 1])));
+                            value = pairs;
+                            break;
+                        }
+                    case var _ when IsArray(nodes, i):
+                        align |= Aligns(nodes[i + 1]);
+                        value = ReadArray(i + Element);
+                        break;
+                    default:
+                        value = Fields(i);
+                        break;
+                }
+                if (align)
+                    reader.AlignStream();
+                return value;
+            }
+
+            private object ReadArray(int element)
+            {
+                var count = reader.ReadInt32();
+                if (count > reader.Remaining)
+                    return new List<object>();
+                var node = nodes[element];
+                if (!Aligns(node))
+                {
+                    // boxing these takes 30 times their size
+                    switch (node.m_Type)
+                    {
+                        case "UInt8": return new List<byte>(reader.ReadBytes(count));
+                        case "int" or "SInt32": return ReadMany(count, 4, reader.ReadInt32);
+                        case "float": return ReadMany(count, 4, reader.ReadSingle);
+                    }
+                }
+                var values = new List<object>();
+                for (int j = 0; j < count; j++)
+                    values.Add(Read(element));
+                return values;
+            }
+
+            private List<T> ReadMany<T>(int count, int size, Func<T> read) where T : struct
+            {
+                var values = new List<T>(Math.Max(count, 0));
+                for (int j = 0; j < count; j++)
+                    values.Add(reader.Remaining >= size ? read() : default);
+                return values;
+            }
         }
     }
 }

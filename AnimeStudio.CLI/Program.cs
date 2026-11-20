@@ -171,7 +171,8 @@ namespace AnimeStudio.CLI
                 if (context.AssetsManager.assetsFileList.Count > 0)
                 {
                     var catalog = new CatalogBuilder(context, catalogOptions).Build(default, index);
-                    index += catalog.Rows.Count;
+                    // nameless assets are named after it, the numbers can't start over in each file
+                    index = catalog.Rows.Select(x => x.Index + 1).Append(index).Max();
                     var rows = catalog.Rows.Where(x =>
                         (o.NameFilter.IsNullOrEmpty() || o.NameFilter.Any(y => y.IsMatch(x.Name)))
                         && (classTypeFilter.IsNullOrEmpty() || classTypeFilter.Contains(x.Type))

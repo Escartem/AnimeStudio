@@ -256,7 +256,7 @@ namespace AnimeStudio.App
             if (!TryExportFile(exportPath, item, ".json", out var exportFullPath))
                 return false;
             var type = m_MonoBehaviour.ToType() ?? m_MonoBehaviour.ToType(context.MonoBehaviourToTypeTree(m_MonoBehaviour));
-            File.WriteAllText(exportFullPath, JsonConvert.SerializeObject(type, Formatting.Indented));
+            WriteText(exportFullPath, output => WriteJson(output, type));
             return true;
         }
 
@@ -492,14 +492,10 @@ namespace AnimeStudio.App
         {
             if (!TryExportFile(exportPath, item, ".txt", out var exportFullPath))
                 return false;
-            var str = item.Asset.Dump();
-            if (str == null && item.Asset is MonoBehaviour m_MonoBehaviour)
-            {
-                str = m_MonoBehaviour.Dump(context.MonoBehaviourToTypeTree(m_MonoBehaviour));
-            }
-            if (str == null)
+            var tree = context.TextTreeOf(item.Asset);
+            if (tree == null)
                 return false;
-            File.WriteAllText(exportFullPath, str);
+            WriteText(exportFullPath, output => TypeTreeHelper.WriteText(tree, item.Asset.reader, output));
             return true;
         }
 
@@ -507,16 +503,26 @@ namespace AnimeStudio.App
         {
             if (!TryExportFile(exportPath, item, ".json", out var exportFullPath))
                 return false;
-            File.WriteAllText(exportFullPath, SerializeJson(item.Asset));
+            WriteText(exportFullPath, output => WriteJson(output, item.Asset, new StringEnumConverter()));
             return true;
         }
 
-        public static string SerializeJson(object obj)
+        private static void WriteText(string path, Action<TextWriter> write)
         {
-            var settings = new JsonSerializerSettings();
-            settings.Converters.Add(new StringEnumConverter());
-            return JsonConvert.SerializeObject(obj, Formatting.Indented, settings);
+            try
+            {
+                using var output = new StreamWriter(path);
+                write(output);
+            }
+            catch
+            {
+                File.Delete(path);
+                throw;
+            }
         }
+
+        public static void WriteJson(TextWriter output, object obj, params JsonConverter[] converters) =>
+            JsonSerializer.CreateDefault(new JsonSerializerSettings { Formatting = Formatting.Indented, Converters = converters }).Serialize(output, obj);
 
         private string RestoredExtension(AssetRow item, string fallback)
         {

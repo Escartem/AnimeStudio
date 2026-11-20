@@ -105,7 +105,7 @@ namespace AnimeStudio
             }
             catch (LayoutException e)
             {
-                Layouts.Warn(objectReader, $"doesn't read with its layout ({e.Message})");
+                Layouts.Warn(objectReader, $"doesn't read with its layout, it can only be dumped or exported raw ({e.Message})");
                 return new Object(objectReader);
             }
         }

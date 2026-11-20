@@ -142,6 +142,8 @@ namespace AnimeStudio
 
         public static bool HasLayout(ObjectReader reader) => IsUsedBy(reader.type) && PlanFor(reader) != null;
 
+        public static TypeTree TreeOf(ObjectReader reader) => PlanFor(reader)?.Tree;
+
         private static LayoutPlan PlanFor(ObjectReader reader)
         {
             var file = reader.assetsFile;
@@ -159,8 +161,8 @@ namespace AnimeStudio
                 type.Layout = new(plan, file.unityVersion);
                 return plan;
             }
-            if (plan == null)
-                Warn(reader, "fits none of its layouts");
+            if (plan == null && IsUsedBy(reader.type))
+                Warn(reader, "fits none of its layouts, it can only be exported raw");
             System.Threading.Interlocked.CompareExchange(ref file.LayoutPlans, new(), null);
             file.LayoutPlans.TryAdd(reader.info.typeID, plan);
             return plan;
@@ -171,7 +173,7 @@ namespace AnimeStudio
         internal static void Warn(ObjectReader reader, string problem)
         {
             if (warned.TryAdd((reader.type, reader.assetsFile.unityVersion), true))
-                Logger.Warning($"{reader.type} of Unity {reader.assetsFile.unityVersion} {problem}, it can only be dumped or exported raw.");
+                Logger.Warning($"{reader.type} of Unity {reader.assetsFile.unityVersion} {problem}.");
         }
     }
 }

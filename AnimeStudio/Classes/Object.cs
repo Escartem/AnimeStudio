@@ -105,41 +105,9 @@ namespace AnimeStudio
             }
         }
 
-        public string Dump()
-        {
-            if (serializedType?.m_Type != null)
-            {
-                return TypeTreeHelper.ReadTypeString(serializedType.m_Type, reader);
-            }
-            return null;
-        }
+        public OrderedDictionary ToType() => ToType(serializedType?.m_Type);
 
-        public string Dump(TypeTree m_Type)
-        {
-            if (m_Type != null)
-            {
-                return TypeTreeHelper.ReadTypeString(m_Type, reader);
-            }
-            return null;
-        }
-
-        public OrderedDictionary ToType()
-        {
-            if (serializedType?.m_Type != null)
-            {
-                return TypeTreeHelper.ReadType(serializedType.m_Type, reader);
-            }
-            return null;
-        }
-
-        public OrderedDictionary ToType(TypeTree m_Type)
-        {
-            if (m_Type != null)
-            {
-                return TypeTreeHelper.ReadType(m_Type, reader);
-            }
-            return null;
-        }
+        public OrderedDictionary ToType(TypeTree tree) => tree != null ? TypeTreeHelper.ReadType(tree, reader) : null;
 
         public byte[] GetRawData()
         {

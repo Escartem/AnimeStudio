@@ -48,6 +48,14 @@ namespace AnimeStudio.App
             return m_MonoBehaviour.ConvertToTypeTree(AssemblyLoader);
         }
 
+        public TypeTree TextTreeOf(Object obj)
+        {
+            var own = obj.serializedType?.m_Type;
+            if (own != null)
+                return own;
+            return obj is MonoBehaviour script ? MonoBehaviourToTypeTree(script) : Layouts.TreeOf(obj.reader);
+        }
+
         public void ApplyUnityCNKey(string customKey = null)
         {
             if (Game is UnityCNGame unityCNGame)

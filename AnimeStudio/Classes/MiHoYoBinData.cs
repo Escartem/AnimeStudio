@@ -37,7 +37,7 @@ namespace AnimeStudio
             MiHoYoBinDataType.Bytes => ASCII.Replace(DataStr, string.Empty),
             _ => "",
         };
-        public new object Dump() => Type switch
+        public object Dump() => Type switch
         {
             MiHoYoBinDataType.JSON => AsString,
             MiHoYoBinDataType.Bytes => Data,
