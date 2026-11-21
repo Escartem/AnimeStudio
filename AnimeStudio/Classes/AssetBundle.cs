@@ -1,8 +1,4 @@
-﻿using System;
-using System.Buffers.Binary;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+﻿using System.Collections.Generic;
 
 namespace AnimeStudio
 {
@@ -22,13 +18,13 @@ namespace AnimeStudio
 
     public sealed class AssetBundle : NamedObject
     {
-        public List<PPtr<Object>> m_PreloadTable;
+        public PackedPPtrs<Object> m_PreloadTable;
         public List<KeyValuePair<string, AssetInfo>> m_Container;
 
         public AssetBundle(ObjectReader reader) : base(reader)
         {
             ref var f = ref reader.Fields;
-            m_PreloadTable = f.PPtrList<Object>("m_PreloadTable");
+            m_PreloadTable = f.PackedPPtrs<Object>("m_PreloadTable");
             m_Container = f.List("m_Container", static (ref FieldReader e) => new KeyValuePair<string, AssetInfo>(e.String("first"), e.Struct("second", static (ref FieldReader a) => new AssetInfo(ref a))));
         }
     }

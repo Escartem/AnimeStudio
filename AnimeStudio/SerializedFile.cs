@@ -1,14 +1,12 @@
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading;
 
 namespace AnimeStudio
 {
-    public class SerializedFile
+    public partial class SerializedFile
     {
         public AssetsManager assetsManager;
         public Game game;
@@ -29,8 +27,6 @@ namespace AnimeStudio
         private bool m_EnableTypeTree = true;
         public List<SerializedType> m_Types;
         public int bigIDEnabled = 0;
-        // Read again after ReleaseObjectTable.
-        public List<ObjectInfo> m_Objects => Table;
         private List<LocalSerializedObjectIdentifier> m_ScriptTypes;
         public List<FileIdentifier> m_Externals;
         public List<SerializedType> m_RefTypes;
@@ -38,94 +34,26 @@ namespace AnimeStudio
         public List<(int Key, TypeTree Tree)> ClassTrees;
         internal System.Collections.Concurrent.ConcurrentDictionary<int, LayoutPlan> LayoutPlans;
 
-        // Opens the file again when it was parked.
-        public FileReader reader
-        {
-            get
-            {
-                EnsureOpen();
-                return openReader;
-            }
-        }
-        private FileReader openReader;
-        // Where to reopen from, null when the file never parks.
-        internal ArchiveRange? reopen;
-        internal LinkedListNode<SerializedFile> openNode;
-        // The path given to AssetsManager.
-        public string SourcePath;
-        // Comes from a saved state, located in SourcePath on first use.
-        internal bool Restored;
-
         public SerializedFile(FileReader reader, AssetsManager assetsManager)
         {
             this.assetsManager = assetsManager;
             openReader = reader;
             game = assetsManager.Game;
             fileName = assetsManager.Intern(reader.FileName);
-            var directory = Path.GetDirectoryName(reader.FullPath);
-            if (directory != null && Path.Combine(directory, fileName) == reader.FullPath)
-                fullNameDirectory = assetsManager.Intern(directory);
-            else
-                fullNamePath = reader.FullPath;
+            SetFullName(reader.FullPath);
             ReadMetadata(reader, reopening: false);
         }
 
-        private SerializedFile(AssetsManager assetsManager)
+        private void SetFullName(string path)
         {
-            this.assetsManager = assetsManager;
-            game = assetsManager.Game;
-            header = new SerializedFileHeader();
-            Restored = true;
+            var directory = Path.GetDirectoryName(path);
+            if (directory != null && Path.Combine(directory, fileName) == path)
+                fullNameDirectory = assetsManager.Intern(directory);
+            else
+                fullNamePath = path;
         }
 
-        internal void WriteState(BinaryWriter writer)
-        {
-            writer.Write(SourcePath ?? fullName);
-            writer.Write(fullName);
-            writer.Write(fileName);
-            writer.Write(originalPath != null);
-            if (originalPath != null)
-                writer.Write(originalPath);
-            writer.Write(offset);
-            writer.Write(unityVersion ?? string.Empty);
-            writer.Write((int)m_TargetPlatform);
-            var externals = m_Externals ?? new List<FileIdentifier>();
-            writer.Write(externals.Count);
-            foreach (var external in externals)
-            {
-                writer.Write(external.fileName ?? string.Empty);
-                writer.Write(external.guid.ToByteArray());
-                writer.Write(external.type);
-            }
-        }
-
-        internal static SerializedFile ReadState(BinaryReader reader, AssetsManager assetsManager)
-        {
-            var file = new SerializedFile(assetsManager);
-            file.SourcePath = assetsManager.Intern(reader.ReadString());
-            file.fullNamePath = reader.ReadString();
-            file.fileName = assetsManager.Intern(reader.ReadString());
-            file.originalPath = reader.ReadBoolean() ? assetsManager.Intern(reader.ReadString()) : null;
-            file.offset = reader.ReadInt64();
-            var version = reader.ReadString();
-            if (version.Length > 0)
-                file.SetVersion(assetsManager.Intern(version));
-            file.m_TargetPlatform = (BuildTarget)reader.ReadInt32();
-            var count = reader.ReadInt32();
-            file.m_Externals = new List<FileIdentifier>(count);
-            for (int i = 0; i < count; i++)
-            {
-                file.m_Externals.Add(new FileIdentifier
-                {
-                    fileName = assetsManager.Intern(reader.ReadString()),
-                    guid = new Guid(reader.ReadBytes(16)),
-                    type = reader.ReadInt32(),
-                });
-            }
-            return file;
-        }
-
-        // Reopening a parked file keeps its ObjectInfos, version and externals and gives the infos their types back.
+        // a parked file keeps its object table, version and externals
         private void ReadMetadata(FileReader reader, bool reopening)
         {
             // ReadHeader
@@ -224,72 +152,52 @@ namespace AnimeStudio
             {
                 throw new InvalidDataException($"{fileName} changed since it was loaded");
             }
-            var newTable = existingTable == null ? new ObjectTable(objectCount) : null;
+            var newTable = existingTable == null ? new ObjectTable(this, objectCount) : null;
             Logger.Verbose($"Found {objectCount} objects");
             for (int i = 0; i < objectCount; i++)
             {
-                var objectInfo = new ObjectInfo();
+                long pathID;
                 if (bigIDEnabled != 0)
                 {
-                    objectInfo.m_PathID = reader.ReadInt64();
+                    pathID = reader.ReadInt64();
                 }
                 else if (header.m_Version < SerializedFileFormatVersion.Unknown_14)
                 {
-                    objectInfo.m_PathID = reader.ReadInt32();
+                    pathID = reader.ReadInt32();
                 }
                 else
                 {
                     reader.AlignStream();
-                    objectInfo.m_PathID = reader.ReadInt64();
+                    pathID = reader.ReadInt64();
                 }
 
-                if (header.m_Version >= SerializedFileFormatVersion.LargeFilesSupport)
-                    objectInfo.byteStart = reader.ReadInt64();
-                else
-                    objectInfo.byteStart = reader.ReadUInt32();
-
-                objectInfo.byteStart += header.m_DataOffset;
-                objectInfo.byteSize = reader.ReadUInt32();
-                objectInfo.typeID = reader.ReadInt32();
+                var byteStart = header.m_DataOffset + (header.m_Version >= SerializedFileFormatVersion.LargeFilesSupport ? reader.ReadInt64() : reader.ReadUInt32());
+                var byteSize = reader.ReadUInt32();
+                var typeID = reader.ReadInt32();
+                int classID;
                 if (header.m_Version < SerializedFileFormatVersion.RefactoredClassId)
-                {
-                    objectInfo.classID = reader.ReadUInt16();
-                    objectInfo.serializedType = types.Find(x => x.classID == objectInfo.typeID);
-                }
+                    classID = reader.ReadUInt16();
                 else
-                {
-                    var type = types[objectInfo.typeID];
-                    objectInfo.serializedType = type;
-                    objectInfo.classID = type.classID;
-                }
+                    classID = types[typeID].classID;
                 if (header.m_Version < SerializedFileFormatVersion.HasScriptTypeIndex)
                 {
-                    objectInfo.isDestroyed = reader.ReadUInt16();
+                    reader.ReadUInt16(); // isDestroyed
                 }
                 if (header.m_Version >= SerializedFileFormatVersion.HasScriptTypeIndex && header.m_Version < SerializedFileFormatVersion.RefactorTypeData)
                 {
                     var m_ScriptTypeIndex = reader.ReadInt16();
-                    if (objectInfo.serializedType != null)
-                        objectInfo.serializedType.m_ScriptTypeIndex = m_ScriptTypeIndex;
+                    if (TypeFor(typeID) is { } type)
+                        type.m_ScriptTypeIndex = m_ScriptTypeIndex;
                 }
                 if (header.m_Version == SerializedFileFormatVersion.SupportsStrippedObject || header.m_Version == SerializedFileFormatVersion.RefactoredClassId)
                 {
-                    objectInfo.stripped = reader.ReadByte();
+                    reader.ReadByte(); // stripped
                 }
-                Logger.Verbose($"Object Info: {objectInfo}");
-                if (existingTable != null)
-                {
-                    var existing = existingTable[i];
-                    if (existing.m_PathID != objectInfo.m_PathID || existing.byteStart != objectInfo.byteStart)
-                    {
-                        throw new InvalidDataException($"{fileName} changed since it was loaded");
-                    }
-                    existing.serializedType = objectInfo.serializedType;
-                }
-                else
-                {
-                    newTable.Add(objectInfo);
-                }
+                Logger.Verbose($"Object {pathID}: class {classID}, type {typeID}, {byteSize} bytes at 0x{byteStart:X8}");
+                if (existingTable == null)
+                    newTable.Set(i, pathID, byteStart, byteSize, typeID, classID);
+                else if (!existingTable.IsAt(i, pathID, byteStart))
+                    throw new InvalidDataException($"{fileName} changed since it was loaded");
             }
 
             if (header.m_Version >= SerializedFileFormatVersion.HasScriptTypeIndex)
@@ -320,17 +228,18 @@ namespace AnimeStudio
             Logger.Verbose($"Found {externalsCount} externals");
             for (int i = 0; i < externalsCount; i++)
             {
-                var m_External = new FileIdentifier();
+                var guid = Guid.Empty;
+                var type = 0;
                 if (header.m_Version >= SerializedFileFormatVersion.Unknown_6)
                 {
                     var tempEmpty = reader.ReadStringToNull();
                 }
                 if (header.m_Version >= SerializedFileFormatVersion.Unknown_5)
                 {
-                    m_External.guid = new Guid(reader.ReadBytes(16));
-                    m_External.type = reader.ReadInt32();
+                    guid = new Guid(reader.ReadBytes(16));
+                    type = reader.ReadInt32();
                 }
-                m_External.fileName = assetsManager.Intern(Path.GetFileName(reader.ReadStringToNull()));
+                var m_External = assetsManager.Share(new FileIdentifier(Path.GetFileName(reader.ReadStringToNull()), guid, type));
                 Logger.Verbose($"External Info: {m_External}");
                 externals.Add(m_External);
             }
@@ -357,8 +266,7 @@ namespace AnimeStudio
 
             if (newTable != null)
             {
-                newTable.TrimExcess();
-                BuildObjectIndex(newTable);
+                newTable.BuildIndex();
                 table = newTable;
             }
             if (!reopening)
@@ -550,750 +458,6 @@ namespace AnimeStudio
                 return offset.ToString();
             }
         }
-
-        #region Open and parked
-        // A parked file keeps its table, externals and kept objects but not its reader and types. AssetsManager parks the
-        // least recently used ones.
-
-        public bool IsOpen => openReader != null;
-
-        public void Park()
-        {
-            if (reopen == null)
-                return;
-            // A busy file is parked another time.
-            if (!Monitor.TryEnter(gate))
-                return;
-            try
-            {
-                if (openReader == null)
-                    return;
-                openReader = null;
-                m_Types = null;
-                m_RefTypes = null;
-                m_ScriptTypes = null;
-                if (assetsManager.ReleaseObjectTables)
-                {
-                    table = null;
-                    return;
-                }
-                var current = table;
-                if (current != null)
-                {
-                    foreach (var info in current)
-                        info.serializedType = null;
-                }
-            }
-            finally
-            {
-                Monitor.Exit(gate);
-            }
-        }
-
-        // Drops the object table and its summaries. False when the file is open or busy.
-        public bool ReleaseObjectTable()
-        {
-            if ((reopen == null && !tableSpill.HasValue) || !Monitor.TryEnter(gate))
-                return false;
-            try
-            {
-                // A table in the disk cache can go even with the file open.
-                if (openReader != null && !tableSpill.HasValue)
-                    return false;
-                table = null;
-                return true;
-            }
-            finally
-            {
-                Monitor.Exit(gate);
-            }
-        }
-
-        private void EnsureOpen()
-        {
-            if (openReader != null)
-                return;
-            lock (gate)
-            {
-                if (openReader != null)
-                    return;
-                FileReader reader;
-                if (reopen == null && Restored)
-                {
-                    var located = assetsManager.Locate(this);
-                    reopen = located.Range;
-                    reader = located.Range.HasValue ? new FileReader(fullName, located.Range.Value.Open(), FileType.AssetsFile) : located.Reader;
-                    reader.Position = 0;
-                }
-                else
-                {
-                    reader = new FileReader(fullName, reopen.Value.Open(), FileType.AssetsFile);
-                }
-                ReadMetadata(reader, reopening: true);
-                openReader = reader;
-            }
-            assetsManager.OpenFiles.Touch(this);
-            if (tableSpill.HasValue)
-                assetsManager.SpilledFiles.Touch(this);
-        }
-
-        #region Disk cache
-        // MemoryStrategy.Disk: tables, scene records and raw bytes live in DiskCache, the most recently used in memory.
-
-        private DiskCache.Entry? tableSpill;
-        private DiskCache.Entry? sceneSpill;
-        // Objects with their bytes in the disk cache.
-        private long[] cachedBytesIDs;
-        private DiskCache.Entry[] cachedBytes;
-        private EndianType dataEndian;
-        internal LinkedListNode<SerializedFile> spilledNode;
-
-        // After the load pass. Files with pending objects wait for ReadPendingObjects.
-        internal void SpillToDisk()
-        {
-            var cache = assetsManager.DiskCache;
-            if (cache == null)
-                return;
-            lock (gate)
-            {
-                if (pendingObjects != null)
-                    return;
-                var current = table;
-                if (current != null)
-                {
-                    tableSpill = cache.Append(writer => WriteTable(writer, current, cache));
-                    table = null;
-                }
-                if (sceneRecords != null && !sceneSpill.HasValue)
-                {
-                    var records = sceneRecords;
-                    sceneSpill = cache.Append(records.Write);
-                }
-                if (sceneSpill.HasValue)
-                    sceneRecords = null;
-            }
-        }
-
-        // Called when the file is the least recently used.
-        internal void DropSpilled()
-        {
-            if (!Monitor.TryEnter(gate))
-                return;
-            try
-            {
-                if (tableSpill.HasValue)
-                    table = null;
-                if (sceneSpill.HasValue)
-                    sceneRecords = null;
-            }
-            finally
-            {
-                Monitor.Exit(gate);
-            }
-        }
-
-        private static void WriteTable(BinaryWriter writer, ObjectTable current, DiskCache cache)
-        {
-            writer.Write(current.Count);
-            foreach (var info in current)
-            {
-                writer.Write(info.m_PathID);
-                writer.Write(info.byteStart);
-                writer.Write(info.byteSize);
-                writer.Write(info.typeID);
-                writer.Write(info.classID);
-                writer.Write(info.isDestroyed);
-                writer.Write(info.stripped);
-                var summary = info.summary;
-                writer.Write(summary != null);
-                if (summary == null)
-                    continue;
-                writer.Write(summary.Name != null);
-                if (summary.Name != null)
-                    writer.Write(summary.Name);
-                writer.Write(summary.FullSize);
-                writer.Write(cache.ClassIndex(summary.ParsedType));
-                writer.Write(summary.NameScript != null);
-                if (summary.NameScript != null)
-                {
-                    writer.Write(summary.NameScript.m_FileID);
-                    writer.Write(summary.NameScript.m_PathID);
-                }
-            }
-        }
-
-        // Under gate.
-        private ObjectTable ReadSpilledTable()
-        {
-            var cache = assetsManager.DiskCache;
-            using var reader = cache.OpenReader(tableSpill.Value);
-            var count = reader.ReadInt32();
-            var current = new ObjectTable(count);
-            var types = m_Types;
-            for (int i = 0; i < count; i++)
-            {
-                var info = new ObjectInfo
-                {
-                    m_PathID = reader.ReadInt64(),
-                    byteStart = reader.ReadInt64(),
-                    byteSize = reader.ReadUInt32(),
-                    typeID = reader.ReadInt32(),
-                    classID = reader.ReadInt32(),
-                    isDestroyed = reader.ReadUInt16(),
-                    stripped = reader.ReadByte(),
-                };
-                if (reader.ReadBoolean())
-                {
-                    var summary = new ObjectSummary();
-                    if (reader.ReadBoolean())
-                        summary.Name = reader.ReadString();
-                    summary.FullSize = reader.ReadInt64();
-                    summary.ParsedType = cache.ClassAt(reader.ReadInt32());
-                    if (reader.ReadBoolean())
-                        summary.NameScript = new PPtr<MonoScript>(reader.ReadInt32(), reader.ReadInt64(), this);
-                    info.summary = summary;
-                }
-                if (types != null)
-                    info.serializedType = header.m_Version < SerializedFileFormatVersion.RefactoredClassId
-                        ? types.Find(x => x.classID == info.typeID)
-                        : info.typeID >= 0 && info.typeID < types.Count ? types[info.typeID] : null;
-                current.Add(info);
-            }
-            BuildObjectIndex(current);
-            return current;
-        }
-
-        private ObjectTable LoadTable()
-        {
-            if (!tableSpill.HasValue)
-            {
-                EnsureOpen();
-                return table;
-            }
-            ObjectTable current;
-            lock (gate)
-                current = table ??= ReadSpilledTable();
-            assetsManager.SpilledFiles.Touch(this);
-            return current;
-        }
-
-        private SceneRecords Records
-        {
-            get
-            {
-                var records = sceneRecords;
-                if (records != null || !sceneSpill.HasValue)
-                    return records;
-                lock (gate)
-                {
-                    if (sceneRecords == null && sceneSpill.HasValue)
-                    {
-                        using var reader = assetsManager.DiskCache.OpenReader(sceneSpill.Value);
-                        sceneRecords = SceneRecords.Read(reader, x => x);
-                    }
-                    records = sceneRecords;
-                }
-                assetsManager.SpilledFiles.Touch(this);
-                return records;
-            }
-        }
-
-        private void CacheObjectBytes(ObjectInfo info)
-        {
-            lock (gate)
-            {
-                var fileReader = reader;
-                byte[] bytes;
-                lock (fileReader.BaseStream)
-                {
-                    fileReader.Position = info.byteStart;
-                    bytes = fileReader.ReadBytes((int)info.byteSize);
-                }
-                var entry = assetsManager.DiskCache.Append(bytes);
-                var count = cachedBytesIDs?.Length ?? 0;
-                Array.Resize(ref cachedBytesIDs, count + 1);
-                Array.Resize(ref cachedBytes, count + 1);
-                cachedBytesIDs[count] = info.m_PathID;
-                cachedBytes[count] = entry;
-            }
-        }
-
-        // Under gate. Null when the bytes aren't cached.
-        private ObjectReader CachedObjectReader(ObjectInfo info)
-        {
-            var index = cachedBytesIDs == null ? -1 : Array.IndexOf(cachedBytesIDs, info.m_PathID);
-            if (index < 0)
-                return null;
-            var data = assetsManager.DiskCache.Read(cachedBytes[index]);
-            return new ObjectReader(new EndianBinaryReader(new PlacedBytesStream(data, info.byteStart), dataEndian), this, info, game);
-        }
-        #endregion
-
-        public void Close()
-        {
-            lock (gate)
-            {
-                openReader?.Close();
-                openReader = null;
-            }
-        }
-        #endregion
-
-        #region Objects
-        // Types accepted by ObjectFactory.IsKept are read at load and stay, the others are read on demand and cached weakly.
-
-        // Not lock (this): files are dictionary keys, and an object with a hash code takes the slow lock path.
-        private readonly object gate = new();
-        // A single reference, so it can be swapped while other threads look objects up.
-        private sealed class ObjectTable : List<ObjectInfo>
-        {
-            public ObjectTable(int capacity) : base(capacity) { }
-
-            // Only for files not in PathID order. Arrays, most CABs have a handful of objects.
-            public long[] SortedPathIDs;
-            public ObjectInfo[] SortedInfos;
-            public List<ObjectInfo> UniqueInfos;
-        }
-        private ObjectTable table;
-
-        private ObjectTable Table
-        {
-            get
-            {
-                var current = table;
-                while (current == null)
-                {
-                    // Another thread can drop it again in between.
-                    current = LoadTable();
-                }
-                return current;
-            }
-        }
-        // Allocated on first use, most files need none of these.
-        private Dictionary<long, Object> keptObjects;
-        private List<Object> keptList;
-        private Dictionary<long, WeakReference<Object>> cachedObjects;
-        // MemoryStrategy.Ram only.
-        private Dictionary<long, Object> retainedObjects;
-        // Until the scene tree is built.
-        private SceneRecords sceneRecords;
-        private HashSet<long> failedObjects;
-        private HashSet<int> warnedClasses;
-        private int cacheAdds;
-        // Waiting for a resource file that isn't loaded yet.
-        private List<ObjectInfo> pendingObjects;
-
-        private static void BuildObjectIndex(ObjectTable m_Objects)
-        {
-            // Unity writes objects in PathID order, the table can be searched directly.
-            var sorted = true;
-            for (int i = 1; i < m_Objects.Count && sorted; i++)
-                sorted = m_Objects[i - 1].m_PathID < m_Objects[i].m_PathID;
-            if (sorted)
-                return;
-
-            var order = new int[m_Objects.Count];
-            for (int i = 0; i < order.Length; i++)
-                order[i] = i;
-            // File order breaks ties, so the first of a repeated PathID wins.
-            Array.Sort(order, (a, b) =>
-            {
-                var c = m_Objects[a].m_PathID.CompareTo(m_Objects[b].m_PathID);
-                return c != 0 ? c : a.CompareTo(b);
-            });
-            var keys = new List<long>(order.Length);
-            var values = new List<ObjectInfo>(order.Length);
-            HashSet<ObjectInfo> repeated = null;
-            foreach (var i in order)
-            {
-                var info = m_Objects[i];
-                if (keys.Count > 0 && keys[^1] == info.m_PathID)
-                {
-                    (repeated ??= new HashSet<ObjectInfo>(ReferenceEqualityComparer.Instance)).Add(info);
-                    continue;
-                }
-                keys.Add(info.m_PathID);
-                values.Add(info);
-            }
-            m_Objects.SortedPathIDs = keys.ToArray();
-            m_Objects.SortedInfos = values.ToArray();
-            m_Objects.UniqueInfos = repeated == null ? null : m_Objects.Where(x => !repeated.Contains(x)).ToList();
-        }
-
-        // In file order, repeated PathIDs left out.
-        public IReadOnlyList<ObjectInfo> ObjectInfos
-        {
-            get
-            {
-                var current = Table;
-                return (IReadOnlyList<ObjectInfo>)current.UniqueInfos ?? current;
-            }
-        }
-
-        public IReadOnlyList<Object> KeptObjects => (IReadOnlyList<Object>)keptList ?? Array.Empty<Object>();
-
-        public int FailedObjectCount
-        {
-            get
-            {
-                lock (gate)
-                    return failedObjects?.Count ?? 0;
-            }
-        }
-
-        public bool TryGetInfo(long pathID, out ObjectInfo info)
-        {
-            var m_Objects = Table;
-            if (m_Objects.SortedPathIDs != null)
-            {
-                var index = Array.BinarySearch(m_Objects.SortedPathIDs, pathID);
-                info = index >= 0 ? m_Objects.SortedInfos[index] : null;
-                return index >= 0;
-            }
-            // The table is sorted by PathID.
-            int lo = 0, hi = m_Objects.Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) >> 1;
-                var midID = m_Objects[mid].m_PathID;
-                if (midID == pathID)
-                {
-                    info = m_Objects[mid];
-                    return true;
-                }
-                if (midID < pathID)
-                    lo = mid + 1;
-                else
-                    hi = mid - 1;
-            }
-            info = null;
-            return false;
-        }
-
-        public static ClassIDType TypeOf(ObjectInfo info) => Enum.IsDefined(typeof(ClassIDType), info.classID) ? (ClassIDType)info.classID : ClassIDType.UnknownType;
-
-        // The load pass: keeps the kept types, summarizes the ones summarize accepts, skips the rest.
-        public void ReadObjects(Func<ClassIDType, bool> summarize, Action progress, CancellationToken token)
-        {
-            foreach (var info in ObjectInfos)
-            {
-                if (token.IsCancellationRequested)
-                    break;
-                var type = TypeOf(info);
-                if (!ObjectFactory.KeepCatalogObjects && ObjectFactory.IsCatalogOnly(type) && assetsManager.DiskCache != null)
-                {
-                    CacheObjectBytes(info);
-                    progress();
-                    continue;
-                }
-                var keep = ObjectFactory.IsKept(type);
-                // Scene objects that aren't kept are only read for their record.
-                var record = !keep && ObjectFactory.IsSceneType(type);
-                var summary = !keep && !record && summarize(type);
-                if (!keep && !record && !summary)
-                    continue;
-                if (!keep && !record && ObjectFactory.IsNameOnlySummary(type))
-                {
-                    SummarizeName(info, type);
-                    progress();
-                    continue;
-                }
-                var obj = ReadObject(info, deferMissingResource: true);
-                if (obj != null)
-                {
-                    if (record)
-                        (sceneRecords ??= new SceneRecords()).Add(obj);
-                    if (keep || summary)
-                        Store(info, obj);
-                    else
-                        obj.ReleaseReader();
-                }
-                progress();
-            }
-            sceneRecords?.Seal();
-        }
-
-        // Only reads the name, the object itself isn't checked until it is opened.
-        private void SummarizeName(ObjectInfo info, ClassIDType type)
-        {
-            lock (gate)
-            {
-                try
-                {
-                    info.summary = new ObjectSummary
-                    {
-                        Name = ObjectFactory.ReadName(new ObjectReader(reader, this, info, game)),
-                        FullSize = info.byteSize,
-                        ParsedType = ObjectFactory.ClassOf(type),
-                    };
-                }
-                catch (Exception e)
-                {
-                    (failedObjects ??= new HashSet<long>()).Add(info.m_PathID);
-                    Logger.Error($"Unable to read the name of {type} {info.m_PathID} in {fileName}", e);
-                }
-            }
-        }
-
-        // Second try for pendingObjects, once every file is loaded.
-        public void ReadPendingObjects()
-        {
-            if (pendingObjects == null)
-                return;
-            var pending = pendingObjects;
-            pendingObjects = null;
-            foreach (var info in pending)
-            {
-                var obj = ReadObject(info);
-                if (obj != null)
-                    Store(info, obj);
-            }
-            SpillToDisk();
-        }
-
-        private void Store(ObjectInfo info, Object obj)
-        {
-            obj.ReleaseReader();
-            if (ObjectFactory.IsKept(TypeOf(info)))
-            {
-                lock (gate)
-                {
-                    (keptObjects ??= new Dictionary<long, Object>()).Add(info.m_PathID, obj);
-                    (keptList ??= new List<Object>()).Add(obj);
-                }
-            }
-            else
-            {
-                info.summary = ObjectSummary.From(obj);
-            }
-        }
-
-        // The object is read again when asked for.
-        public void Release(Object obj)
-        {
-            lock (gate)
-            {
-                if (keptObjects != null && keptObjects.Remove(obj.m_PathID))
-                    keptList.Remove(obj);
-                // Most GI CABs only kept their AssetBundle.
-                if (keptObjects?.Count == 0)
-                {
-                    keptObjects = null;
-                    keptList = null;
-                }
-            }
-        }
-
-        private bool TryGetKept(long pathID, out Object obj)
-        {
-            obj = null;
-            var kept = keptObjects;
-            return kept != null && kept.TryGetValue(pathID, out obj);
-        }
-
-        public bool TryGetObject(long pathID, out Object obj)
-        {
-            if (TryGetKept(pathID, out obj))
-                return true;
-            if (!TryGetInfo(pathID, out var info) || (!Restored && ObjectFactory.IsAlwaysKept(TypeOf(info))))
-            {
-                // A kept type missing here failed to parse.
-                obj = null;
-                return false;
-            }
-            lock (gate)
-            {
-                if (retainedObjects != null && retainedObjects.TryGetValue(pathID, out obj))
-                    return true;
-                if (cachedObjects != null && cachedObjects.TryGetValue(pathID, out var weak) && weak.TryGetTarget(out obj))
-                    return true;
-                obj = ReadObject(info);
-                if (obj == null)
-                    return false;
-                obj.ReleaseReader();
-                if (RetainReadObjects)
-                {
-                    (retainedObjects ??= new Dictionary<long, Object>())[pathID] = obj;
-                }
-                else
-                {
-                    (cachedObjects ??= new Dictionary<long, WeakReference<Object>>())[pathID] = new WeakReference<Object>(obj);
-                    if (++cacheAdds % 4096 == 0)
-                        DropCollected();
-                }
-            }
-            // Outside the lock, the components can be in other files.
-            if (obj is GameObject m_GameObject)
-                m_GameObject.LinkComponents();
-            // Atlas links made by ProcessAssets.
-            else if (Restored && obj is Sprite m_Sprite)
-                assetsManager.RestoreSpriteAtlas(m_Sprite);
-            return true;
-        }
-
-        // MemoryStrategy.Ram: objects read on demand stay loaded.
-        public static bool RetainReadObjects;
-
-        #region Scene
-        // From the kept objects or their records.
-
-        // In load order.
-        public IEnumerable<long> GameObjectPathIDs => Records is { } records ? records.GameObjects()
-            : KeptObjects.Where(x => x is GameObject).Select(x => x.m_PathID);
-
-        // Components or children go to list when it isn't null.
-        public bool TryGetSceneObject(long pathID, out SceneObject record, List<FileRef> list)
-        {
-            if (Records is { } records)
-                return records.TryGet(pathID, out record, list);
-            list?.Clear();
-            if (TryGetKept(pathID, out var obj) && ObjectFactory.IsSceneType(obj.type))
-                return SceneObject.Describe(obj, list ?? new List<FileRef>(), out record);
-            record = default;
-            return false;
-        }
-
-        public void ReleaseSceneRecords()
-        {
-            sceneRecords = null;
-            sceneSpill = null;
-        }
-
-        // FileID 0 is this file, the others index m_Externals.
-        public bool TryResolve(int fileID, out SerializedFile file)
-        {
-            if (fileID == 0)
-            {
-                file = this;
-                return true;
-            }
-            if (fileID > 0 && fileID - 1 < m_Externals.Count && assetsManager.assetsFileIndexCache.TryGetValue(m_Externals[fileID - 1].fileName, out var index))
-            {
-                file = assetsManager.assetsFileList[index];
-                return true;
-            }
-            file = null;
-            return false;
-        }
-        #endregion
-
-        // Doesn't cache what it reads, for passes over every object.
-        public Object ReadObjectUncached(ObjectInfo info)
-        {
-            if (TryGetKept(info.m_PathID, out var obj))
-                return obj;
-            if (!Restored && ObjectFactory.IsAlwaysKept(TypeOf(info)))
-                return null;
-            lock (gate)
-            {
-                if (retainedObjects != null && retainedObjects.TryGetValue(info.m_PathID, out obj))
-                    return obj;
-                if (cachedObjects != null && cachedObjects.TryGetValue(info.m_PathID, out var weak) && weak.TryGetTarget(out obj))
-                    return obj;
-                obj = ReadObject(info);
-                obj?.ReleaseReader();
-                return obj;
-            }
-        }
-
-        public IEnumerable<Object> EnumerateObjects(params ClassIDType[] types)
-        {
-            foreach (var info in ObjectInfos)
-            {
-                if (Array.IndexOf(types, TypeOf(info)) >= 0 && TryGetObject(info.m_PathID, out var obj))
-                    yield return obj;
-            }
-        }
-
-        // Under the lock, a park would take the types away.
-        public ObjectReader CreateObjectReader(ObjectInfo info)
-        {
-            lock (gate)
-                return NewObjectReader(info);
-        }
-
-        // Under gate. An ObjectInfo from before its table was dropped has no type, the one in the new table does.
-        private ObjectReader NewObjectReader(ObjectInfo info)
-        {
-            if (CachedObjectReader(info) is { } cached)
-                return cached;
-            var fileReader = reader;
-            if (info.serializedType == null && TryGetInfo(info.m_PathID, out var current))
-                info = current;
-            return new ObjectReader(fileReader, this, info, game);
-        }
-
-        // Same as Object.GetHash without reading the object.
-        public string GetRawHash(ObjectInfo info)
-        {
-            lock (gate)
-                return Object.ComputeRawHash(NewObjectReader(info)).ToString("x");
-        }
-
-        private Object ReadObject(ObjectInfo info, bool deferMissingResource = false)
-        {
-            lock (gate)
-            {
-                if (failedObjects != null && failedObjects.Contains(info.m_PathID))
-                    return null;
-                var objectReader = NewObjectReader(info);
-                if (objectReader.type == ClassIDType.UnknownType && (warnedClasses ??= new HashSet<int>()).Add(info.classID))
-                {
-                    Logger.Warning($"Unknown ClassIDType {info.classID} for object with PathID {info.m_PathID} in file {fileName}");
-                }
-                try
-                {
-                    return ObjectFactory.Create(objectReader);
-                }
-                catch (FileNotFoundException) when (deferMissingResource)
-                {
-                    // Its .resS may come with a later file.
-                    (pendingObjects ??= new List<ObjectInfo>()).Add(info);
-                    return null;
-                }
-                catch (Exception e)
-                {
-                    (failedObjects ??= new HashSet<long>()).Add(info.m_PathID);
-                    var sb = new System.Text.StringBuilder();
-                    sb.AppendLine("Unable to load object")
-                        .AppendLine($"Assets {fileName}")
-                        .AppendLine($"Path {originalPath}")
-                        .AppendLine($"Type {objectReader.type}")
-                        .AppendLine($"PathID {info.m_PathID}")
-                        .Append(e);
-                    Logger.Error(sb.ToString());
-                    return null;
-                }
-            }
-        }
-
-        private void DropCollected()
-        {
-            List<long> dead = null;
-            foreach (var (pathID, weak) in cachedObjects)
-            {
-                if (!weak.TryGetTarget(out _))
-                    (dead ??= new List<long>()).Add(pathID);
-            }
-            if (dead != null)
-            {
-                foreach (var pathID in dead)
-                    cachedObjects.Remove(pathID);
-            }
-        }
-
-        public void ClearObjects()
-        {
-            lock (gate)
-            {
-                keptObjects = null;
-                keptList = null;
-                cachedObjects = null;
-                retainedObjects = null;
-                sceneRecords = null;
-            }
-        }
-        #endregion
 
         public bool IsVersionStripped => unityVersion == strippedVersion;
 

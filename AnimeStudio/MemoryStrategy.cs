@@ -8,9 +8,9 @@ namespace AnimeStudio
     {
         // everything read stays loaded
         Ram,
-        // Keeps the scene and the asset list, reads the rest from the game files.
+        // keeps the tree and the list, reads the objects from the game files
         Balanced,
-        // Reads the scene on demand too, small caches, big blocks decoded to disk.
+        // tree and list are built from a file on disk, small caches
         Disk,
     }
 
@@ -53,7 +53,7 @@ namespace AnimeStudio
         }
 
         // ZZZ meshes are attached to the loaded renderers
-        internal static bool KeepScene(Game game) => Strategy != MemoryStrategy.Disk || (game?.Hooks.KeepsScenes ?? false);
+        internal static bool KeepScene(Game game) => Strategy == MemoryStrategy.Ram || (game?.Hooks.KeepsScenes ?? false);
 
         public static void SetCacheDirectory(string directory)
         {

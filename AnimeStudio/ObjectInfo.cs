@@ -1,32 +1,27 @@
-﻿using System.Text;
-
-namespace AnimeStudio
+﻿namespace AnimeStudio
 {
-    public class ObjectInfo
+    public readonly struct ObjectInfo
     {
-        public long byteStart;
-        public uint byteSize;
-        public int typeID;
-        public int classID;
-        public ushort isDestroyed;
-        public byte stripped;
+        public readonly long m_PathID;
+        public readonly long byteStart;
+        public readonly uint byteSize;
+        public readonly int typeID;
+        public readonly int classID;
+        public readonly int Index;
+        // null when the file was parked
+        public readonly SerializedType serializedType;
 
-        public long m_PathID;
-        public SerializedType serializedType;
-        // Set at load for objects that aren't kept.
-        public ObjectSummary summary;
-
-        public override string ToString()
+        public ObjectInfo(int index, long pathID, long byteStart, uint byteSize, int typeID, int classID, SerializedType serializedType)
         {
-            var sb = new StringBuilder();
-            sb.Append($"byteStart: 0x{byteStart:X8} | ");
-            sb.Append($"byteSize: 0x{byteSize:X8} | ");
-            sb.Append($"typeID: {typeID} | ");
-            sb.Append($"classID: {classID} | ");
-            sb.Append($"isDestroyed: {isDestroyed} | ");
-            sb.Append($"stripped: {stripped} | ");
-            sb.Append($"PathID: {m_PathID}");
-            return sb.ToString();
+            Index = index;
+            m_PathID = pathID;
+            this.byteStart = byteStart;
+            this.byteSize = byteSize;
+            this.typeID = typeID;
+            this.classID = classID;
+            this.serializedType = serializedType;
         }
+
+        public override string ToString() => $"PathID: {m_PathID} | classID: {classID} | typeID: {typeID} | byteStart: 0x{byteStart:X8} | byteSize: 0x{byteSize:X8}";
     }
 }

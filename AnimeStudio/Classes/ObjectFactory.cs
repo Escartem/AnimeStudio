@@ -15,7 +15,7 @@ namespace AnimeStudio
             _ => false,
         };
 
-        // False with MemoryStrategy.Disk, the tree is then built from SceneRecords. Only changes while nothing is loaded.
+        // MemoryStrategy.Ram only, only changes while nothing is loaded
         public static bool KeepScene = true;
 
         public static bool IsSceneType(ClassIDType type) => type switch

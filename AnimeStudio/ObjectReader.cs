@@ -29,15 +29,7 @@ namespace AnimeStudio
             m_PathID = objectInfo.m_PathID;
             byteStart = objectInfo.byteStart;
             byteSize = objectInfo.byteSize;
-            if (Enum.IsDefined(typeof(ClassIDType), objectInfo.classID))
-            {
-                type = (ClassIDType)objectInfo.classID;
-            }
-            else
-            {
-                // Already logged by SerializedFile, readers are recreated on demand.
-                type = ClassIDType.UnknownType;
-            }
+            type = SerializedFile.TypeOf(objectInfo);
             serializedType = objectInfo.serializedType;
             platform = assetsFile.m_TargetPlatform;
             m_Version = assetsFile.header.m_Version;

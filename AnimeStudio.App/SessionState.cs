@@ -121,11 +121,11 @@ namespace AnimeStudio.App
             for (var i = 0; i < count; i++)
             {
                 ReportRow(i, count, token);
-                if (ReadRow(reader, files) is { } row)
+                if (ReadRow(reader, manager) is { } row)
                     rows.Add(row);
             }
 
-            var scene = SceneGraph.Read(reader, files);
+            var scene = SceneGraph.Read(reader, files, manager.Intern);
             var classes = ReadClasses(reader);
             return new AssetCatalog(rows, scene, classes, productName.Length > 0 ? productName : null);
         }
@@ -203,7 +203,7 @@ namespace AnimeStudio.App
             WriteNullable(writer, row.CachedHash);
         }
 
-        private static AssetRow ReadRow(BinaryReader reader, IReadOnlyList<SerializedFile> files)
+        private static AssetRow ReadRow(BinaryReader reader, AssetsManager manager)
         {
             if (reader.ReadBoolean())
             {
@@ -216,8 +216,8 @@ namespace AnimeStudio.App
             var file = reader.ReadInt32();
             var rowType = (ClassIDType)reader.ReadInt32();
             var pathID = reader.ReadInt64();
-            var rowName = reader.ReadString();
-            var container = reader.ReadString();
+            var rowName = manager.Intern(reader.ReadString());
+            var container = manager.Intern(reader.ReadString());
             var size = reader.ReadInt64();
             var index = reader.ReadInt32();
             var sceneNode = reader.ReadInt32();
@@ -225,7 +225,7 @@ namespace AnimeStudio.App
             var hash = ReadNullable(reader);
             if (file < 0)
                 return null;
-            return new AssetRow(files[file], rowType, pathID, rowName, size, hash)
+            return new AssetRow(manager.assetsFileList[file], rowType, pathID, rowName, size, hash)
             {
                 Container = container,
                 Index = index,

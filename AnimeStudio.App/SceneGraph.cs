@@ -118,7 +118,11 @@ namespace AnimeStudio.App
 
         internal void AddRoot(int id) => roots.Add(id);
 
-        internal void Seal() => checkedNodes = new BitArray(nodes.Count);
+        internal void Seal()
+        {
+            nodes.TrimExcess();
+            checkedNodes = new BitArray(nodes.Count);
+        }
 
         internal void Write(BinaryWriter writer, Func<SerializedFile, int> fileIndex)
         {
@@ -140,14 +144,14 @@ namespace AnimeStudio.App
                 writer.Write(root);
         }
 
-        internal static SceneGraph Read(BinaryReader reader, IReadOnlyList<SerializedFile> files)
+        internal static SceneGraph Read(BinaryReader reader, IReadOnlyList<SerializedFile> files, Func<string, string> intern)
         {
             var scene = new SceneGraph();
             var count = reader.ReadInt32();
             scene.nodes.Capacity = count;
             for (var i = 0; i < count; i++)
             {
-                var name = reader.ReadString();
+                var name = intern(reader.ReadString());
                 var file = reader.ReadInt32();
                 scene.nodes.Add(new Node
                 {

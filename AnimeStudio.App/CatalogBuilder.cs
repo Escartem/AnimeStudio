@@ -100,18 +100,20 @@ namespace AnimeStudio.App
 
             var objectCount = manager.assetsFileList.Sum(x => x.m_Objects.Count);
             var rows = new List<AssetRow>();
-            var rowByKey = new Dictionary<(SerializedFile, long), AssetRow>();
             var binDataNames = new List<(PPtr<Object>, string)>();
-            var containers = new List<(PPtr<Object>, string)>();
+            var containerSources = new List<Object>();
             var assetBundleName = string.Empty;
             var filter = new HashSet<AssetFilterDataItem>(manager.FilterData.Items, new AssetFilterDataItemEqualityComparer());
             var scriptNames = new Dictionary<(SerializedFile, long), string>();
-            string NameOf(ObjectSummary summary)
+            string NameOf(SerializedFile file, in ObjectSummary summary)
             {
-                if (summary.NameScript == null || !summary.NameScript.TryGetInfo(out var scriptFile, out var scriptInfo))
-                    return summary.ResolveName();
-                if (!scriptNames.TryGetValue((scriptFile, scriptInfo.m_PathID), out var name))
-                    scriptNames[(scriptFile, scriptInfo.m_PathID)] = name = summary.ResolveName();
+                if (summary.Name != null)
+                    return summary.Name;
+                var script = summary.Script;
+                if (!file.TryResolve(script.FileID, out var scriptFile) || !scriptFile.TryGetInfo(script.PathID, out var scriptInfo))
+                    return string.Empty;
+                if (!scriptNames.TryGetValue((scriptFile, script.PathID), out var name))
+                    scriptNames[(scriptFile, script.PathID)] = name = manager.Intern(scriptFile.ReadObjectUncached(scriptInfo)?.Name ?? string.Empty);
                 return name;
             }
             var probe = new AssetFilterDataItem();
@@ -132,7 +134,12 @@ namespace AnimeStudio.App
                     var sceneObject = !keep && ObjectFactory.IsSceneType(type);
                     var modelGameObject = type == ClassIDType.GameObject && options.IncludeModelGameObjects && type.CanExport();
                     if (sceneObject && !options.DisplayAll && !modelGameObject && !(options.IncludeExportableTypes && type.CanExport()))
+                    {
+                        // still counted, or the numbers of unnamed assets would depend on the memory strategy
+                        if (filter.Count == 0)
+                            index++;
                         continue;
+                    }
                     if (!options.DisplayAll && !keep && !sceneObject && !type.CanExport())
                         continue;
                     AssetRow listed = null;
@@ -143,26 +150,26 @@ namespace AnimeStudio.App
                             listed.Index = index++;
                             listed.Container = string.Empty;
                             rows.Add(listed);
-                            rowByKey.Add(listed.Key, listed);
                         }
                         continue;
                     }
                     Object asset = null;
-                    var summary = keep || sceneObject ? null : info.summary;
-                    if (summary == null)
+                    var recorded = keep || sceneObject ? null : assetsFile.SummaryOf(info);
+                    if (recorded == null)
                     {
                         asset = modelGameObject && sceneObject
                             ? (assetsFile.TryGetObject(info.m_PathID, out var linked) ? linked : null)
                             : assetsFile.ReadObjectUncached(info);
                         if (asset == null)
                             continue;
-                        summary = ObjectSummary.From(asset);
+                        recorded = ObjectSummary.From(asset);
                     }
+                    var summary = recorded.Value;
 
                     if (filter.Count > 0 && summary.ParsedType != typeof(AssetBundle) && summary.ParsedType != typeof(ResourceManager))
                     {
                         probe.Source = assetsFile.fullName;
-                        probe.Name = NameOf(summary);
+                        probe.Name = NameOf(assetsFile, summary);
                         probe.PathID = info.m_PathID;
                         probe.Type = type;
                         if (!filter.Contains(probe))
@@ -184,8 +191,7 @@ namespace AnimeStudio.App
                                 break;
                             case AssetBundle m_AssetBundle:
                                 assetBundleName = m_AssetBundle.Name;
-                                if (!options.SkipContainer)
-                                    CollectBundleContainers(m_AssetBundle, containers);
+                                containerSources.Add(m_AssetBundle);
                                 exportable = ClassIDType.AssetBundle.CanExport();
                                 break;
                             case IndexObject m_IndexObject:
@@ -194,8 +200,7 @@ namespace AnimeStudio.App
                                 exportable = ClassIDType.IndexObject.CanExport();
                                 break;
                             case ResourceManager m_ResourceManager:
-                                foreach (var m_Container in m_ResourceManager.m_Container)
-                                    containers.Add((m_Container.Value, m_Container.Key));
+                                containerSources.Add(m_ResourceManager);
                                 exportable = ClassIDType.ResourceManager.CanExport();
                                 break;
                             case Sprite _ when ClassIDType.Sprite.CanExport():
@@ -214,7 +219,7 @@ namespace AnimeStudio.App
                     if (!exportable && !options.DisplayAll)
                         continue;
 
-                    var row = asset != null ? new AssetRow(asset) : new AssetRow(assetsFile, info, NameOf(summary));
+                    var row = asset != null ? new AssetRow(asset) : new AssetRow(assetsFile, info, NameOf(assetsFile, summary));
                     row.Index = rowIndex;
                     if (known != null && known.TryGetValue(row.Key, out listed))
                         row.SceneNode = listed.SceneNode;
@@ -224,10 +229,10 @@ namespace AnimeStudio.App
                     if (row.Name == "")
                         row.Name = row.TypeString + "#" + rowIndex;
                     rows.Add(row);
-                    rowByKey.Add(row.Key, row);
                 }
             }
 
+            var finder = new RowFinder(rows);
             if (binDataNames.Count > 0)
             {
                 status("Naming binary data...");
@@ -238,7 +243,7 @@ namespace AnimeStudio.App
                 token.ThrowIfCancellationRequested();
                 Progress.Report(i + 1, binDataNames.Count);
                 var (pptr, name) = binDataNames[i];
-                if (pptr.TryGetInfo(out var binFile, out var binInfo) && rowByKey.TryGetValue((binFile, binInfo.m_PathID), out var row)
+                if (pptr.TryGetInfo(out var binFile, out var binInfo) && finder.TryGet(binFile, binInfo.m_PathID, out var row)
                     && row.Type == ClassIDType.MiHoYoBinData && ClassIDType.MiHoYoBinData.CanParse())
                 {
                     if (int.TryParse(name, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hash))
@@ -255,15 +260,13 @@ namespace AnimeStudio.App
 
             if (!options.SkipContainer)
             {
-                status($"Resolving {containers.Count} containers...");
+                status("Resolving containers...");
                 Progress.Reset();
-                for (var i = 0; i < containers.Count; i++)
+                for (var i = 0; i < containerSources.Count; i++)
                 {
                     token.ThrowIfCancellationRequested();
-                    Progress.Report(i + 1, containers.Count);
-                    var (pptr, container) = containers[i];
-                    if (pptr.TryGetInfo(out var targetFile, out var targetInfo) && rowByKey.TryGetValue((targetFile, targetInfo.m_PathID), out var row))
-                        row.Container = container;
+                    Progress.Report(i + 1, containerSources.Count);
+                    SetContainers(containerSources[i], finder);
                 }
                 if (context.Game.Hooks.UsesAssetIndex || context.Game.Hooks.UsesHashedContainers)
                     ContainerResolver.Update(rows, context.Game, context.Z3Paths);
@@ -278,8 +281,21 @@ namespace AnimeStudio.App
             return rows;
         }
 
-        private void CollectBundleContainers(AssetBundle m_AssetBundle, List<(PPtr<Object>, string)> containers)
+        private void SetContainers(Object source, RowFinder finder)
         {
+            void Set(FileRef reference, string container)
+            {
+                if (source.assetsFile.TryResolve(reference.FileID, out var file) && finder.TryGet(file, reference.PathID, out var row))
+                    row.Container = container;
+            }
+
+            if (source is ResourceManager m_ResourceManager)
+            {
+                foreach (var (container, pptr) in m_ResourceManager.m_Container)
+                    Set(FileRef.Of(pptr), container);
+                return;
+            }
+            var m_AssetBundle = (AssetBundle)source;
             foreach (var m_Container in m_AssetBundle.m_Container)
             {
                 var preloadIndex = m_Container.Value.preloadIndex;
@@ -296,7 +312,7 @@ namespace AnimeStudio.App
                 if (preloadEnd < preloadIndex + m_Container.Value.preloadSize)
                     Logger.Info($"Failed to add container {m_Container.Key}");
                 for (int k = preloadIndex; k < preloadEnd; k++)
-                    containers.Add((m_AssetBundle.m_PreloadTable[k], containerName));
+                    Set(m_AssetBundle.m_PreloadTable.ReferenceAt(k), containerName);
             }
         }
 
@@ -304,28 +320,23 @@ namespace AnimeStudio.App
         {
             status("Building tree structure...");
 
-            var rowByKey = new Dictionary<(SerializedFile, long), AssetRow>(rows.Count);
-            foreach (var row in rows)
-            {
-                if (row.SourceFile != null)
-                    rowByKey.TryAdd(row.Key, row);
-            }
-
             var scene = new SceneGraph();
             var resolver = new SceneResolver();
-            var nodes = new Dictionary<(SerializedFile, long), int>();
+            var finder = new RowFinder(rows);
+            // node of each GameObject plus one, 0 until it has one
+            var nodes = new Dictionary<SerializedFile, int[]>();
             int NodeOf(SerializedFile file, in SceneObject gameObject)
             {
-                if (!nodes.TryGetValue((file, gameObject.PathID), out var id))
-                {
-                    id = scene.AddNode(gameObject.Name, file, gameObject.PathID, resolver.HasModel(file, gameObject));
-                    nodes.Add((file, gameObject.PathID), id);
-                }
-                return id;
+                if (!nodes.TryGetValue(file, out var ofFile))
+                    nodes.Add(file, ofFile = new int[file.GameObjectCount]);
+                ref var node = ref ofFile[gameObject.Ordinal];
+                if (node == 0)
+                    node = scene.AddNode(gameObject.Name, file, gameObject.PathID, resolver.HasModel(file, gameObject)) + 1;
+                return node - 1;
             }
             void Link(SerializedFile from, FileRef reference, int node)
             {
-                if (from.TryResolve(reference.FileID, out var file) && file.TryGetInfo(reference.PathID, out _) && rowByKey.TryGetValue((file, reference.PathID), out var row))
+                if (from.TryResolve(reference.FileID, out var file) && finder.TryGet(file, reference.PathID, out var row))
                     row.SceneNode = node;
             }
 
@@ -365,6 +376,7 @@ namespace AnimeStudio.App
                         }
                         scene.AddChild(parent, current);
                     }
+                    resolver.Forget();
 
                     if (scene.GetChildCount(assetsFileNode) > 0)
                     {
@@ -389,7 +401,9 @@ namespace AnimeStudio.App
         {
             private const string Unverified = "Unable to verify if  has meshes, skipping...";
 
-            private readonly Dictionary<(SerializedFile, long), bool> hasMesh = new();
+            private Dictionary<(SerializedFile, long), bool> hasMesh = new();
+
+            public void Forget() => hasMesh = new();
 
             public bool TryGet(SerializedFile from, FileRef reference, out SerializedFile file, out SceneObject record, List<FileRef> list = null)
             {
@@ -497,6 +511,68 @@ namespace AnimeStudio.App
                 var children = new List<FileRef>();
                 file.TryGetSceneObject(transform.PathID, out _, children);
                 return new Visit { Key = key, File = file, Children = children, Result = result };
+            }
+        }
+
+        // rows of a file follow each other, usually in PathID order, so no dictionary of them all
+        private sealed class RowFinder
+        {
+            private readonly struct Run
+            {
+                public int Start { get; init; }
+                public int Count { get; init; }
+                public Dictionary<long, AssetRow> ByPathID { get; init; }
+            }
+
+            private readonly List<AssetRow> rows;
+            private readonly Dictionary<SerializedFile, Run> runs = new();
+
+            public RowFinder(List<AssetRow> rows)
+            {
+                this.rows = rows;
+                for (int start = 0, end; start < rows.Count; start = end)
+                {
+                    var file = rows[start].SourceFile;
+                    var sorted = true;
+                    for (end = start + 1; end < rows.Count && rows[end].SourceFile == file; end++)
+                        sorted &= rows[end - 1].PathID < rows[end].PathID;
+                    if (file == null)
+                        continue;
+                    var known = runs.TryGetValue(file, out var earlier);
+                    Dictionary<long, AssetRow> byPathID = null;
+                    if (known || !sorted)
+                    {
+                        byPathID = earlier.ByPathID ?? new Dictionary<long, AssetRow>();
+                        for (int i = earlier.Start; i < earlier.Start + earlier.Count; i++)
+                            byPathID.TryAdd(rows[i].PathID, rows[i]);
+                        for (int i = start; i < end; i++)
+                            byPathID.TryAdd(rows[i].PathID, rows[i]);
+                    }
+                    runs[file] = new Run { Start = start, Count = end - start, ByPathID = byPathID };
+                }
+            }
+
+            public bool TryGet(SerializedFile file, long pathID, out AssetRow row)
+            {
+                row = null;
+                if (!runs.TryGetValue(file, out var run))
+                    return false;
+                if (run.ByPathID != null)
+                    return run.ByPathID.TryGetValue(pathID, out row);
+                int lo = run.Start, hi = run.Start + run.Count - 1;
+                while (lo <= hi)
+                {
+                    var mid = (lo + hi) >> 1;
+                    row = rows[mid];
+                    if (row.PathID == pathID)
+                        return true;
+                    if (row.PathID < pathID)
+                        lo = mid + 1;
+                    else
+                        hi = mid - 1;
+                }
+                row = null;
+                return false;
             }
         }
 

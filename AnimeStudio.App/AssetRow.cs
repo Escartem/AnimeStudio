@@ -1,37 +1,60 @@
-using System;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 
 namespace AnimeStudio.App
 {
+    // a big game has millions of these, what few rows need is in Extra
     public sealed class AssetRow : INotifyPropertyChanged
     {
         private static readonly ConcurrentDictionary<ClassIDType, string> typeNames = new();
 
-        // Kept objects are held, the others are read again when asked for.
-        private readonly Object keptAsset;
+        private sealed class Extra
+        {
+            public string InfoText;
+            public string ExternalPath;
+            public string VirtualContent;
+            public PropertyChangedEventHandler Changed;
+        }
+
+        private Extra extra;
+        private Extra Extras => extra ??= new Extra();
+
         public readonly SerializedFile SourceFile;
-        public ClassIDType Type { get; }
         public long PathID { get; }
         public string Name { get; set; }
         public string Container { get; set; } = string.Empty;
         public long FullSize { get; set; }
+        private string hash;
+        public ClassIDType Type { get; }
         public int Index { get; set; }
         public int SceneNode { get; set; } = -1;
-        public string InfoText { get; set; }
         public int ViewPosition { get; set; } = -1;
 
-        public readonly bool IsVirtual;
-        public readonly string ExternalPath;
-        public string VirtualContent;
+        public bool IsVirtual => extra?.ExternalPath != null;
+        public string ExternalPath => extra?.ExternalPath;
+        public string VirtualContent { get => extra?.VirtualContent; set => Extras.VirtualContent = value; }
+        public string InfoText
+        {
+            get => extra?.InfoText;
+            set
+            {
+                if (value != null || extra != null)
+                    Extras.InfoText = value;
+            }
+        }
 
-        private string hash;
-
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler PropertyChanged
+        {
+            add => Extras.Changed += value;
+            remove
+            {
+                if (extra != null)
+                    extra.Changed -= value;
+            }
+        }
 
         public AssetRow(Object asset)
         {
-            keptAsset = ObjectFactory.IsAlwaysKept(asset.type) ? asset : null;
             Name = asset.Name;
             SourceFile = asset.assetsFile;
             Type = asset.type;
@@ -64,15 +87,14 @@ namespace AnimeStudio.App
             Type = type;
             FullSize = fullSize;
             Container = container ?? string.Empty;
-            IsVirtual = true;
-            ExternalPath = externalPath;
+            Extras.ExternalPath = externalPath ?? string.Empty;
             hash = string.Empty;
         }
 
         public string TypeString => GetTypeName(Type);
 
         // null for virtual rows, can read the object so callers hold AssetIo
-        public Object Asset => keptAsset ?? (SourceFile != null && SourceFile.TryGetObject(PathID, out var asset) ? asset : null);
+        public Object Asset => SourceFile != null && SourceFile.TryGetObject(PathID, out var asset) ? asset : null;
 
         public (SerializedFile File, long PathID) Key => (SourceFile, PathID);
 
@@ -80,7 +102,7 @@ namespace AnimeStudio.App
         public bool HasHash => hash != null;
         public string CachedHash => hash;
 
-        public void NotifyDisplayChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        public void NotifyDisplayChanged() => extra?.Changed?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
 
         public string SourcePath => SourceFile?.originalPath ?? SourceFile?.fullName ?? ExternalPath;
 

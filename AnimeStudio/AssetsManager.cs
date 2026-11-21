@@ -45,7 +45,10 @@ namespace AnimeStudio
         internal ConcurrentDictionary<SerializedType, SerializedType> SerializedTypes = new ConcurrentDictionary<SerializedType, SerializedType>(SerializedTypeComparer.Instance);
         private ConcurrentDictionary<string, string> strings = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
 
-        internal string Intern(string value) => value == null ? null : strings.GetOrAdd(value, value);
+        private readonly ConcurrentDictionary<FileIdentifier, FileIdentifier> externals = new ConcurrentDictionary<FileIdentifier, FileIdentifier>();
+
+        public string Intern(string value) => value == null ? null : strings.GetOrAdd(value, value);
+        internal FileIdentifier Share(FileIdentifier external) => externals.GetOrAdd(external, external);
         internal Dictionary<string, BinaryReader> resourceFileReaders = new Dictionary<string, BinaryReader>(StringComparer.OrdinalIgnoreCase);
         // Not opened yet, see TryGetResourceReader.
         private readonly Dictionary<string, ArchiveRange> resourceSources = new Dictionary<string, ArchiveRange>(StringComparer.OrdinalIgnoreCase);
@@ -70,7 +73,7 @@ namespace AnimeStudio
         internal DiskCache DiskCache;
         internal readonly SpilledFileList SpilledFiles = new SpilledFileList();
         public long DiskCacheBytes => DiskCache?.Length ?? 0;
-        // MemoryStrategy.Disk, once the asset list is built: parked files drop their object table.
+        // Once the asset list is built parked files drop their object table, opening them reads it again.
         internal bool ReleaseObjectTables;
 
         // 1 reads files one by one, see CanLoadInParallel.
@@ -1137,6 +1140,7 @@ namespace AnimeStudio
             assetsFileListHash.Clear();
             TypeTrees.Clear();
             SerializedTypes.Clear();
+            externals.Clear();
             strings = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
 
             tokenSource.Dispose();
@@ -1149,7 +1153,7 @@ namespace AnimeStudio
         // Called once the asset list is built. Open files drop their table when they are parked.
         public void ReleaseParkedObjectTables()
         {
-            if (MemoryPolicy.Strategy != MemoryStrategy.Disk)
+            if (MemoryPolicy.Strategy == MemoryStrategy.Ram)
                 return;
             ReleaseObjectTables = true;
             foreach (var assetsFile in assetsFileList)

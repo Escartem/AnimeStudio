@@ -2,31 +2,27 @@ using System;
 
 namespace AnimeStudio
 {
-    public sealed class ObjectSummary
+    public readonly struct ObjectSummary
     {
-        public string Name;
-        // Unnamed MonoBehaviours take the name of their script, which can be in a file loaded later. See ResolveName.
-        public PPtr<MonoScript> NameScript;
-        public long FullSize;
-        public Type ParsedType;
+        public string Name { get; init; }
+        // unnamed MonoBehaviours take the name of their script, which can be in a file loaded later
+        public FileRef Script { get; init; }
+        public long FullSize { get; init; }
+        public Type ParsedType { get; init; }
 
         public static ObjectSummary From(Object obj)
         {
-            var summary = new ObjectSummary
+            var byScript = obj is MonoBehaviour script && string.IsNullOrEmpty(script.m_Name) && script.m_Script.m_FileID != 0;
+            return new ObjectSummary
             {
+                Name = byScript ? null : obj.assetsFile.assetsManager.Intern(obj.Name),
+                Script = byScript ? FileRef.Of(((MonoBehaviour)obj).m_Script) : default,
                 FullSize = FullSizeOf(obj),
                 ParsedType = obj.GetType(),
             };
-            if (obj is MonoBehaviour m_MonoBehaviour && string.IsNullOrEmpty(m_MonoBehaviour.m_Name) && m_MonoBehaviour.m_Script.m_FileID != 0)
-                summary.NameScript = m_MonoBehaviour.m_Script;
-            else
-                summary.Name = obj.Name;
-            return summary;
         }
 
-        public string ResolveName() => NameScript != null ? NameScript.Name : Name;
-
-        public static long FullSizeOf(Object obj)
+        private static long FullSizeOf(Object obj)
         {
             long size = obj.byteSize;
             switch (obj)

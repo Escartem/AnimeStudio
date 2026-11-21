@@ -86,10 +86,10 @@ namespace AnimeStudio
 
         public bool Exists()
         {
-            if (!TryGetInfo(out _, out var info))
+            if (!TryGetInfo(out var file, out var info))
                 return false;
-            if (info.summary != null)
-                return typeof(T).IsAssignableFrom(info.summary.ParsedType);
+            if (file.SummaryOf(info) is { } summary)
+                return typeof(T).IsAssignableFrom(summary.ParsedType);
             return TryGet(out _);
         }
 
@@ -98,7 +98,7 @@ namespace AnimeStudio
             if (TryGetAssetsFile(out file) && file.TryGetInfo(m_PathID, out info))
                 return true;
             file = null;
-            info = null;
+            info = default;
             return false;
         }
 
@@ -114,10 +114,7 @@ namespace AnimeStudio
                 m_FileID = assetsFile.m_Externals.FindIndex(x => string.Equals(x.fileName, name, StringComparison.OrdinalIgnoreCase));
                 if (m_FileID == -1)
                 {
-                    assetsFile.m_Externals.Add(new FileIdentifier
-                    {
-                        fileName = m_Object.assetsFile.fileName
-                    });
+                    assetsFile.m_Externals.Add(new FileIdentifier(m_Object.assetsFile.fileName, Guid.Empty, 0));
                     m_FileID = assetsFile.m_Externals.Count;
                 }
                 else
