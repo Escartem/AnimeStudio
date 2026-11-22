@@ -153,6 +153,8 @@ namespace AnimeStudio
                 throw new InvalidDataException($"{fileName} changed since it was loaded");
             }
             var newTable = existingTable == null ? new ObjectTable(this, objectCount) : null;
+            if (header.m_Version >= SerializedFileFormatVersion.RefactoredClassId)
+                newTable?.SetTypes(types);
             Logger.Verbose($"Found {objectCount} objects");
             for (int i = 0; i < objectCount; i++)
             {

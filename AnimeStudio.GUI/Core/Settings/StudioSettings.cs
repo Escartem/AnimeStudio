@@ -34,7 +34,18 @@ namespace AnimeStudio.GUI.Core
         public LoggerEvent LoggerEvents { get; set; } = LoggerEvent.Debug | LoggerEvent.Info | LoggerEvent.Warning | LoggerEvent.Error;
 
         // Loading
-        public int SelectedGame { get; set; }
+        public string Game { get; set; } = GameManager.Default.Name;
+        // position in the game list, in settings saved before games had IDs
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public int? SelectedGame
+        {
+            get => null;
+            set
+            {
+                if (value is { } index && index >= 0 && index < GameManager.Games.Count)
+                    Game = GameManager.Games[index].Name;
+            }
+        }
         public string LastUnityCNKey { get; set; } = string.Empty;
         public bool ResolveDependencies { get; set; } = true;
         public bool SkipContainer { get; set; }
@@ -159,7 +170,6 @@ namespace AnimeStudio.GUI.Core
             TypeFlags.SetTypes(Types);
             MiHoYoBinData.Encrypted = Encrypted;
             MiHoYoBinData.Key = Key;
-            AssetsHelper.Minimal = MinimalAssetMap;
         }
     }
 }

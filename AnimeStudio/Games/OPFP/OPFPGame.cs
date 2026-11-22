@@ -4,7 +4,7 @@ namespace AnimeStudio
 {
     public sealed class OPFPGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.OPFP, "OPFP") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("OPFP", "OPFP") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => FakeHeaderGame.ParseFakeHeader(reader);
 

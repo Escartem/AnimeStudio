@@ -19,7 +19,7 @@ namespace AnimeStudio.App
             public bool IsUnchanged() => SplitFile.GetInfo(Path) == (Length, LastWriteUtc);
         }
 
-        public sealed record Header(GameType GameType, string GameName, string Title, DateTime Saved, string AppVersion, int FileCount, int RowCount, IReadOnlyList<Source> Sources)
+        public sealed record Header(string Game, string Title, DateTime Saved, string AppVersion, int FileCount, int RowCount, IReadOnlyList<Source> Sources)
         {
             public List<string> ChangedSources() => Sources.Where(x => !x.IsUnchanged()).Select(x => x.Path).ToList();
         }
@@ -64,8 +64,8 @@ namespace AnimeStudio.App
                 {
                     writer.Write(Magic);
                     writer.Write(FormatVersion);
-                    writer.Write((int)context.Game.Type);
-                    writer.Write(context.Game.Name ?? string.Empty);
+                    writer.Write(GameNumbers.Of(context.Game.Name));
+                    writer.Write(context.Game.Name);
                     writer.Write(title ?? string.Empty);
                     writer.Write(DateTime.UtcNow.Ticks);
                     writer.Write(AppInfo.Version ?? string.Empty);
@@ -165,8 +165,9 @@ namespace AnimeStudio.App
             var version = reader.ReadInt32();
             if (version != FormatVersion)
                 throw new InvalidDataException($"The state was saved by another version of AnimeStudio (format {version}), load the files again");
-            var gameType = (GameType)reader.ReadInt32();
-            var gameName = reader.ReadString();
+            // older versions look the game up with it
+            reader.ReadInt32();
+            var game = reader.ReadString();
             var title = reader.ReadString();
             var saved = new DateTime(reader.ReadInt64(), DateTimeKind.Utc);
             var appVersion = reader.ReadString();
@@ -176,7 +177,7 @@ namespace AnimeStudio.App
             var sources = new List<Source>(count);
             for (var i = 0; i < count; i++)
                 sources.Add(new Source(reader.ReadString(), reader.ReadInt64(), new DateTime(reader.ReadInt64(), DateTimeKind.Utc)));
-            return new Header(gameType, gameName, title, saved, appVersion, fileCount, rowCount, sources);
+            return new Header(game, title, saved, appVersion, fileCount, rowCount, sources);
         }
 
         private static void WriteRow(BinaryWriter writer, AssetRow row, Dictionary<SerializedFile, int> fileIndex)

@@ -19,7 +19,7 @@ namespace AnimeStudio.LayoutCheck
     //     distinct type hashes per class and version, --out also writes the trees of the files
     // layout <game> <unity version> <class> [hash]
     //     the trees of a class for each version of a game, and which one has the hash
-    // checklayout <file.layout>... [--dumps <game bundle .astt>] [--map dump=GameType:version] [--all] [--unity version] [--verbose]
+    // checklayout <file.layout>... [--dumps <game bundle .astt>] [--map dump=game:version] [--all] [--unity version] [--verbose]
     //     checks the hashes and fields of layout files, and what they give against the dumps
     // synth [--game G,G2] [--class C] [--unity V] [--count 8] [--record dir | --golden dir]
     //     reads random objects and compares the values with recorded ones, see Synth
@@ -125,9 +125,9 @@ namespace AnimeStudio.LayoutCheck
             var paths = Positional(args, "--game", "--pattern");
             var pattern = Option(args, "--pattern", "*");
             var verbose = args.Contains("--verbose");
-            var game = Option(args, "--game", null) is { } name ? GameManager.GetGame(name) : GameManager.GetGameByType(GameType.Normal);
+            var game = Option(args, "--game", null) is { } name ? GameManager.GetGame(name) : GameManager.Default;
             if (game == null)
-                return Fail($"unknown game, expected one of: {string.Join(", ", GameManager.GetGameNames())}");
+                return Fail($"unknown game, expected one of: {string.Join(", ", GameManager.Games)}");
 
             var files = paths.SelectMany(p => Directory.Exists(p) ? Directory.EnumerateFiles(p, pattern, SearchOption.AllDirectories) : new[] { p }).ToArray();
             Console.WriteLine($"loading {files.Length} files as {game.Name}...");
@@ -191,9 +191,9 @@ namespace AnimeStudio.LayoutCheck
         {
             var paths = Positional(args, "--game", "--pattern", "--show");
             var pattern = Option(args, "--pattern", "*");
-            game = Option(args, "--game", null) is { } name ? GameManager.GetGame(name) : GameManager.GetGameByType(GameType.Normal);
+            game = Option(args, "--game", null) is { } name ? GameManager.GetGame(name) : GameManager.Default;
             if (game == null)
-                throw new ArgumentException($"unknown game, expected one of: {string.Join(", ", GameManager.GetGameNames())}");
+                throw new ArgumentException($"unknown game, expected one of: {string.Join(", ", GameManager.Games)}");
             var files = paths.SelectMany(p => Directory.Exists(p) ? Directory.EnumerateFiles(p, pattern, SearchOption.AllDirectories) : new[] { p }).ToArray();
             Console.WriteLine($"loading {files.Length} files as {game.Name}...");
             var log = args.Contains("--log");
@@ -375,7 +375,7 @@ namespace AnimeStudio.LayoutCheck
         {
             var game = GameManager.GetGame(args[0]);
             if (game == null)
-                return Fail($"unknown game, expected one of: {string.Join(", ", GameManager.GetGameNames())}");
+                return Fail($"unknown game, expected one of: {string.Join(", ", GameManager.Games)}");
             var unity = UnityTypeTrees.Bundled.GetClasses(args[1]);
             var layouts = GameLayout.For(game);
             if (!TryClassID(args[2], unity, layouts, out var classID))
@@ -383,7 +383,7 @@ namespace AnimeStudio.LayoutCheck
             var wanted = args.Length > 3 ? args[3].ToUpperInvariant() : null;
             string Verdict(string hash) => wanted == null ? "" : hash == wanted ? " (matches)" : $" (wanted {wanted})";
             Console.WriteLine($"// {game.Name}, Unity {UnityTypeTrees.Bundled.ResolveVersion(args[1])}, layout files: {string.Join(", ", layouts.Select(l => l.Name))}");
-            var candidates = GameLayout.CandidatesFor(game.Type, args[1], classID);
+            var candidates = GameLayout.CandidatesFor(game, args[1], classID);
             foreach (var candidate in candidates)
             {
                 var hash = Convert.ToHexString(TypeTreeHash.Compute(candidate.Tree));
@@ -527,7 +527,7 @@ namespace AnimeStudio.LayoutCheck
                                 found = context;
                 if (found is not { } ctx || ctx.Game == null)
                 {
-                    Console.WriteLine($"SKIP dump {dumpVersion}: no game type version for it (--map {dumpVersion}=GameType:version)");
+                    Console.WriteLine($"SKIP dump {dumpVersion}: no game version for it (--map {dumpVersion}=game:version)");
                     continue;
                 }
                 var label = ctx.Label;

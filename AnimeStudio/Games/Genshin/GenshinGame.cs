@@ -12,12 +12,12 @@ namespace AnimeStudio
             registry.AddFormat(new BlkFormat());
             registry.AddFormat(new MhyFormat());
             var hooks = new GenshinHooks { UsesAssetIndex = true, StoresRawShaderBlobs = true };
-            registry.Add(new Mhy(GameType.GI, "Live", GIMhyShiftRow, GIMhyKey, GIMhyMul, GIExpansionKey, GISBox, GIInitVector, GIInitSeed) { Hooks = new GenshinHooks { LoadsFilesInParallel = true, UsesAssetIndex = true, StoresRawShaderBlobs = true, MayHaveUpdatedGpuPrograms = true }, Family = "Genshin Impact" });
-            registry.Add(new Mr0k(GameType.GI_Pack, "Pack", PackExpansionKey, blockKey: PackBlockKey) { Hooks = new PackHooks(), Family = "Genshin Impact" });
-            registry.Add(new Mr0k(GameType.GI_CB1, "CBT 1") { Hooks = new MarkHooks(), Family = "Genshin Impact" });
-            registry.Add(new Blk(GameType.GI_CB2, "CBT 2", GI_CBXExpansionKey, initVector: GI_CBXInitVector, initSeed: GI_CBXInitSeed) { Hooks = hooks, Family = "Genshin Impact" });
-            registry.Add(new Blk(GameType.GI_CB3, "CBT 3", GI_CBXExpansionKey, initVector: GI_CBXInitVector, initSeed: GI_CBXInitSeed) { Hooks = hooks, Family = "Genshin Impact" });
-            registry.Add(new Mhy(GameType.GI_CB3Pre, "CBT 3 Pre", GI_CBXMhyShiftRow, GI_CBXMhyKey, GI_CBXMhyMul, GI_CBXExpansionKey, GI_CBXSBox, GI_CBXInitVector, GI_CBXInitSeed) { Hooks = hooks, Family = "Genshin Impact" });
+            registry.Add(new Mhy("GI", "Live", GIMhyShiftRow, GIMhyKey, GIMhyMul, GIExpansionKey, GISBox, GIInitVector, GIInitSeed) { Hooks = new GenshinHooks { LoadsFilesInParallel = true, UsesAssetIndex = true, StoresRawShaderBlobs = true, MayHaveUpdatedGpuPrograms = true }, Family = "Genshin Impact" });
+            registry.Add(new Mr0k("GI_Pack", "Pack", PackExpansionKey, blockKey: PackBlockKey) { Hooks = new PackHooks(), Family = "Genshin Impact" });
+            registry.Add(new Mr0k("GI_CB1", "CBT 1") { Hooks = new MarkHooks(), Family = "Genshin Impact" });
+            registry.Add(new Blk("GI_CB2", "CBT 2", GI_CBXExpansionKey, initVector: GI_CBXInitVector, initSeed: GI_CBXInitSeed) { Hooks = hooks, Family = "Genshin Impact" });
+            registry.Add(new Blk("GI_CB3", "CBT 3", GI_CBXExpansionKey, initVector: GI_CBXInitVector, initSeed: GI_CBXInitSeed) { Hooks = hooks, Family = "Genshin Impact" });
+            registry.Add(new Mhy("GI_CB3Pre", "CBT 3 Pre", GI_CBXMhyShiftRow, GI_CBXMhyKey, GI_CBXMhyMul, GI_CBXExpansionKey, GI_CBXSBox, GI_CBXInitVector, GI_CBXInitSeed) { Hooks = hooks, Family = "Genshin Impact" });
         }
 
         // the reserved bytes of the header tell when class IDs are encoded

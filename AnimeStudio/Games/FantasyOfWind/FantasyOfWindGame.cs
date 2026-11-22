@@ -7,7 +7,7 @@ namespace AnimeStudio
 {
     public sealed class FantasyOfWindGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.FantasyOfWind, "Fantasy of Wind") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("FantasyOfWind", "Fantasy of Wind") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptFantasyOfWind(reader);
 

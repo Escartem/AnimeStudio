@@ -9,18 +9,22 @@ namespace AnimeStudio
     // packed, a big game has tens of millions of objects
     internal sealed class ObjectTable : IReadOnlyList<ObjectInfo>
     {
-        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        [StructLayout(LayoutKind.Sequential, Pack = 2)]
         private struct Entry
         {
             public long PathID;
-            public long Start;
+            public uint Start;
             public uint Size;
-            public int TypeID;
-            public int ClassID;
+            public ushort Type;
         }
+
+        private readonly record struct TypeIDs(int TypeID, int ClassID);
 
         private readonly SerializedFile file;
         private readonly Entry[] entries;
+        private TypeIDs[] types = Array.Empty<TypeIDs>();
+        // only for files over 4 GB
+        private uint[] startsHigh;
         // null when the file is already in PathID order, unity writes them that way
         private int[] byPathID;
         private HashSet<int> repeated;
@@ -33,6 +37,14 @@ namespace AnimeStudio
             entries = new Entry[count];
         }
 
+        // old files store a type ID instead of a position in the list of types
+        internal void SetTypes(List<SerializedType> list)
+        {
+            types = new TypeIDs[list.Count];
+            for (int i = 0; i < types.Length; i++)
+                types[i] = new TypeIDs(i, list[i].classID);
+        }
+
         public int Count => entries.Length;
 
         public ObjectInfo this[int index]
@@ -40,20 +52,42 @@ namespace AnimeStudio
             get
             {
                 ref readonly var entry = ref entries[index];
-                return new ObjectInfo(index, entry.PathID, entry.Start, entry.Size, entry.TypeID, entry.ClassID, file.TypeFor(entry.TypeID));
+                var (typeID, classID) = types[entry.Type];
+                return new ObjectInfo(index, entry.PathID, StartAt(index), entry.Size, typeID, classID, file.TypeFor(typeID));
             }
         }
 
         public long PathIDAt(int index) => entries[index].PathID;
 
-        public ClassIDType TypeAt(int index) => SerializedFile.TypeOf(entries[index].ClassID);
+        public ClassIDType TypeAt(int index) => SerializedFile.TypeOf(types[entries[index].Type].ClassID);
+
+        private long StartAt(int index) => entries[index].Start | (startsHigh != null ? (long)startsHigh[index] << 32 : 0);
 
         public void Set(int index, long pathID, long start, uint size, int typeID, int classID)
         {
-            entries[index] = new Entry { PathID = pathID, Start = start, Size = size, TypeID = typeID, ClassID = classID };
+            if (start > uint.MaxValue)
+                (startsHigh ??= new uint[entries.Length])[index] = (uint)(start >> 32);
+            entries[index] = new Entry { PathID = pathID, Start = (uint)start, Size = size, Type = TypeIndex(new TypeIDs(typeID, classID)) };
         }
 
-        public bool IsAt(int index, long pathID, long start) => entries[index].PathID == pathID && entries[index].Start == start;
+        private ushort TypeIndex(TypeIDs type)
+        {
+            var index = type.TypeID;
+            if ((uint)index < (uint)types.Length && types[index] == type)
+                return (ushort)index;
+            index = Array.IndexOf(types, type);
+            if (index < 0)
+            {
+                index = types.Length;
+                if (index > ushort.MaxValue)
+                    throw new InvalidDataException($"{file.fileName} has too many types");
+                Array.Resize(ref types, index + 1);
+                types[index] = type;
+            }
+            return (ushort)index;
+        }
+
+        public bool IsAt(int index, long pathID, long start) => entries[index].PathID == pathID && StartAt(index) == start;
 
         public void BuildIndex()
         {
@@ -140,6 +174,11 @@ namespace AnimeStudio
         {
             writer.Write(entries.Length);
             writer.Write(MemoryMarshal.AsBytes<Entry>(entries));
+            writer.Write(types.Length);
+            writer.Write(MemoryMarshal.AsBytes<TypeIDs>(types));
+            writer.Write(startsHigh != null);
+            if (startsHigh != null)
+                writer.Write(MemoryMarshal.AsBytes<uint>(startsHigh));
             writer.Write(summarized?.Count ?? 0);
             for (int i = 0; i < (summarized?.Count ?? 0); i++)
             {
@@ -159,6 +198,13 @@ namespace AnimeStudio
         {
             var table = new ObjectTable(file, reader.ReadInt32());
             reader.BaseStream.ReadExactly(MemoryMarshal.AsBytes(table.entries.AsSpan()));
+            table.types = new TypeIDs[reader.ReadInt32()];
+            reader.BaseStream.ReadExactly(MemoryMarshal.AsBytes(table.types.AsSpan()));
+            if (reader.ReadBoolean())
+            {
+                table.startsHigh = new uint[table.entries.Length];
+                reader.BaseStream.ReadExactly(MemoryMarshal.AsBytes(table.startsHigh.AsSpan()));
+            }
             var count = reader.ReadInt32();
             for (int i = 0; i < count; i++)
             {

@@ -7,7 +7,7 @@ namespace AnimeStudio
 
         public override FileType? Detect(FileReader reader, string signature)
         {
-            if (VFSUtils.IsValidHeader(reader, GameType.ArknightsEndfieldCB3) || VFSUtils.IsValidHeader(reader, GameType.ArknightsEndfield))
+            if (VFSUtils.IsValidHeader(reader, EndfieldVersion.CB3) || VFSUtils.IsValidHeader(reader, EndfieldVersion.Live))
             {
                 Logger.Verbose("File is VFS !!");
                 reader.Position = 0;
@@ -16,7 +16,7 @@ namespace AnimeStudio
             return null;
         }
 
-        public override ArchiveFile Open(FileReader reader, Game game) => new VFSFile(reader, reader.FullPath, game.Type);
+        public override ArchiveFile Open(FileReader reader, Game game) => new VFSFile(reader, reader.FullPath, ArknightsEndfieldGame.VersionOf(game));
 
         public override bool MayHoldManyArchives => true;
 

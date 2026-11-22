@@ -5,7 +5,7 @@ namespace AnimeStudio
 {
     public sealed class HelixWaltz2Game : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.HelixWaltz2, "Helix Waltz 2") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("HelixWaltz2", "Helix Waltz 2") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => ParseHelixWaltz2(reader);
 

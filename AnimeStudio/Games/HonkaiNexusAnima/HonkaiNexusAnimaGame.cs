@@ -9,7 +9,7 @@ namespace AnimeStudio
         {
             registry.AddLayout("hna.layout");
             registry.AddLayout("hna.dumps.layout");
-            registry.Add(new Game(GameType.HNA_CB1, "CBT 1", GameCategory.Hoyo) { Hooks = this, Family = "Nexus Anima" });
+            registry.Add(new Game("HNA_CB1", "CBT 1", GameCategory.Hoyo) { Hooks = this, Family = "Nexus Anima" });
         }
 
         public override Span<byte> DecryptBlock(BundleFile bundle, in BundleBlock block, Span<byte> data)

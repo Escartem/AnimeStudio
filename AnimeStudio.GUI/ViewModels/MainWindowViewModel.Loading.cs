@@ -9,7 +9,6 @@ using AnimeStudio.GUI.Core;
 using AnimeStudio.GUI.Core.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using static AnimeStudio.AssetsManager;
 
 namespace AnimeStudio.GUI.ViewModels
 {
@@ -258,7 +257,7 @@ namespace AnimeStudio.GUI.ViewModels
             await RunTaskAsync(TaskKind.Reset, "Resetting", async _ =>
             {
                 await ResetViewAsync();
-                AssetsHelper.Clear();
+                CabMap.Clear();
                 AssetBrowser.Clear();
                 SetGameStatePath(null);
             });

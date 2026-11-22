@@ -4,7 +4,7 @@ namespace AnimeStudio
 {
     public sealed class NetEaseGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.NetEase, "Net Ease") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("NetEase", "Net Ease") { Hooks = this });
 
         public override Span<byte> DecryptBlock(BundleFile bundle, in BundleBlock block, Span<byte> data)
         {

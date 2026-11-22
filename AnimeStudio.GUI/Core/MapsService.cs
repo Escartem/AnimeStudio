@@ -15,7 +15,7 @@ namespace AnimeStudio.GUI.Core
 
         public MapsService(StudioSession session) => this.session = session;
 
-        public static string MapsDirectory => AssetsHelper.MapsDirectory;
+        public static string MapsDirectory => CabMap.MapsDirectory;
 
         public string SelectedCABMap => session.Settings.SelectedCABMap;
 
@@ -24,7 +24,7 @@ namespace AnimeStudio.GUI.Core
             var settings = session.Settings;
             settings.RecentCABMaps.RemoveAll(path => !File.Exists(path));
             var legacy = AppPaths.HasLegacyMaps ? Directory.GetFiles(AppPaths.LegacyMapsDirectory, "*.bin") : Array.Empty<string>();
-            return AssetsHelper.GetMaps().Concat(legacy).Concat(settings.RecentCABMaps).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return CabMap.GetNames().Concat(legacy).Concat(settings.RecentCABMaps).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         public static string DisplayName(string nameOrPath) => Path.IsPathRooted(nameOrPath) ? $"{Path.GetFileNameWithoutExtension(nameOrPath)} ({Path.GetDirectoryName(nameOrPath)})" : nameOrPath;
@@ -47,7 +47,7 @@ namespace AnimeStudio.GUI.Core
         public void RestoreSelectedCABMap()
         {
             var selected = session.Settings.SelectedCABMap;
-            if (!string.IsNullOrEmpty(selected) && !AssetsHelper.LoadCABMap(selected))
+            if (!string.IsNullOrEmpty(selected) && !CabMap.Load(selected))
             {
                 session.Settings.SelectedCABMap = string.Empty;
                 session.SaveSettings();
@@ -56,7 +56,7 @@ namespace AnimeStudio.GUI.Core
 
         public async Task<bool> LoadCABMapAsync(string nameOrPath, CancellationToken token = default)
         {
-            var loaded = await Task.Run(() => AssetsHelper.LoadCABMap(nameOrPath, token), token);
+            var loaded = await Task.Run(() => CabMap.Load(nameOrPath, token), token);
             if (loaded)
             {
                 Select(nameOrPath);
@@ -67,7 +67,7 @@ namespace AnimeStudio.GUI.Core
         public void Select(string nameOrPath)
         {
             var settings = session.Settings;
-            var isInMapsFolder = string.Equals(Path.GetDirectoryName(AssetsHelper.ResolveCABMapPath(nameOrPath)), Path.GetFullPath(MapsDirectory), StringComparison.OrdinalIgnoreCase);
+            var isInMapsFolder = string.Equals(Path.GetDirectoryName(CabMap.ResolvePath(nameOrPath)), Path.GetFullPath(MapsDirectory), StringComparison.OrdinalIgnoreCase);
             settings.SelectedCABMap = isInMapsFolder ? Path.GetFileNameWithoutExtension(nameOrPath) : Path.GetFullPath(nameOrPath);
             if (!isInMapsFolder)
             {
@@ -81,16 +81,16 @@ namespace AnimeStudio.GUI.Core
 
         public bool DeleteCABMap(string nameOrPath)
         {
-            var path = AssetsHelper.ResolveCABMapPath(nameOrPath);
+            var path = CabMap.ResolvePath(nameOrPath);
             if (!File.Exists(path))
                 return false;
             File.Delete(path);
             var settings = session.Settings;
             settings.RecentCABMaps.RemoveAll(x => string.Equals(x, path, StringComparison.OrdinalIgnoreCase));
-            if (string.Equals(AssetsHelper.ResolveCABMapPath(settings.SelectedCABMap), path, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(CabMap.ResolvePath(settings.SelectedCABMap), path, StringComparison.OrdinalIgnoreCase))
             {
                 settings.SelectedCABMap = string.Empty;
-                AssetsHelper.Clear();
+                CabMap.Clear();
             }
             session.SaveSettings();
             Logger.Info($"{Path.GetFileNameWithoutExtension(path)} deleted successfully !!");
@@ -108,23 +108,21 @@ namespace AnimeStudio.GUI.Core
             if (files.Length == 0)
                 return;
 
-            AssetsHelper.SetUnityVersion(session.UnityVersion);
             var cabPath = cabMap ? Path.Combine(folder, $"{name}.bin") : null;
-            // The helper's token stays cancelled after an aborted build.
-            if (AssetsHelper.tokenSource.IsCancellationRequested)
-                AssetsHelper.tokenSource = new CancellationTokenSource();
-            using var stop = token.Register(() => AssetsHelper.tokenSource.Cancel());
-            var built = await Task.Run(() => AssetsHelper.BuildMaps(new MapBuildRequest
+            var built = await Task.Run(() => MapBuilder.Build(new MapBuildRequest
             {
                 Files = files,
                 BaseFolder = gameFolder,
                 Game = session.Game,
+                UnityVersion = session.UnityVersion,
+                ContainerPaths = session.Context.Z3Paths,
+                OnlyExportable = session.Settings.MinimalAssetMap,
                 CabMapPath = cabPath,
                 BuildAssetMap = assetMap,
                 AssetMapDirectory = folder,
                 AssetMapName = name,
                 AssetMapTypes = assetMapTypes,
-            }));
+            }, token));
 
             token.ThrowIfCancellationRequested();
             if (!built)

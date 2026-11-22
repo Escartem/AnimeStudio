@@ -8,10 +8,10 @@ namespace AnimeStudio
     {
         private static AssetMap Instance = Empty();
 
-        private static AssetMap Empty() => new() { GameType = GameType.Normal, AssetEntries = new List<AssetEntry>() };
+        private static AssetMap Empty() => new() { Game = GameManager.Default.Name, AssetEntries = new List<AssetEntry>() };
 
         public static List<AssetEntry> GetEntries() => Instance.AssetEntries;
-        public static GameType GetGameType() => Instance.GameType;
+        public static string GetGame() => Instance.Game;
 
         public static bool FromFile(string path, CancellationToken token = default)
         {

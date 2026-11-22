@@ -4,7 +4,7 @@ namespace AnimeStudio
 {
     public sealed class MuvLuvDimensionsGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.MuvLuvDimensions, "Muv-Luv Dimensions") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("MuvLuvDimensions", "Muv-Luv Dimensions") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptMuvLuvDimensions(reader);
 

@@ -7,7 +7,7 @@ namespace AnimeStudio
 {
     public sealed class JJKPhantomParadeGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.JJKPhantomParade, "JJK Phantom Parade") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("JJKPhantomParade", "JJK Phantom Parade") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptJJKPhantomParade(reader);
 

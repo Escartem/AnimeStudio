@@ -100,7 +100,7 @@ namespace AnimeStudio.App
             finally
             {
                 if (Scraper == null)
-                    exporter.Scraper?.Save(AssetsHelper.MapsDirectory);
+                    exporter.Scraper?.Save(CabMap.MapsDirectory);
             }
 
             var statusText = exported == 0 ? "Nothing exported." : $"Finished exporting {exported} assets.";

@@ -70,7 +70,7 @@ namespace AnimeStudio
         public override void Flush() => throw new NotImplementedException();
         public IEnumerable<long> GetOffsets(string path)
         {
-            if (AssetsHelper.TryGet(path, out var offsets))
+            if (CabMap.TryGetOffsets(path, out var offsets))
             {
                 foreach (var offset in offsets)
                 {

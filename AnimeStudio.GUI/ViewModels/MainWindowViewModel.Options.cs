@@ -193,7 +193,7 @@ namespace AnimeStudio.GUI.ViewModels
             await RunTaskAsync(TaskKind.Unload, "Unloading for the new CAB map", _ => ResetViewAsync());
             if (string.IsNullOrEmpty(entry.Value))
             {
-                AssetsHelper.Clear();
+                CabMap.Clear();
                 Settings.SelectedCABMap = string.Empty;
                 Session.SaveSettings();
                 return;

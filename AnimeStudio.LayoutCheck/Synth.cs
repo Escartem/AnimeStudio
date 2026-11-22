@@ -112,7 +112,7 @@ namespace AnimeStudio.LayoutCheck
                     }
                 }
             }
-            Console.WriteLine($"{contexts} game/version/class contexts, {same + differ + accepted} objects: {same} same ({added} with fields the old reader left null now read, {oldThrew} the old reader threw on, {bothThrew} both threw), {accepted} accepted differences, {differ} differ, {skipped} skipped (runaway)");
+            Console.WriteLine($"{contexts} game/version/class contexts, {same + differ + accepted} objects: {same} same ({added} with fields the recorded reader left null now read, {oldThrew} the old reader threw on, {bothThrew} both threw), {accepted} accepted differences, {differ} differ, {skipped} skipped (runaway)");
             return differ == 0 ? 0 : 1;
         }
 
@@ -138,7 +138,7 @@ namespace AnimeStudio.LayoutCheck
 
         private static List<TypeTree> TreesFor(Game game, string unity, int classID)
         {
-            var candidates = GameLayout.CandidatesFor(game.Type, unity, classID);
+            var candidates = GameLayout.CandidatesFor(game, unity, classID);
             if (candidates.Length > 0)
             {
                 foreach (var c in candidates)
@@ -306,7 +306,7 @@ namespace AnimeStudio.LayoutCheck
             {
                 case Outcome.Same: result.Same++; break;
                 case Outcome.Added: result.Same++; result.Added++; break;
-                case Outcome.OldThrew: result.Same++; result.OldThrew++; result.Notes.Add($"{label}: the old reader threw, the new one read it"); break;
+                case Outcome.OldThrew: result.Same++; result.OldThrew++; result.Notes.Add($"{label}: the recorded reader threw, this one read it"); break;
                 case Outcome.BothThrew: result.Same++; result.BothThrew++; break;
                 default:
                     if (accepted != null)

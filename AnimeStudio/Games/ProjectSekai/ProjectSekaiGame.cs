@@ -4,7 +4,7 @@ namespace AnimeStudio
 {
     public sealed class ProjectSekaiGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.ProjectSekai, "Project Sekai") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("ProjectSekai", "Project Sekai") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptProjectSekai(reader);
 

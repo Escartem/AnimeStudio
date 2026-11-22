@@ -46,7 +46,7 @@ namespace AnimeStudio.FbxCheck
             var game = GameManager.GetGame(Option("--game", "SR"));
             if (game == null)
             {
-                Console.Error.WriteLine($"Unknown game, expected one of: {string.Join(", ", GameManager.GetGameNames())}");
+                Console.Error.WriteLine($"Unknown game, expected one of: {string.Join(", ", GameManager.Games)}");
                 return 2;
             }
 

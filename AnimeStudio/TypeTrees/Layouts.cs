@@ -65,7 +65,7 @@ namespace AnimeStudio
             if (source is LayoutSource.File or LayoutSource.GameVerified or LayoutSource.UnityVerified)
                 return (tree, source);
 
-            var candidates = GameLayout.CandidatesFor(reader.Game?.Type ?? GameType.Normal, reader.assetsFile.unityVersion, reader.info.classID);
+            var candidates = GameLayout.CandidatesFor(reader.Game, reader.assetsFile.unityVersion, reader.info.classID);
             foreach (var candidate in candidates)
                 if (Fits(reader, candidate.Tree) == Fit.Exact)
                     return (candidate.Tree, candidate.Changed ? LayoutSource.GameFitted : LayoutSource.UnityFitted);
@@ -94,7 +94,7 @@ namespace AnimeStudio
             if (hash != null && hash.AsSpan().IndexOfAnyExcept((byte)0) < 0)
                 hash = null;
 
-            var candidates = GameLayout.CandidatesFor(game?.Type ?? GameType.Normal, unityVersion, classID);
+            var candidates = GameLayout.CandidatesFor(game, unityVersion, classID);
             var unityTree = UnityTree(unityVersion, classID);
             if (hash != null)
             {

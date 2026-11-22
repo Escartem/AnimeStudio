@@ -24,7 +24,7 @@ namespace AnimeStudio
             var seedSize = Math.Min(reader.ReadInt16(), blk.SBox.IsNullOrEmpty() ? SeedBlockSize : SeedBlockSize * 2);
             Logger.Verbose($"Seed size: 0x{seedSize:X8}");
 
-            if (!blk.SBox.IsNullOrEmpty() && blk.Type == GameType.GI)
+            if (!blk.SBox.IsNullOrEmpty() && blk.Name == "GI")
             {
                 for (int i = 0; i < 0x10; i++)
                 {

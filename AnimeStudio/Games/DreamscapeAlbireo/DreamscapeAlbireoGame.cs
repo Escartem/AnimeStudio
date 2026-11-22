@@ -6,7 +6,7 @@ namespace AnimeStudio
 {
     public sealed class DreamscapeAlbireoGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.DreamscapeAlbireo, "Dreamscape Albireo") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("DreamscapeAlbireo", "Dreamscape Albireo") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptDreamscapeAlbireo(reader);
 

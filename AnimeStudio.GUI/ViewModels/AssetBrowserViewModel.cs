@@ -14,7 +14,6 @@ using AnimeStudio.GUI.Core;
 using AnimeStudio.GUI.Core.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using static AnimeStudio.AssetsManager;
 
 namespace AnimeStudio.GUI.ViewModels
 {
@@ -331,9 +330,14 @@ namespace AnimeStudio.GUI.ViewModels
                 return;
             }
 
+            if (GameManager.GetGame(ResourceMap.GetGame()) is not { } game)
+            {
+                session.Status.SetStatus($"The asset map is for {ResourceMap.GetGame()}, which isn't in the game list");
+                return;
+            }
             Logger.Info("Loading...");
             // the load resets the session
-            session.SetGame(GameManager.GetGameByType(ResourceMap.GetGameType()));
+            session.SetGame(game);
             await Shell.LoadPathsAsync(items, paths);
         }
 

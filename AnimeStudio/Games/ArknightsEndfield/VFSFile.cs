@@ -12,22 +12,22 @@ namespace AnimeStudio
     {
 
         public long Offset;
-        private GameType game;
+        private EndfieldVersion? version;
 
-        public VFSFile(FileReader reader, string path, GameType game)
+        public VFSFile(FileReader reader, string path, EndfieldVersion? version)
         {
             Offset = reader.Position;
             reader.Endian = EndianType.BigEndian;
 
 
-            if (!VFSUtils.IsValidHeader(reader, game))
+            if (!VFSUtils.IsValidHeader(reader, version))
             {
                 throw new Exception("Not a VFS file / VFS version mismatch");
             }
 
             // read header
             reader.ReadBytes(8);
-            m_Header = VFSUtils.ReadHeader(reader, game);
+            m_Header = VFSUtils.ReadHeader(reader, version);
             Logger.Verbose($"Header : {m_Header.ToString()}");
 
             // go to blocks info
@@ -44,7 +44,7 @@ namespace AnimeStudio
             }
 
             reader.Position = Offset + blockInfosOffset;
-            ReadBlocksInfoAndDirectory(reader, game);
+            ReadBlocksInfoAndDirectory(reader, version);
 
             // go to data
             uint dataOffset;
@@ -64,11 +64,11 @@ namespace AnimeStudio
             reader.Position = Offset + dataOffset;
 
             //
-            this.game = game;
+            this.version = version;
             ReadBlocks(reader);
         }
 
-        private void ReadBlocksInfoAndDirectory(FileReader reader, GameType game)
+        private void ReadBlocksInfoAndDirectory(FileReader reader, EndfieldVersion? version)
         {
             byte[] blocksInfoBytes = reader.ReadBytes((int)m_Header.compressedBlocksInfoSize);
 
@@ -76,7 +76,7 @@ namespace AnimeStudio
             if (((int)m_Header.flags & 0x3F) != 0)
             {
                 // compressed + encrypted
-                VFSUtils.DecryptBlock(blocksInfoBytes, game);
+                VFSUtils.DecryptBlock(blocksInfoBytes, version);
 
                 var uncompressedSize = m_Header.uncompressedBlocksInfoSize;
                 var blocksInfoBytesSpan = blocksInfoBytes.AsSpan(0, blocksInfoBytes.Length);
@@ -110,8 +110,8 @@ namespace AnimeStudio
             using (var blocksInfoReader = new EndianBinaryReader(blocksInfoUncompressedStream))
             {
                 reader.Endian = EndianType.BigEndian;
-                m_BlocksInfo = VFSUtils.ReadBlocksInfos(blocksInfoReader, game);
-                m_DirectoryInfo = VFSUtils.ReadDirectoryInfos(blocksInfoReader, game);
+                m_BlocksInfo = VFSUtils.ReadBlocksInfos(blocksInfoReader, version);
+                m_DirectoryInfo = VFSUtils.ReadDirectoryInfos(blocksInfoReader, version);
             }
         }
 
@@ -135,7 +135,7 @@ namespace AnimeStudio
                 case 5:
                     try
                     {
-                        VFSUtils.DecryptBlock(compressed, game);
+                        VFSUtils.DecryptBlock(compressed, version);
                         // LZ4Inv this time
                         var numWrite = LZ4Inv.Instance.Decompress(compressed, destination);
                         if (numWrite != destination.Length)

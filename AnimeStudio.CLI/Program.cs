@@ -58,8 +58,6 @@ namespace AnimeStudio.CLI
                 context.Game = game;
                 Logger.Flags = o.LoggerFlags.Aggregate((e, x) => e |= x);
                 Logger.FileLogging = Settings.Default.enableFileLogging;
-                AssetsHelper.Minimal = Settings.Default.minimalAssetMap;
-                AssetsHelper.SetUnityVersion(o.UnityVersion);
 
                 TypeFlags.SetTypes(JsonConvert.DeserializeObject<Dictionary<ClassIDType, (bool, bool)>>(Settings.Default.types));
 
@@ -101,7 +99,10 @@ namespace AnimeStudio.CLI
                     Files = files,
                     BaseFolder = o.Input.FullName,
                     Game = game,
-                    CabMapPath = cabMap ? AssetsHelper.ResolveCABMapPath(o.MapName) : null,
+                    UnityVersion = o.UnityVersion,
+                    ContainerPaths = context.Z3Paths,
+                    OnlyExportable = Settings.Default.minimalAssetMap,
+                    CabMapPath = cabMap ? CabMap.ResolvePath(o.MapName) : null,
                     BuildAssetMap = assetMap,
                     AssetMapDirectory = o.Output.FullName,
                     AssetMapName = o.MapName,
@@ -120,7 +121,7 @@ namespace AnimeStudio.CLI
                     }
                     else
                     {
-                        AssetsHelper.LoadCABMap(o.MapName);
+                        CabMap.Load(o.MapName);
                         assetsManager.ResolveDependencies = true;
                     }
                 }
@@ -128,7 +129,7 @@ namespace AnimeStudio.CLI
                 {
                     if (o.MapOp.HasFlag(MapOpType.Load))
                     {
-                        files = AssetsHelper.ParseAssetMap(o.MapName, o.MapType, classTypeFilter, o.NameFilter, o.ContainerFilter);
+                        files = AssetMapReader.FindSources(o.MapName, o.MapType, classTypeFilter, o.NameFilter, o.ContainerFilter);
                     }
                     else
                     {
@@ -153,7 +154,7 @@ namespace AnimeStudio.CLI
 
         private static void BuildMaps(MapBuildRequest request)
         {
-            if (!AssetsHelper.BuildMaps(request))
+            if (!MapBuilder.Build(request))
                 Environment.ExitCode = 1;
         }
 
@@ -182,7 +183,7 @@ namespace AnimeStudio.CLI
                 context.AssetsManager.Clear();
             }
 
-            scraper?.Save(AssetsHelper.MapsDirectory);
+            scraper?.Save(CabMap.MapsDirectory);
         }
 
         private static ClassIDType[] ParseTypeFilter(Options o)

@@ -3,7 +3,7 @@ namespace AnimeStudio
     // the encryption flag always means UnityCN here
     public sealed class AzurPromiliaGame : UnityCNHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.AzurPromiliaCBT2, "Azur Promilia CBT2") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("AzurPromiliaCBT2", "Azur Promilia CBT2") { Hooks = this });
 
         public override bool MayHoldManyArchives(FileReader reader) => true;
 

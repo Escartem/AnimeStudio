@@ -409,15 +409,16 @@ namespace AnimeStudio
             var index = SeekArray(name);
             var count = Plan.ReadCount(Object, index);
             var element = Plan.Nodes[index].Element;
-            var values = new FileRef[count];
+            var values = new PackedPPtrs<T>(Object.assetsFile, count);
             for (int i = 0; i < count; i++)
             {
-                values[i] = Plan.Nodes[element].ValueSize == 12 ? new FileRef(Object.ReadInt32(), Object.ReadInt64()) : FileRef.Of(ReadPPtr<T>(element));
+                values.Set(i, Plan.Nodes[element].ValueSize == 12 ? new FileRef(Object.ReadInt32(), Object.ReadInt64()) : FileRef.Of(ReadPPtr<T>(element)));
                 if (Plan.Nodes[element].Align)
                     Object.AlignStream();
             }
             Next(index);
-            return new PackedPPtrs<T>(Object.assetsFile, values);
+            values.Seal();
+            return values;
         }
 
         public List<PPtr<T>> PPtrList<T>(string name) where T : AnimeStudio.Object

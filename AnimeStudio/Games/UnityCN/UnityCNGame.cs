@@ -5,7 +5,7 @@ namespace AnimeStudio
         public UnityCN.Entry Key { get; set; }
         public bool AsksForKey { get; init; }
 
-        public UnityCNGame(GameType type, UnityCN.Entry key, GameCategory category = GameCategory.Other) : base(type, key.Name, category)
+        public UnityCNGame(string id, UnityCN.Entry key, GameCategory category = GameCategory.Other) : base(id, key.Name, category)
         {
             Key = key;
         }

@@ -4,8 +4,8 @@ namespace AnimeStudio
     {
         public void Register(GameRegistry registry)
         {
-            registry.Add(new Game(GameType.Normal, "Unity", GameCategory.Unity) { Hooks = new GameHooks { LoadsFilesInParallel = true } });
-            registry.Add(new Game(GameType.UnityCN, "Unity CN", GameCategory.Hidden) { Hooks = new UnityCNHooks() });
+            registry.Add(new Game("Normal", "Unity", GameCategory.Unity) { Hooks = new GameHooks { LoadsFilesInParallel = true } });
+            registry.Add(new Game("UnityCN", "Unity CN", GameCategory.Hidden) { Hooks = new UnityCNHooks() });
         }
     }
 }

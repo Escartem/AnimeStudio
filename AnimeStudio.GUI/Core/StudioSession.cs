@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using AnimeStudio.App;
 using AnimeStudio.GUI.Core.Preview;
-using static AnimeStudio.AssetsManager;
 
 namespace AnimeStudio.GUI.Core
 {
@@ -45,17 +44,16 @@ namespace AnimeStudio.GUI.Core
             Logger.FileLogging = Settings.EnableFileLogging;
             ApplySettings();
 
-            var game = GameManager.GetGame(Settings.SelectedGame);
+            var game = GameManager.GetGame(Settings.Game);
             if (game == null)
             {
-                Logger.Info("Invalid game index in settings, resetting to default");
-                Settings.SelectedGame = 0;
-                SaveSettings();
-                game = GameManager.GetGame(0);
+                // kept in the settings, a plugin can bring it back
+                Logger.Warning($"The game {Settings.Game} isn't in the list, using {GameManager.Default.Name}");
+                game = GameManager.Default;
             }
             Context.Game = game;
             Context.ApplyUnityCNKey(Settings.LastUnityCNKey);
-            Logger.Info($"Target Game is {game.Type}");
+            Logger.Info($"Target Game is {game.Name}");
 
             Context.LoadZ3Paths();
             Maps.RestoreSelectedCABMap();
@@ -80,7 +78,6 @@ namespace AnimeStudio.GUI.Core
         {
             Logger.Info("Aborting....");
             AssetsManager.Abort();
-            AssetsHelper.tokenSource.Cancel();
         }
 
         // a big load takes a few seconds to free, so it's done in the background
@@ -101,7 +98,7 @@ namespace AnimeStudio.GUI.Core
 
         public void SetGame(Game game)
         {
-            Settings.SelectedGame = GameManager.GetGameIndex(game);
+            Settings.Game = game.Name;
             SaveSettings();
             Context.Game = game;
             Logger.Info($"Target Game is {game.Name}");
@@ -111,11 +108,9 @@ namespace AnimeStudio.GUI.Core
         // game objects are recreated when the UnityCN keys change
         public void ReloadGames()
         {
-            var current = Game;
             GameManager.ReloadGames();
-            var game = GameManager.GetGames().FirstOrDefault(x => x.Type == current?.Type && x.DisplayName == current?.DisplayName)
-                ?? GameManager.GetGame(0);
-            Settings.SelectedGame = GameManager.GetGameIndex(game);
+            var game = GameManager.GetGame(Game?.Name) ?? GameManager.Default;
+            Settings.Game = game.Name;
             SaveSettings();
             Context.Game = game;
             Context.ApplyUnityCNKey(game is UnityCNGame { AsksForKey: true } ? Settings.LastUnityCNKey : null);
@@ -234,9 +229,7 @@ namespace AnimeStudio.GUI.Core
             var productName = catalog.ProductName;
             if (string.IsNullOrEmpty(productName))
             {
-                productName = Game.Type != GameType.Normal ? Game.Name
-                    : Game is UnityCNGame unityCN ? unityCN.Name
-                    : "no productName";
+                productName = Game != GameManager.Default ? Game.Name : "no productName";
             }
             var title = $"{productName} - {files[0].unityVersion} - {files[0].m_TargetPlatform}";
             Title = title;
@@ -279,7 +272,7 @@ namespace AnimeStudio.GUI.Core
         {
             var header = SessionState.ReadHeader(path);
             if (FindGame(header) == null)
-                throw new InvalidDataException($"The state was saved for {header.GameName}, which isn't in the game list anymore");
+                throw new InvalidDataException($"The state was saved for {header.Game}, which isn't in the game list anymore");
             var changed = header.ChangedSources();
             if (changed.Count > 0)
             {
@@ -290,7 +283,7 @@ namespace AnimeStudio.GUI.Core
         });
 
         private static Game FindGame(SessionState.Header header) =>
-            GameManager.GetGames().FirstOrDefault(x => x.Type == header.GameType && x.Name == header.GameName) ?? GameManager.GetGame(header.GameType);
+            GameManager.GetGame(header.Game);
 
         public async Task<LoadResult> RestoreStateAsync(string path, SessionState.Header header, CancellationToken token = default)
         {

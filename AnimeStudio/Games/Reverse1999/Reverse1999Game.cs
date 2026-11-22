@@ -5,7 +5,7 @@ namespace AnimeStudio
 {
     public sealed class Reverse1999Game : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.Reverse1999, "Reverse: 1999") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("Reverse1999", "Reverse: 1999") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptReverse1999(reader);
 

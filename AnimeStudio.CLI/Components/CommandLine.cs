@@ -262,13 +262,13 @@ namespace AnimeStudio.CLI
             GameName.Validators.Add(result =>
             {
                 var value = result.GetValueOrDefault<string>();
-                if (!GameManager.GetGameNames().Contains(value))
+                if (GameManager.GetGame(value) == null)
                 {
                     result.AddError($"Invalid game. Supported games: {GameManager.SupportedGames()}");
                 }
             });
 
-            GameName.CompletionSources.Add(GameManager.GetGameNames());
+            GameName.CompletionSources.Add(GameManager.Games.Select(x => x.Name).ToArray());
 
             LoggerFlags.DefaultValueFactory = _ => new LoggerEvent[] { LoggerEvent.Debug, LoggerEvent.Info, LoggerEvent.Warning, LoggerEvent.Error };
             GroupAssetsType.DefaultValueFactory = _ => AssetGroupOption.ByType;

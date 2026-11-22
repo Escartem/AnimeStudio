@@ -2,7 +2,10 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
+using System.Xml;
 using MessagePack;
 using Newtonsoft.Json;
 
@@ -14,12 +17,11 @@ namespace AnimeStudio
         public static AssetMap Read(string path, CancellationToken token = default)
         {
             var entries = new List<AssetEntry>();
-            var gameType = Read(path, entries.Add, token);
-            return new AssetMap { GameType = gameType, AssetEntries = entries };
+            var game = Read(path, entries.Add, token);
+            return new AssetMap { Game = game, AssetEntries = entries };
         }
 
-        // By extension, .json or .map.
-        public static GameType Read(string path, Action<AssetEntry> add, CancellationToken token = default)
+        public static string Read(string path, Action<AssetEntry> add, CancellationToken token = default)
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.SequentialScan);
             Progress.Reset();
@@ -35,7 +37,52 @@ namespace AnimeStudio
             }
         }
 
-        private static GameType ReadMessagePack(Stream stream, Action<AssetEntry> add, CancellationToken token)
+        public static string[] FindSources(string path, ExportListType type, ClassIDType[] types, Regex[] names, Regex[] containers)
+        {
+            var sources = new HashSet<string>();
+            void Add(AssetEntry entry)
+            {
+                if ((types.Length == 0 || types.Contains(entry.Type))
+                    && (names.Length == 0 || names.Any(x => x.IsMatch(entry.Name)))
+                    && (containers.Length == 0 || containers.Any(x => x.IsMatch(entry.Container))))
+                    sources.Add(entry.Source);
+            }
+
+            if (type == ExportListType.XML)
+                ReadXml(path, Add);
+            else
+                Read(path, Add);
+            return sources.ToArray();
+        }
+
+        private static void ReadXml(string path, Action<AssetEntry> add)
+        {
+            using var reader = XmlReader.Create(path, new XmlReaderSettings { IgnoreWhitespace = true });
+            reader.ReadToFollowing("Assets");
+            while (reader.ReadToFollowing("Asset"))
+            {
+                var entry = new AssetEntry();
+                using var fields = reader.ReadSubtree();
+                fields.Read();
+                fields.Read();
+                while (fields.NodeType == XmlNodeType.Element)
+                {
+                    var name = fields.Name;
+                    var value = fields.ReadElementContentAsString();
+                    switch (name)
+                    {
+                        case "Name": entry.Name = value; break;
+                        case "Container": entry.Container = value; break;
+                        case "Source": entry.Source = value; break;
+                        case "PathID": entry.PathID = long.Parse(value); break;
+                        case "Type": entry.Type = Enum.TryParse<ClassIDType>(value, out var type) ? type : ClassIDType.UnknownType; break;
+                    }
+                }
+                add(entry);
+            }
+        }
+
+        private static string ReadMessagePack(Stream stream, Action<AssetEntry> add, CancellationToken token)
         {
             var file = stream;
             using var blocks = AssetMapBlockStream.TryOpen(stream);
@@ -43,13 +90,13 @@ namespace AnimeStudio
                 stream.Position = 0;
             var window = new Window(blocks ?? stream);
 
-            var gameType = GameType.Normal;
+            string game = null;
             var count = 0;
             window.Read((ref MessagePackReader reader) =>
             {
                 if (AssetMapBlockStream.ReadArrayLength(ref reader) < 2)
                     throw new InvalidDataException("Not an asset map");
-                gameType = (GameType)reader.ReadInt32();
+                game = AssetMap.GameFormatter.Read(ref reader);
                 count = reader.TryReadNil() ? 0 : AssetMapBlockStream.ReadArrayLength(ref reader);
             });
 
@@ -65,7 +112,7 @@ namespace AnimeStudio
                 window.Read(parse);
                 add(entry);
             }
-            return gameType;
+            return game;
         }
 
         private static AssetEntry ReadEntry(ref MessagePackReader reader)
@@ -89,11 +136,11 @@ namespace AnimeStudio
             return entry;
         }
 
-        private static GameType ReadJson(Stream stream, Action<AssetEntry> add, CancellationToken token)
+        private static string ReadJson(Stream stream, Action<AssetEntry> add, CancellationToken token)
         {
             using var reader = new JsonTextReader(new StreamReader(stream));
             var serializer = JsonSerializer.CreateDefault();
-            var gameType = GameType.Normal;
+            var game = GameManager.Default.Name;
             void ReadEntries()
             {
                 for (var i = 0; reader.Read() && reader.TokenType != JsonToken.EndArray; i++)
@@ -112,7 +159,7 @@ namespace AnimeStudio
             if (reader.TokenType == JsonToken.StartArray)
             {
                 ReadEntries();
-                return gameType;
+                return game;
             }
             if (reader.TokenType != JsonToken.StartObject)
                 throw new InvalidDataException("Not an asset map");
@@ -120,14 +167,14 @@ namespace AnimeStudio
             {
                 var name = (string)reader.Value;
                 reader.Read();
-                if (name == nameof(AssetMap.GameType))
-                    gameType = serializer.Deserialize<GameType>(reader);
+                if (name == "GameType")
+                    game = reader.Value is long number ? GameNumbers.IdOf((int)number) : (string)reader.Value;
                 else if (name == nameof(AssetMap.AssetEntries) && reader.TokenType == JsonToken.StartArray)
                     ReadEntries();
                 else
                     reader.Skip();
             }
-            return gameType;
+            return game;
         }
 
         private sealed class Window

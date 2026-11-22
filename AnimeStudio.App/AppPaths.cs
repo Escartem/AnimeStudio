@@ -33,7 +33,7 @@ namespace AnimeStudio.App
 
         public static void Apply()
         {
-            AssetsHelper.MapsDirectory = MapsDirectory;
+            CabMap.MapsDirectory = MapsDirectory;
             var root = CanWrite(BaseDirectory) ? BaseDirectory : ConfigDirectory;
             RemoveOldCache(BaseDirectory);
             RemoveOldCache(ConfigDirectory);

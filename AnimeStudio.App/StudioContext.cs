@@ -29,7 +29,6 @@ namespace AnimeStudio.App
             Z3Paths = File.Exists(path)
                 ? JsonConvert.DeserializeObject<Dictionary<ulong, string>>(File.ReadAllText(path))
                 : new Dictionary<ulong, string>();
-            AssetsHelper.Paths = Z3Paths;
         }
 
         public TypeTree MonoBehaviourToTypeTree(MonoBehaviour m_MonoBehaviour)

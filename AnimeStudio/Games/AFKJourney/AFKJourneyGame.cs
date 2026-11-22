@@ -8,7 +8,7 @@ namespace AnimeStudio
     // lpak files hold UnityFS chunks, the unity version comes from globalgamemanagers
     public sealed class AFKJourneyGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.AFKJourney, "AFK Journey") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("AFKJourney", "AFK Journey") { Hooks = this });
 
         // globalgamemanagers, data.unity3d, then by size
         public override string[] OrderFiles(string[] files) => OrderFilesForLoading(files);

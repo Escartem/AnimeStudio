@@ -5,7 +5,7 @@ namespace AnimeStudio
         public void Register(GameRegistry registry)
         {
             registry.AddLayout("ExAstris.layout");
-            registry.Add(new Game(GameType.ExAstris, "ExAstris") { Hooks = this });
+            registry.Add(new Game("ExAstris", "ExAstris") { Hooks = this });
         }
 
         public override BlockCodec GetCodec(CompressionType type) =>

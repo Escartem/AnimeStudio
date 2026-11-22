@@ -2,7 +2,7 @@ namespace AnimeStudio
 {
     public sealed class FakeHeaderGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.FakeHeader, "Fake Header", GameCategory.Unity) { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("FakeHeader", "Fake Header", GameCategory.Unity) { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => ParseFakeHeader(reader);
 

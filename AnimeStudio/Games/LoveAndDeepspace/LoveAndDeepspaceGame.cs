@@ -7,7 +7,7 @@ namespace AnimeStudio
         public void Register(GameRegistry registry)
         {
             registry.AddLayout("LoveAndDeepspace.layout");
-            registry.Add(new Game(GameType.LoveAndDeepspace, "Love and Deepspace") { Hooks = this });
+            registry.Add(new Game("LoveAndDeepspace", "Love and Deepspace") { Hooks = this });
         }
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptLoveAndDeepspace(reader);

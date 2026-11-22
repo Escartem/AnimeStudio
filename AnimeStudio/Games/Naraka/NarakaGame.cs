@@ -7,7 +7,7 @@ namespace AnimeStudio
         {
             registry.AddLayout("Naraka.layout");
             registry.AddFormat(new NarakaFormat());
-            registry.Add(new Game(GameType.Naraka, "Naraka") { Hooks = this });
+            registry.Add(new Game("Naraka", "Naraka") { Hooks = this });
         }
 
         public override bool IsDisguisedUnityFS(string signature) => true;

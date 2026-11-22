@@ -5,7 +5,7 @@ namespace AnimeStudio
 {
     public sealed class GirlsFrontlineGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.GirlsFrontline, "Girls Frontline") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("GirlsFrontline", "Girls Frontline") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptGirlsFrontline(reader);
 

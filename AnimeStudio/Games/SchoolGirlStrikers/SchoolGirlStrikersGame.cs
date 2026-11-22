@@ -4,7 +4,7 @@ namespace AnimeStudio
 {
     public sealed class SchoolGirlStrikersGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.SchoolGirlStrikers, "Schoolgirl Strikers") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("SchoolGirlStrikers", "Schoolgirl Strikers") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptSchoolGirlStrikers(reader);
 

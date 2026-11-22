@@ -7,7 +7,7 @@ namespace AnimeStudio
 {
     public sealed class ImaginaryFestGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.ImaginaryFest, "Imaginary Fest") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("ImaginaryFest", "Imaginary Fest") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptImaginaryFest(reader);
 

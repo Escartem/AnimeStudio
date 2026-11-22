@@ -5,7 +5,7 @@ namespace AnimeStudio
 {
     public sealed class CodenameJumpGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.CodenameJump, "Codename Jump") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("CodenameJump", "Codename Jump") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptCodenameJump(reader);
 

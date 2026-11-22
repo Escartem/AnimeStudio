@@ -38,6 +38,8 @@ namespace AnimeStudio
                 m_Types = null;
                 m_RefTypes = null;
                 m_ScriptTypes = null;
+                if (cachedObjects != null)
+                    DropCollected();
                 if (assetsManager.ReleaseObjectTables)
                     table = null;
             }

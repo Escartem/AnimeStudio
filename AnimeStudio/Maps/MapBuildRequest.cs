@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace AnimeStudio
@@ -7,6 +8,8 @@ namespace AnimeStudio
         public string[] Files { get; init; }
         public string BaseFolder { get; init; }
         public Game Game { get; init; }
+        // for stripped files
+        public string UnityVersion { get; init; }
 
         public string CabMapPath { get; init; }
 
@@ -14,6 +17,9 @@ namespace AnimeStudio
         public string AssetMapDirectory { get; init; }
         public string AssetMapName { get; init; }
         public ExportListType AssetMapTypes { get; init; }
+        public bool OnlyExportable { get; init; } = true;
+        // for containers stored as hashes
+        public IReadOnlyDictionary<ulong, string> ContainerPaths { get; init; }
 
         public ClassIDType[] TypeFilters { get; init; }
         public Regex[] NameFilters { get; init; }

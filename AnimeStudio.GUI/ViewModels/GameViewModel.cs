@@ -10,12 +10,12 @@ namespace AnimeStudio.GUI.ViewModels
 {
     public partial class GameViewModel : ToolViewModel
     {
-        private static readonly (string Name, GameType[] Versions)[] hoyoFamilies = GameManager.GetGames()
+        private static readonly (string Name, string[] Versions)[] hoyoFamilies = GameManager.Games
             .Where(x => x.Category == GameCategory.Hoyo)
             .GroupBy(x => x.Family)
-            .Select(x => (x.Key, x.Select(game => game.Type).ToArray()))
+            .Select(x => (x.Key, x.Select(game => game.Name).ToArray()))
             .ToArray();
-        private static readonly GameType[][] hoyoGames = hoyoFamilies.Select(x => x.Versions).ToArray();
+        private static readonly string[][] hoyoGames = hoyoFamilies.Select(x => x.Versions).ToArray();
         private static readonly string[] hoyoNames = hoyoFamilies.Select(x => x.Name).ToArray();
 
         private readonly StudioSession session;
@@ -46,7 +46,7 @@ namespace AnimeStudio.GUI.ViewModels
                 return;
             for (var i = 0; i < hoyoGames.Length; i++)
             {
-                var version = Array.IndexOf(hoyoGames[i], game.Type);
+                var version = Array.IndexOf(hoyoGames[i], game.Name);
                 if (version < 0)
                     continue;
                 SetKind(0);
@@ -55,7 +55,7 @@ namespace AnimeStudio.GUI.ViewModels
                 return;
             }
             SetKind(game.Category == GameCategory.Unity ? 2 : 1);
-            GameIndex = Array.FindIndex(games, x => x.Type == game.Type && x.DisplayName == game.DisplayName);
+            GameIndex = Array.FindIndex(games, x => x.Name == game.Name);
         }
 
         // versions are only called "Live", "CBT 1"...
@@ -63,7 +63,7 @@ namespace AnimeStudio.GUI.ViewModels
         {
             if (game == null)
                 return "none";
-            var i = Array.FindIndex(hoyoGames, x => x.Contains(game.Type));
+            var i = Array.FindIndex(hoyoGames, x => x.Contains(game.Name));
             return i >= 0 ? $"{hoyoNames[i]} ({game.DisplayName})" : game.DisplayName;
         }
 
@@ -90,8 +90,8 @@ namespace AnimeStudio.GUI.ViewModels
             VersionNames = new List<string>();
             games = value switch
             {
-                1 => GameManager.GetGames().Where(x => x.Category == GameCategory.Other).OrderBy(g => g.DisplayName).ToArray(),
-                2 => GameManager.GetGames().Where(x => x.Category == GameCategory.Unity).ToArray(),
+                1 => GameManager.Games.Where(x => x.Category == GameCategory.Other).OrderBy(g => g.DisplayName).ToArray(),
+                2 => GameManager.Games.Where(x => x.Category == GameCategory.Unity).ToArray(),
                 _ => Array.Empty<Game>(),
             };
             GameNames = value == 0 ? hoyoNames : games.Select(x => x.DisplayName).ToList();

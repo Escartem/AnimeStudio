@@ -6,7 +6,7 @@ namespace AnimeStudio
 {
     public sealed class PartyAnimalsGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.PartyAnimals, "Party Animals") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("PartyAnimals", "Party Animals") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptPartyAnimals(reader);
 

@@ -34,7 +34,7 @@ namespace AnimeStudio
             public const uint KEY_PART3_ADD = 0x6F2A7347;
         }
 
-        public static void Decrypt(Span<byte> bytes, GameType gameType)
+        public static void Decrypt(Span<byte> bytes, EndfieldVersion version)
         {
             Logger.Verbose($"Attempting to decrypt block with FairGuard encryption...");
 
@@ -57,7 +57,7 @@ namespace AnimeStudio
 
             uint seedPart0, seedPart1, seedPart2, seedPart3, seedPart4;
 
-            if (gameType == GameType.ArknightsEndfieldCB2)
+            if (version == EndfieldVersion.CB2)
             {
                 seedPart0 = (uint)(encryptedInts[2] ^ encryptedInts[6] ^ CB2Constants.SEED_PART0_XOR);
                 seedPart1 = (uint)(encryptedInts[3] ^ encryptedInts[0] ^ CB2Constants.SEED_PART1_XOR ^ encryptedSize);
@@ -65,7 +65,7 @@ namespace AnimeStudio
                 seedPart3 = (uint)(encryptedInts[0] ^ encryptedInts[7] ^ CB2Constants.SEED_PART3_XOR);
                 seedPart4 = (uint)(encryptedInts[4] ^ encryptedInts[7] ^ CB2Constants.SEED_PART4_XOR);
             }
-            else if (gameType == GameType.ArknightsEndfieldCB1)
+            else if (version == EndfieldVersion.CB1)
             {
                 seedPart0 = (uint)(encryptedInts[2] ^ encryptedInts[6] ^ CB1Constants.SEED_PART0_XOR);
                 seedPart1 = (uint)(encryptedInts[3] ^ encryptedInts[0] ^ CB1Constants.SEED_PART1_XOR ^ encryptedSize);
@@ -75,7 +75,7 @@ namespace AnimeStudio
             }
             else
             {
-                throw new InvalidOperationException("Unsupported game type for FairGuard decryption");
+                throw new InvalidOperationException($"Endfield {version} doesn't use FairGuard");
             }
 
             var seedInts = new uint[] { seedPart0, seedPart1, seedPart2, seedPart3, seedPart4 };
@@ -94,7 +94,7 @@ namespace AnimeStudio
 
             uint keyPart0, keyPart1, keyPart2, keyPart3;
 
-            if (gameType == GameType.ArknightsEndfieldCB2)
+            if (version == EndfieldVersion.CB2)
             {
                 keyPart0 = (seedInts[3] - CB2Constants.KEY_PART0_SUB) ^ keySeed;
                 keyPart1 = (seedInts[2] + CB2Constants.KEY_PART1_ADD) ^ seed;

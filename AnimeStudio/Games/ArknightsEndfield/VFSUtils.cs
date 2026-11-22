@@ -10,7 +10,7 @@ namespace AnimeStudio
 {
     internal class VFSUtils
     {
-        public static bool IsValidHeader(FileReader reader, GameType game)
+        public static bool IsValidHeader(FileReader reader, EndfieldVersion? version)
         {
             int originalPosition = (int)reader.Position;
             EndianType originalEndian = reader.Endian;
@@ -21,14 +21,14 @@ namespace AnimeStudio
 
             uint c1 = 0, c2 = 0, c3 = 0;
 
-            switch (game)
+            switch (version)
             {
-                case GameType.ArknightsEndfield:
+                case EndfieldVersion.Live:
                     c1 = 4 * (a ^ 0x4A92F0CD) & 0xFFFF0000;
                     c2 = BitOperations.RotateRight(a ^ 0x4A92F0CD, 14);
                     c3 = c1 ^ c2 ^ 0xD8B1E637;
                     break;
-                case GameType.ArknightsEndfieldCB3:
+                case EndfieldVersion.CB3:
                     c1 = ((a ^ 0x91A64750) >> 3) ^ ((a ^ 0x91A64750) << 29);
                     c2 = (c1 << 16) ^ 0xD5F9BECC;
                     c3 = (c1 ^ c2) & 0xFFFFFFFF;
@@ -41,7 +41,7 @@ namespace AnimeStudio
             return b == c3;
         }
 
-        public static BundleFile.Header ReadHeader(FileReader reader, GameType game)
+        public static BundleFile.Header ReadHeader(FileReader reader, EndfieldVersion? version)
         {
             var Header = new BundleFile.Header
             {
@@ -58,9 +58,9 @@ namespace AnimeStudio
             uint encFlags = 0;
             uint size1 = 0, size2 = 0;
 
-            switch (game)
+            switch (version)
             {
-                case GameType.ArknightsEndfield:
+                case EndfieldVersion.Live:
                     compressedBlocksInfoSize2 = reader.ReadUInt16();
                     flags2 = reader.ReadUInt32();
                     encFlags = reader.ReadUInt32();
@@ -73,7 +73,7 @@ namespace AnimeStudio
                     compressedBlocksInfoSize1 = reader.ReadUInt16();
                     reader.ReadByte(); // unknown
                     break;
-                case GameType.ArknightsEndfieldCB3:
+                case EndfieldVersion.CB3:
                     flags1 = reader.ReadUInt32();
                     uncompressedBlocksInfoSize1 = reader.ReadUInt16();
                     compressedBlocksInfoSize1 = reader.ReadUInt16();
@@ -91,9 +91,9 @@ namespace AnimeStudio
             uint compressedBlocksInfoSize = 0, uncompressedBlocksInfoSize = 0, flags = 0;
             ulong size = 0;
 
-            switch (game)
+            switch (version)
             {
-                case GameType.ArknightsEndfield:
+                case EndfieldVersion.Live:
                     compressedBlocksInfoSize = BitConcat((ushort)(compressedBlocksInfoSize1 ^ compressedBlocksInfoSize2 ^ 0xA121), compressedBlocksInfoSize2);
                     compressedBlocksInfoSize = BitOperations.RotateRight(compressedBlocksInfoSize, 18) ^ 0xF74324EE;
 
@@ -106,7 +106,7 @@ namespace AnimeStudio
                     encFlags ^= flags2;
                     flags = flags1 ^ flags2 ^ 0xA7F49310;
                     break;
-                case GameType.ArknightsEndfieldCB3:
+                case EndfieldVersion.CB3:
                     compressedBlocksInfoSize = BitConcat((ushort)(compressedBlocksInfoSize1 ^ compressedBlocksInfoSize2 ^ 0xE114), compressedBlocksInfoSize2);
                     compressedBlocksInfoSize = BitOperations.RotateLeft(compressedBlocksInfoSize, 3) ^ 0x5ADA4ABA;
 
@@ -131,19 +131,19 @@ namespace AnimeStudio
             return Header;
         }
 
-        public static List<BundleFile.StorageBlock> ReadBlocksInfos(EndianBinaryReader reader, GameType game)
+        public static List<BundleFile.StorageBlock> ReadBlocksInfos(EndianBinaryReader reader, EndfieldVersion? version)
         {
             uint encCount = 0;
 
-            switch (game)
+            switch (version)
             {
-                case GameType.ArknightsEndfield:
+                case EndfieldVersion.Live:
                     var originalEndian = reader.Endian;
                     reader.Endian = EndianType.LittleEndian;
                     encCount = BinaryPrimitives.ReverseEndianness(reader.ReadUInt32() ^ 0x8A7BF723);
                     reader.Endian = originalEndian;
                     break;
-                case GameType.ArknightsEndfieldCB3:
+                case EndfieldVersion.CB3:
                     encCount = reader.ReadUInt32() ^ 0xF6825038;
                     break;
             }
@@ -152,12 +152,12 @@ namespace AnimeStudio
             var high = (ushort)(encCount >> 16);
 
             var blocksCount = BitConcat((ushort)(low ^ high), low);
-            switch (game)
+            switch (version)
             {
-                case GameType.ArknightsEndfield:
+                case EndfieldVersion.Live:
                     blocksCount = BitOperations.RotateRight(blocksCount, 18) ^ 0x91CE0A4F;
                     break;
-                case GameType.ArknightsEndfieldCB3:
+                case EndfieldVersion.CB3:
                     blocksCount = BitOperations.RotateLeft(blocksCount, 3) ^ 0x5F23A227;
                     break;
             }
@@ -170,16 +170,16 @@ namespace AnimeStudio
             {
                 ushort a = 0, b = 0, c = 0, d = 0, encFlags = 0;
 
-                switch (game)
+                switch (version)
                 {
-                    case GameType.ArknightsEndfield:
+                    case EndfieldVersion.Live:
                         a = reader.ReadUInt16();
                         b = reader.ReadUInt16();
                         c = reader.ReadUInt16();
                         encFlags = (ushort)(reader.ReadUInt16() ^ 0x9CD6);
                         d = reader.ReadUInt16();
                         break;
-                    case GameType.ArknightsEndfieldCB3:
+                    case EndfieldVersion.CB3:
                         encFlags = (ushort)(reader.ReadUInt16() ^ 0xAFEBU);
                         a = reader.ReadUInt16();
                         b = reader.ReadUInt16();
@@ -194,9 +194,9 @@ namespace AnimeStudio
                 ushort flags = 0;
                 uint uncompressedSize = 0, compressedSize = 0;
 
-                switch (game)
+                switch (version)
                 {
-                    case GameType.ArknightsEndfield:
+                    case EndfieldVersion.Live:
                         flags = BitConcat((byte)(a0 ^ a1), a0);
                         flags = (ushort)(c ^ RotateLeft(flags, 14) ^ 0x523F);
 
@@ -206,7 +206,7 @@ namespace AnimeStudio
                         compressedSize = BitConcat((ushort)(b ^ d ^ 0xA121), d);
                         compressedSize = BitOperations.RotateRight(compressedSize, 18) ^ 0xF74324EE;
                         break;
-                    case GameType.ArknightsEndfieldCB3:
+                    case EndfieldVersion.CB3:
                         flags = BitConcat((byte)(a0 ^ a1), a0);
                         flags = (ushort)(b ^ RotateLeft(flags, 3) ^ 0xB7AF);
 
@@ -231,19 +231,19 @@ namespace AnimeStudio
             return blocks;
         }
 
-        public static List<BundleFile.Node> ReadDirectoryInfos(EndianBinaryReader reader, GameType game)
+        public static List<BundleFile.Node> ReadDirectoryInfos(EndianBinaryReader reader, EndfieldVersion? version)
         {
             uint encCount = 0;
 
-            switch (game)
+            switch (version)
             {
-                case GameType.ArknightsEndfield:
+                case EndfieldVersion.Live:
                     var originalEndian = reader.Endian;
                     reader.Endian = EndianType.LittleEndian;
                     encCount = BinaryPrimitives.ReverseEndianness(reader.ReadUInt32() ^ 0x5DE50A6B);
                     reader.Endian = originalEndian;
                     break;
-                case GameType.ArknightsEndfieldCB3:
+                case EndfieldVersion.CB3:
                     encCount = reader.ReadUInt32() ^ 0xA9535111;
                     break;
             }
@@ -252,12 +252,12 @@ namespace AnimeStudio
             var high = (ushort)(encCount >> 16);
 
             var nodesCount = BitConcat((ushort)(low ^ high), low);
-            switch (game)
+            switch (version)
             {
-                case GameType.ArknightsEndfield:
+                case EndfieldVersion.Live:
                     nodesCount = BitOperations.RotateRight(nodesCount, 18) ^ 0xE4C1D9F2;
                     break;
-                case GameType.ArknightsEndfieldCB3:
+                case EndfieldVersion.CB3:
                     nodesCount = BitOperations.RotateLeft(nodesCount, 3) ^ 0xAF807AFC;
                     break;
             }
@@ -270,15 +270,15 @@ namespace AnimeStudio
             {
                 uint a = 0, b = 0, c = 0, d = 0, e = 0;
 
-                switch (game)
+                switch (version)
                 {
-                    case GameType.ArknightsEndfield:
+                    case EndfieldVersion.Live:
                         a = reader.ReadUInt32() ^ 0x8E06A9F8;
                         b = reader.ReadUInt32();
                         c = reader.ReadUInt32();
                         d = reader.ReadUInt32();
                         break;
-                    case GameType.ArknightsEndfieldCB3:
+                    case EndfieldVersion.CB3:
                         a = reader.ReadUInt32();
                         b = reader.ReadUInt32();
                         c = reader.ReadUInt32();
@@ -297,26 +297,26 @@ namespace AnimeStudio
 
                 string name = "";
 
-                switch (game)
+                switch (version)
                 {
-                    case GameType.ArknightsEndfield:
+                    case EndfieldVersion.Live:
                         for (int j = 0; j < bytes.Count; j++)
                             bytes[j] ^= (byte)((j ^ 0x97) & 0xFF);
 
                         name = Encoding.ASCII.GetString(bytes.ToArray());
                         break;
-                    case GameType.ArknightsEndfieldCB3:
+                    case EndfieldVersion.CB3:
                         name = new string(bytes.Select(b => (char)(b ^ 0xAC)).ToArray());
                         break;
                 }
                 //
 
-                switch (game)
+                switch (version)
                 {
-                    case GameType.ArknightsEndfield:
+                    case EndfieldVersion.Live:
                         e = reader.ReadUInt32();
                         break;
-                    case GameType.ArknightsEndfieldCB3:
+                    case EndfieldVersion.CB3:
                         d = reader.ReadUInt32() ^ 0xE4A15748;
                         e = reader.ReadUInt32();
                         break;
@@ -325,9 +325,9 @@ namespace AnimeStudio
                 uint flags = 0;
                 ulong offset = 0, size = 0;
 
-                switch (game)
+                switch (version)
                 {
-                    case GameType.ArknightsEndfield:
+                    case EndfieldVersion.Live:
                         var a0 = (ushort)a;
                         var a1 = (ushort)(a >> 16);
 
@@ -340,7 +340,7 @@ namespace AnimeStudio
                         size = BitConcat(b ^ e ^ 0xDAD76848, e);
                         size = BitOperations.RotateLeft(size, 14) ^ 0xA4F1A11747816520UL;
                         break;
-                    case GameType.ArknightsEndfieldCB3:
+                    case EndfieldVersion.CB3:
                         var d0 = (ushort)d;
                         var d1 = (ushort)(d >> 16);
 
@@ -369,14 +369,14 @@ namespace AnimeStudio
             return nodes;
         }
 
-        public static void DecryptBlock(Span<byte> buffer, GameType game)
+        public static void DecryptBlock(Span<byte> buffer, EndfieldVersion? version)
         {
-            switch (game)
+            switch (version)
             {
-                case GameType.ArknightsEndfield:
+                case EndfieldVersion.Live:
                     VFSAES.InitKeys(CryptoHelper.VFSAESSBox, CryptoHelper.VFSAESKey, CryptoHelper.VFSAESIV, 0xF19AB7752CDD0196UL);
                     break;
-                case GameType.ArknightsEndfieldCB3:
+                case EndfieldVersion.CB3:
                     VFSAES.InitKeys(CryptoHelper.VFSCB3AESSBox, CryptoHelper.VFSCB3AESKey, CryptoHelper.VFSCB3AESIV, 0xDEA1BEEF2AF3BA0EUL);
                     break;
             }

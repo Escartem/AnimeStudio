@@ -213,7 +213,6 @@ namespace AnimeStudio.CLI
 
             if (game is UnityCNGame unityCNGame)
                 UnityCN.SetKey(unityCNGame.Key);
-            AssetsHelper.SetUnityVersion(o.UnityVersion);
 
             var manager = new AssetsManager
             {

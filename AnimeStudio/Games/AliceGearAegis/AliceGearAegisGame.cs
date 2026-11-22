@@ -6,7 +6,7 @@ namespace AnimeStudio
 {
     public sealed class AliceGearAegisGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.AliceGearAegis, "Alice Gears Aegis") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("AliceGearAegis", "Alice Gears Aegis") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptAliceGearAegis(reader);
 

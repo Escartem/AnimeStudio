@@ -12,7 +12,7 @@ namespace AnimeStudio
     // What a game changes in the Unity layouts, read from a .layout file:
     //
     //   # comment
-    //   game GI GI_CB1 GI_CB2             game types the file is for
+    //   game GI GI_CB1 GI_CB2             games the file is for
     //   unity 2017.4.30f1                 Unity version of the game, only used by LayoutCheck
     //   versions GI 1.0 1.1 1.2 ...       game versions, oldest first
     //   class Renderer [when ...]         changes a class and the ones deriving from it
@@ -29,7 +29,7 @@ namespace AnimeStudio
     //   class 69 MeshColliderEx : Collider [when ...]   adds a class, whole tree below
     //   struct SerializedSubProgram [when ...]   changes a struct everywhere, paths start at it
     //
-    // Conditions: game types, "not" and game types, versions (1.5, 1.5.., ..1.4, 1.0..1.4), unity>=2019.3, unity<2020,
+    // Conditions: games, "not" and games, versions (1.5, 1.5.., ..1.4, 1.0..1.4), unity>=2019.3, unity<2020,
     // unity=2017.4. All of them have to hold, "or" separates groups: "SR 2.2.. or SR_CB2".
     //
     // Nodes: "type name", then after "//" either the suffix of the type tree dumps (ByteSize{..}, Index{..}, ...) or
@@ -93,7 +93,7 @@ namespace AnimeStudio
             public List<Spec> Children = new();
         }
 
-        // Versions of a game type, or of every game ("versions * ...").
+        // "versions * ..." is for every game
         public sealed record Axis(string Owner, IReadOnlyList<string> Labels);
 
         public readonly record struct Context(string Game, Axis[] Axes, int[] Index, string Unity)
@@ -233,7 +233,7 @@ namespace AnimeStudio
                         current = null;
                         continue;
                     }
-                    if (Enum.TryParse<GameType>(token, false, out _) && !char.IsDigit(token[0]))
+                    if (GameManager.GetGame(token) != null)
                     {
                         var kind = negate ? ClauseKind.NotGames : ClauseKind.Games;
                         if (current?.Kind != kind)
@@ -384,7 +384,7 @@ namespace AnimeStudio
                         {
                             var parts = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                             if (parts.Length < 2)
-                                throw new InvalidDataException($"{Where()}: versions needs a game type and its versions");
+                                throw new InvalidDataException($"{Where()}: versions needs a game and its versions");
                             if (!layout.versions.TryGetValue(parts[0], out var list))
                                 layout.versions[parts[0]] = list = new List<string>();
                             list.AddRange(parts.Skip(1));
@@ -518,7 +518,7 @@ namespace AnimeStudio
                 .Concat(layout.assertions.Select(a => (a.Condition, a.Line))))
                 foreach (var label in condition.VersionLabels)
                     if (!known.Contains(label))
-                        throw new InvalidDataException($"{name}:{line}: no game type has a version {label}");
+                        throw new InvalidDataException($"{name}:{line}: no game has a version {label}");
             return layout;
         }
 
@@ -607,8 +607,8 @@ namespace AnimeStudio
 
         private static readonly ConcurrentDictionary<(string Game, string Unity, int ClassID), Candidate[]> candidates = new();
 
-        public static Candidate[] CandidatesFor(GameType game, string unityVersion, int classID) =>
-            candidates.GetOrAdd((game.ToString(), unityVersion, classID), key => BuildCandidates(key.Game, key.Unity, key.ClassID));
+        public static Candidate[] CandidatesFor(Game game, string unityVersion, int classID) =>
+            candidates.GetOrAdd(((game ?? GameManager.Default).Name, unityVersion, classID), key => BuildCandidates(key.Game, key.Unity, key.ClassID));
 
         private static Candidate[] BuildCandidates(string game, string unityVersion, int classID)
         {
@@ -962,6 +962,6 @@ namespace AnimeStudio
 
         public static GameLayout[] For(string game) => byGame.GetOrAdd(game, type => All.Where(l => l.games.Contains(type) || l.games.Contains("*")).ToArray());
 
-        public static GameLayout[] For(Game game) => game == null ? Array.Empty<GameLayout>() : For(game.Type.ToString());
+        public static GameLayout[] For(Game game) => game == null ? Array.Empty<GameLayout>() : For(game.Name);
     }
 }

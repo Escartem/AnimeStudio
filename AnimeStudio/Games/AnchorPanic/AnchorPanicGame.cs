@@ -7,7 +7,7 @@ namespace AnimeStudio
 {
     public sealed class AnchorPanicGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.AnchorPanic, "Anchor Panic") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("AnchorPanic", "Anchor Panic") { Hooks = this });
 
         public override FileReader TransformFile(FileReader reader, Game game) => DecryptAnchorPanic(reader);
 

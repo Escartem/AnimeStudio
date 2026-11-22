@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using MessagePack;
+using MessagePack.Formatters;
 
 namespace AnimeStudio
 {
@@ -33,10 +34,33 @@ namespace AnimeStudio
     public record AssetMap
     {
         [Key(0)]
-        public GameType GameType { get; set; }
+        [MessagePackFormatter(typeof(GameFormatter))]
+        public string Game { get; set; }
 
         [Key(1)]
         public List<AssetEntry> AssetEntries { get; set; }
+
+        public sealed class GameFormatter : IMessagePackFormatter<string>
+        {
+            public void Serialize(ref MessagePackWriter writer, string value, MessagePackSerializerOptions options)
+            {
+                var number = GameNumbers.Of(value);
+                if (number >= 0)
+                    writer.Write(number);
+                else
+                    writer.Write(value);
+            }
+
+            public string Deserialize(ref MessagePackReader reader, MessagePackSerializerOptions options) => Read(ref reader);
+
+            public static string Read(ref MessagePackReader reader)
+            {
+                if (reader.NextMessagePackType != MessagePackType.Integer)
+                    return reader.ReadString();
+                var number = reader.ReadInt32();
+                return GameNumbers.IdOf(number) ?? throw new System.IO.InvalidDataException($"The asset map is for an unknown game ({number})");
+            }
+        }
     }
 
     [MessagePackObject]

@@ -5,7 +5,7 @@ namespace AnimeStudio
     // the start of the blocks info is XORed with its second byte
     public sealed class PerpetualNoveltyGame : GameHooks, IGameModule
     {
-        public void Register(GameRegistry registry) => registry.Add(new Game(GameType.PerpetualNovelty, "Perpetual Novelty") { Hooks = this });
+        public void Register(GameRegistry registry) => registry.Add(new Game("PerpetualNovelty", "Perpetual Novelty") { Hooks = this });
 
         public override Span<byte> DecryptBlocksInfo(BundleFile bundle, Span<byte> data, CompressionType type)
         {

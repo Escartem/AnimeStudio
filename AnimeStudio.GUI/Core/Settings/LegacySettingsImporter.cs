@@ -70,7 +70,7 @@ namespace AnimeStudio.GUI.Core
             s.EnableConsole = B("enableConsole", s.EnableConsole);
             s.EnableFileLogging = B("enableFileLogging", s.EnableFileLogging);
             s.LoggerEvents = (LoggerEvent)I("loggerEventType", (int)s.LoggerEvents);
-            s.SelectedGame = I("selectedGame", s.SelectedGame);
+            s.SelectedGame = I("selectedGame", -1);
             s.LastUnityCNKey = S("lastUnityCNKey", s.LastUnityCNKey);
             s.ResolveDependencies = B("enableResolveDependencies", s.ResolveDependencies);
             s.SkipContainer = B("skipContainer", s.SkipContainer);

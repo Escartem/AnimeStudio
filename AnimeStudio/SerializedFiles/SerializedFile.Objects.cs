@@ -27,8 +27,9 @@ namespace AnimeStudio
             }
         }
 
-        private Dictionary<long, Object> keptObjects;
         private List<Object> keptList;
+        private Dictionary<long, Object> keptObjects;
+        private const int MaxKeptWithoutIndex = 8;
         private Dictionary<long, WeakReference<Object>> cachedObjects;
         private Dictionary<long, Object> retainedObjects;
         private SceneRecords sceneRecords;
@@ -70,6 +71,10 @@ namespace AnimeStudio
             info = index >= 0 ? current[index] : default;
             return index >= 0;
         }
+
+        internal int IndexOf(long pathID) => Table.IndexOf(pathID);
+
+        internal long PathIDAt(int index) => Table.PathIDAt(index);
 
         public ObjectSummary? SummaryOf(ObjectInfo info) => Table.SummaryAt(info.Index);
 
@@ -173,8 +178,11 @@ namespace AnimeStudio
             {
                 lock (gate)
                 {
-                    (keptObjects ??= new Dictionary<long, Object>()).Add(info.m_PathID, obj);
-                    (keptList ??= new List<Object>()).Add(obj);
+                    keptList ??= new List<Object>(1);
+                    if (keptObjects == null && keptList.Count == MaxKeptWithoutIndex)
+                        keptObjects = keptList.ToDictionary(x => x.m_PathID);
+                    keptObjects?.Add(info.m_PathID, obj);
+                    keptList.Add(obj);
                 }
             }
             else
@@ -187,10 +195,11 @@ namespace AnimeStudio
         {
             lock (gate)
             {
-                if (keptObjects != null && keptObjects.Remove(obj.m_PathID))
-                    keptList.Remove(obj);
+                if (keptList == null || !keptList.Remove(obj))
+                    return;
+                keptObjects?.Remove(obj.m_PathID);
                 // most GI CABs only kept their AssetBundle
-                if (keptObjects?.Count == 0)
+                if (keptList.Count == 0)
                 {
                     keptObjects = null;
                     keptList = null;
@@ -201,8 +210,14 @@ namespace AnimeStudio
         private bool TryGetKept(long pathID, out Object obj)
         {
             obj = null;
-            var kept = keptObjects;
-            return kept != null && kept.TryGetValue(pathID, out obj);
+            var list = keptList;
+            if (list == null)
+                return false;
+            var index = keptObjects;
+            if (index != null)
+                return index.TryGetValue(pathID, out obj);
+            obj = list.Find(x => x.m_PathID == pathID);
+            return obj != null;
         }
 
         public bool TryGetObject(long pathID, out Object obj)
@@ -334,6 +349,7 @@ namespace AnimeStudio
             }
         }
 
+        // under gate
         private void DropCollected()
         {
             List<long> dead = null;
@@ -347,6 +363,8 @@ namespace AnimeStudio
                 foreach (var pathID in dead)
                     cachedObjects.Remove(pathID);
             }
+            if (cachedObjects.Count == 0)
+                cachedObjects = null;
         }
 
         public void ClearObjects()
