@@ -1,7 +1,6 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using static AnimeStudio.ImportHelper;
 
 namespace AnimeStudio
 {
