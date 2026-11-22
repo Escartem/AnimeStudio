@@ -1,25 +1,28 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using Mono.Cecil;
 
 namespace AnimeStudio
 {
-    public static class MonoBehaviourConverter
+    internal static class MonoBehaviourConverter
     {
-        public static TypeTree ConvertToTypeTree(this MonoBehaviour m_MonoBehaviour, AssemblyLoader assemblyLoader)
+        public static TypeTree ToTypeTree(int[] version, TypeDefinition type)
         {
-            var m_Type = new TypeTree();
-            m_Type.m_Nodes = new List<TypeTreeNode>();
-            var helper = new SerializedTypeHelper(m_MonoBehaviour.version);
-            helper.AddMonoBehaviour(m_Type.m_Nodes, 0);
-            if (m_MonoBehaviour.m_Script.TryGet(out var m_Script))
+            var nodes = new List<TypeTreeNode>();
+            var helper = new SerializedTypeHelper(version);
+            helper.AddMonoBehaviour(nodes, 0);
+            if (type != null)
             {
-                var typeDef = assemblyLoader.GetTypeDefinition(m_Script.m_AssemblyName, string.IsNullOrEmpty(m_Script.m_Namespace) ? m_Script.m_ClassName : $"{m_Script.m_Namespace}.{m_Script.m_ClassName}");
-                if (typeDef != null)
+                try
                 {
-                    var typeDefinitionConverter = new TypeDefinitionConverter(typeDef, helper, 1);
-                    m_Type.m_Nodes.AddRange(typeDefinitionConverter.ConvertToTypeTreeNodes());
+                    nodes.AddRange(new TypeDefinitionConverter(type, helper, 1).ConvertToTypeTreeNodes());
+                }
+                catch (Exception e)
+                {
+                    Logger.Warning($"The fields of {type.FullName} can't be read from its DLL: {e.Message}");
                 }
             }
-            return m_Type;
+            return new TypeTree { m_Nodes = nodes };
         }
     }
 }

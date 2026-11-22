@@ -20,6 +20,16 @@ namespace AnimeStudio.App
         public bool ContainerFallbackToType { get; init; }
         public MonoStringScraper Scraper { get; init; }
 
+        private int scriptsWithoutFields;
+
+        // once at the end, the CLI exports each file on its own
+        public void WarnAboutScripts()
+        {
+            if (scriptsWithoutFields > 0)
+                Logger.Warning($"{scriptsWithoutFields} scripts were exported without their own fields, the DLLs of the game are needed to read them");
+            scriptsWithoutFields = 0;
+        }
+
         public ExportService(StudioContext context, Func<ExportConfig> config, Action<string> status = null)
         {
             this.context = context;
@@ -30,7 +40,12 @@ namespace AnimeStudio.App
         public static int ExportThreads = Environment.ProcessorCount;
 
         public Task<int> ExportAssetsAsync(string savePath, IReadOnlyList<AssetRow> assets, ExportType exportType, CancellationToken token)
-            => Run(() => ExportAssets(savePath, assets, exportType, token));
+            => Run(() =>
+            {
+                var exported = ExportAssets(savePath, assets, exportType, token);
+                WarnAboutScripts();
+                return exported;
+            });
 
         public int ExportAssets(string savePath, IReadOnlyList<AssetRow> assets, ExportType exportType, CancellationToken token = default, bool openAfterExport = true)
         {
@@ -103,6 +118,7 @@ namespace AnimeStudio.App
                     exporter.Scraper?.Save(CabMap.MapsDirectory);
             }
 
+            scriptsWithoutFields += exporter.ScriptsWithoutFields;
             var statusText = exported == 0 ? "Nothing exported." : $"Finished exporting {exported} assets.";
             if (total > exported)
                 statusText += $" {total - exported} assets skipped (not extractable or files already exist)";

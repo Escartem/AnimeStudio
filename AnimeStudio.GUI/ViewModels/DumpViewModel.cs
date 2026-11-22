@@ -36,6 +36,13 @@ namespace AnimeStudio.GUI.ViewModels
             Text = string.Empty;
         }
 
+        public void Reload()
+        {
+            shown = null;
+            if (IsShown)
+                Refresh();
+        }
+
         public async void Refresh()
         {
             var row = pending;

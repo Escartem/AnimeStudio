@@ -94,6 +94,17 @@
                         <MenuItem Header="Never save the session" ToggleType="Radio" GroupName="closesave" IsChecked="{Binding CloseSaveNever, Mode=TwoWay}" />
                     </MenuItem>
                 </MenuItem>
+                <MenuItem Icon="{StaticResource CodiconCode}" Header="Script DLLs">
+                    <MenuItem Header="{Binding AssembliesText}" IsEnabled="False" />
+                    <Separator />
+                    <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Pick folder..." Command="{Binding PickAssemblyFolderCommand}"
+                              ToolTip.Tip="The Managed folder of the game, or the DummyDll folder of Il2CppDumper. It is kept for the next games until it is unloaded." />
+                    <MenuItem Icon="{StaticResource CodiconRefresh}" Header="Reload" Command="{Binding ReloadAssembliesCommand}" />
+                    <MenuItem Icon="{StaticResource CodiconTrash}" Header="Unload" Command="{Binding UnloadAssembliesCommand}" />
+                    <Separator />
+                    <MenuItem Header="Use the ones of the loaded game" ToggleType="CheckBox" IsChecked="{Binding FindGameAssemblies, Mode=TwoWay}"
+                              ToolTip.Tip="When no folder is picked, takes the Managed folder next to the loaded files" />
+                </MenuItem>
                 <MenuItem Icon="{StaticResource CodiconSettingsGear}" Header="General">
                     <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
                     <MenuItem Icon="{StaticResource CodiconColorMode}" Header="App Theme" ItemsSource="{Binding Themes}" ItemContainerTheme="{StaticResource ThemeItem}" />

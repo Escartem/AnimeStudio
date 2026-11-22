@@ -61,7 +61,7 @@
                         <ToggleButton Theme="{StaticResource ChannelToggle}" Classes="a" Content="A" IsChecked="{Binding ChannelA}" ToolTip.Tip="Alpha (Ctrl+A)" />
                     </StackPanel>
                     <Rectangle Width="1" Margin="4,2" Fill="{DynamicResource AppBorderBrush}" />
-                    <ToggleButton IsChecked="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DisplayInfo, Mode=TwoWay}"
+                    <ToggleButton IsChecked="{Binding Shell.DisplayInfo, Mode=TwoWay}"
                                   ToolTip.Tip="Show the texture information">
                         <c:Codicon Data="{StaticResource CodiconInfo}" />
                     </ToggleButton>
@@ -76,8 +76,16 @@
             </c:ZoomImage>
         </DockPanel>
 
-        <ae:TextEditor Background="{DynamicResource AppEditorBrush}" x:Name="TextView" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12"
-                       IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Text}}" />
+        <DockPanel IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Text}}">
+            <Border DockPanel.Dock="Top" Classes="toolbar" IsVisible="{Binding MissesFields}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Pick folder..." Command="{Binding Shell.PickAssemblyFolderCommand}" Theme="{StaticResource ToolButton}"
+                            ToolTip.Tip="The Managed folder of the game, or the DummyDll folder of Il2CppDumper" />
+                    <TextBlock Text="The fields of this script are only known with the DLLs of the game" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0" />
+                </DockPanel>
+            </Border>
+            <ae:TextEditor Background="{DynamicResource AppEditorBrush}" x:Name="TextView" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+        </DockPanel>
 
         <ScrollViewer HorizontalScrollBarVisibility="Auto"
                       IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PreviewKind.Font}}">

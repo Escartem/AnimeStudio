@@ -15,6 +15,7 @@ namespace AnimeStudio.App
         private readonly ExportConfig config;
 
         public MonoStringScraper Scraper { get; }
+        public int ScriptsWithoutFields { get; private set; }
 
         public AssetExporter(StudioContext context, ExportConfig config, MonoStringScraper scraper = null)
         {
@@ -255,7 +256,9 @@ namespace AnimeStudio.App
 
             if (!TryExportFile(exportPath, item, ".json", out var exportFullPath))
                 return false;
-            var type = m_MonoBehaviour.ToType() ?? m_MonoBehaviour.ToType(context.MonoBehaviourToTypeTree(m_MonoBehaviour));
+            if (context.MissesFields(m_MonoBehaviour))
+                ScriptsWithoutFields++;
+            var type = m_MonoBehaviour.ToType() ?? m_MonoBehaviour.ToType(context.AssemblyLoader.TreeOf(m_MonoBehaviour));
             WriteText(exportFullPath, output => WriteJson(output, type));
             return true;
         }
@@ -531,9 +534,18 @@ namespace AnimeStudio.App
             return fallback;
         }
 
+        // scripts without a name get the row number, so none replaces another
+        private static string FileNameOf(AssetRow item)
+        {
+            var number = $"#{item.Index}";
+            var numbered = item.Type == ClassIDType.MonoBehaviour && !item.Name.EndsWith(number, StringComparison.Ordinal)
+                && item.Asset is MonoBehaviour script && string.IsNullOrEmpty(script.m_Name);
+            return FixFileName(numbered ? item.Name + number : item.Name);
+        }
+
         private bool TryExportFile(string dir, AssetRow item, string extension, out string fullPath)
         {
-            var fileName = FixFileName(item.Name);
+            var fileName = FileNameOf(item);
             fullPath = Path.Combine(dir, $"{fileName}{extension}");
             if (!File.Exists(fullPath))
             {

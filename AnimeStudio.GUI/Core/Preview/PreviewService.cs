@@ -114,8 +114,8 @@ namespace AnimeStudio.GUI.Core.Preview
                 case TextAsset m_TextAsset:
                     return new TextPreview(Cut(Encoding.UTF8.GetString(m_TextAsset.m_Script).Replace("\0", "")));
                 case MonoBehaviour m_MonoBehaviour:
-                    var obj = m_MonoBehaviour.ToType() ?? m_MonoBehaviour.ToType(context.MonoBehaviourToTypeTree(m_MonoBehaviour));
-                    return new TextPreview(Json(obj));
+                    var obj = m_MonoBehaviour.ToType() ?? m_MonoBehaviour.ToType(context.AssemblyLoader.TreeOf(m_MonoBehaviour));
+                    return new TextPreview(Json(obj)) { MissesFields = context.MissesFields(m_MonoBehaviour) };
                 case Font m_Font:
                     return m_Font.m_FontData != null
                         ? new FontPreview(m_Font.m_FontData)

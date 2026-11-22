@@ -219,7 +219,7 @@ namespace AnimeStudio.CLI
             };
             DummyDllFolder = new Option<DirectoryInfo>("--dummy_dlls")
             {
-                Description = "Specify DummyDll path."
+                Description = "Folder with the DLLs of the game, to read the fields of its scripts. Its Managed folder is used when there is one."
             };
             Input = new Argument<FileInfo>("input_path")
             {

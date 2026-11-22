@@ -4,6 +4,7 @@ namespace AnimeStudio.GUI.Core.Preview
     {
         public string InfoText { get; init; }
         public string Status { get; init; }
+        public bool MissesFields { get; init; }
 
         // approximate size, for the cache
         public virtual long Cost => 256;

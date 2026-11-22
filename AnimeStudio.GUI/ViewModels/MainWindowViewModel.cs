@@ -129,7 +129,6 @@ namespace AnimeStudio.GUI.ViewModels
                 Dump.Show(row);
             };
             Log.Cleared += () => ErrorCount = 0;
-            session.Context.RequestAssemblyFolder = RequestAssemblyFolder;
 
             InitializeOptions();
             Game.Refresh();

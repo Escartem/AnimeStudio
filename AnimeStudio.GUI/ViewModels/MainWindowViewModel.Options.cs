@@ -83,6 +83,7 @@ namespace AnimeStudio.GUI.ViewModels
         public bool EnableModelPreview { get => Settings.EnableModelPreview; set => Set(() => Settings.EnableModelPreview = value, Preview.Refresh); }
         public bool ModelsOnly { get => Settings.ModelsOnly; set => Set(() => Settings.ModelsOnly = value, () => _ = AssetList.ApplyQueryAsync()); }
         public bool ResolveDependencies { get => Settings.ResolveDependencies; set => Set(() => Settings.ResolveDependencies = value, Session.ApplySettings); }
+        public bool FindGameAssemblies { get => Settings.FindGameAssemblies; set => Set(() => Settings.FindGameAssemblies = value); }
         public bool AllowDuplicates { get => Settings.AllowDuplicates; set => Set(() => Settings.AllowDuplicates = value); }
         public bool UseBundleContainerName { get => Settings.UseBundleContainerName; set => Set(() => Settings.UseBundleContainerName = value, () => _ = RefreshAssetListAsync()); }
         public bool SkipContainer { get => Settings.SkipContainer; set => Set(() => Settings.SkipContainer = value, () => _ = RefreshAssetListAsync()); }

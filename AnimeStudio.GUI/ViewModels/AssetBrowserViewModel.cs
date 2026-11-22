@@ -365,6 +365,7 @@ namespace AnimeStudio.GUI.ViewModels
                 using var stop = token.Register(manager.Abort);
                 await Task.Run(() =>
                 {
+                    session.LoadAssemblies(files.FirstOrDefault());
                     for (int i = 0; i < files.Count; i++)
                     {
                         token.ThrowIfCancellationRequested();
@@ -380,6 +381,7 @@ namespace AnimeStudio.GUI.ViewModels
                         }
                         manager.Clear();
                     }
+                    session.Exports.WarnAboutScripts();
                 }, token);
             });
         }

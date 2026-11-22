@@ -19,7 +19,7 @@
                 <TextBlock Grid.Row="4" Text="Custom Key (UnityCN only) :" VerticalAlignment="Center" />
                 <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding CustomKey}" IsEnabled="{Binding IsCustomKey}" Margin="0,2" />
                 <TextBlock Grid.Row="5" Text="Specify Unity version :" VerticalAlignment="Center" />
-                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).UnityVersion}" PlaceholderText="Auto, e.g. 2019.4.34f1" Margin="0,2" />
+                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Shell.UnityVersion}" PlaceholderText="Auto, e.g. 2019.4.34f1" Margin="0,2" />
                 <Button Grid.Row="6" Grid.Column="1" Content="Confirm" Command="{Binding ConfirmCommand}" HorizontalAlignment="Right" Margin="0,8,0,0" Classes="accent" />
             </Grid>
         </HeaderedContentControl>

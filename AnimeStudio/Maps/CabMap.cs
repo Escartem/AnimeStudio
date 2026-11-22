@@ -17,6 +17,8 @@ namespace AnimeStudio
         // where the needed CABs start in each file, for the current load
         private static readonly Dictionary<string, HashSet<long>> offsets = new Dictionary<string, HashSet<long>>();
 
+        public static bool IsLoaded => entries.Count > 0;
+
         public static string[] GetNames()
         {
             Directory.CreateDirectory(MapsDirectory);
@@ -52,11 +54,8 @@ namespace AnimeStudio
 
         internal static string[] AddDependencies(string[] files)
         {
-            if (entries.Count == 0)
-            {
-                Logger.Warning("CABMap is not build, skip resolving dependencies...");
+            if (!IsLoaded)
                 return files;
-            }
 
             Logger.Info("Resolving Dependencies...");
             var paths = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);

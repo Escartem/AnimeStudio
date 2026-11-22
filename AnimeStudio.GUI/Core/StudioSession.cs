@@ -90,7 +90,8 @@ namespace AnimeStudio.GUI.Core
             await Task.Run(() =>
             {
                 AssetsManager.Clear();
-                Context.AssemblyLoader.Clear();
+                if (Settings.AssemblyFolder == null)
+                    Context.AssemblyLoader.Unload();
                 Status.SetStatus("Freeing memory...");
                 AssetsManager.ReleaseMemory();
             });
@@ -167,6 +168,8 @@ namespace AnimeStudio.GUI.Core
             await ResetAsync();
             MemoryPolicy.Apply(Settings.MemoryStrategy);
             Logger.Info($"Loading with memory usage {MemoryPolicy.Strategy}");
+            if (Settings.ResolveDependencies && !CabMap.IsLoaded)
+                Logger.Info("No CAB map is selected, dependencies are only looked for next to the loaded files");
             using var stop = token.Register(AssetsManager.Abort);
             AssetsManager.SpecifyUnityVersion = UnityVersion;
             AssetsManager.Game = Game;
@@ -181,9 +184,25 @@ namespace AnimeStudio.GUI.Core
                     AssetsManager.LoadFolder(paths[0]);
                 else
                     AssetsManager.LoadFiles(paths);
+                LoadAssemblies(paths[0]);
             }, token);
 
             return await BuildCatalogAsync(paths, token);
+        }
+
+        public void LoadAssemblies(string gamePath, bool reload = false)
+        {
+            var folder = Settings.AssemblyFolder;
+            if (folder == null && Settings.FindGameAssemblies && gamePath != null)
+                folder = AssemblyLoader.FindGameFolder(gamePath);
+            if (folder != null && (reload || folder != Context.AssemblyLoader.Folder))
+                Context.AssemblyLoader.Load(folder);
+        }
+
+        public Task ReloadAssembliesAsync()
+        {
+            var gamePath = AssetsManager.assetsFileList.FirstOrDefault()?.SourcePath;
+            return Task.Run(() => LoadAssemblies(gamePath, true));
         }
 
         private async Task<LoadResult> BuildCatalogAsync(string[] sourcePaths, CancellationToken token)
@@ -302,6 +321,7 @@ namespace AnimeStudio.GUI.Core
                 catalog = await Task.Run(() =>
                 {
                     var restored = SessionState.Restore(path, Context, token);
+                    LoadAssemblies(header.Sources.FirstOrDefault()?.Path);
                     _ = restored.Names;
                     return restored;
                 }, token);

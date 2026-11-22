@@ -38,7 +38,7 @@ namespace AnimeStudio.CLI
                 Logger.Default = new ConsoleLogger();
                 AppPaths.Apply();
                 var game = GameManager.GetGame(o.GameName);
-                var context = new StudioContext(new AssetsManager() { ResolveDependencies = false });
+                var context = new StudioContext(new AssetsManager { ResolveDependencies = true });
                 context.LoadZ3Paths();
 
                 if (game == null)
@@ -85,9 +85,9 @@ namespace AnimeStudio.CLI
                     ResourceIndex.FromFile(o.AIFile.FullName);
                 }
 
-                if (o.DummyDllFolder != null)
+                if ((o.DummyDllFolder?.FullName ?? AssemblyLoader.FindGameFolder(o.Input.FullName)) is { } dllFolder)
                 {
-                    context.AssemblyLoader.Load(o.DummyDllFolder.FullName);
+                    context.AssemblyLoader.Load(dllFolder);
                 }
 
                 Logger.Info("Scanning for files...");
@@ -122,7 +122,6 @@ namespace AnimeStudio.CLI
                     else
                     {
                         CabMap.Load(o.MapName);
-                        assetsManager.ResolveDependencies = true;
                     }
                 }
                 if (o.MapOp.HasFlag(MapOpType.AssetMap))
@@ -174,8 +173,8 @@ namespace AnimeStudio.CLI
                     var catalog = new CatalogBuilder(context, catalogOptions).Build(default, index);
                     // nameless assets are named after it, the numbers can't start over in each file
                     index = catalog.Rows.Select(x => x.Index + 1).Append(index).Max();
-                    var rows = catalog.Rows.Where(x =>
-                        (o.NameFilter.IsNullOrEmpty() || o.NameFilter.Any(y => y.IsMatch(x.Name)))
+                    var rows = catalog.Rows.Where(x => (CabMap.IsLoaded || IsFrom(x, file))
+                        && (o.NameFilter.IsNullOrEmpty() || o.NameFilter.Any(y => y.IsMatch(x.Name)))
                         && (classTypeFilter.IsNullOrEmpty() || classTypeFilter.Contains(x.Type))
                         && (o.ContainerFilter.IsNullOrEmpty() || o.ContainerFilter.Any(y => y.IsMatch(x.Container)))).ToList();
                     exportService.ExportAssets(o.Output.FullName, rows, o.AssetExportType, openAfterExport: false);
@@ -183,8 +182,13 @@ namespace AnimeStudio.CLI
                 context.AssetsManager.Clear();
             }
 
+            exportService.WarnAboutScripts();
             scraper?.Save(CabMap.MapsDirectory);
         }
+
+        // the files next to it that it depends on are loaded too, they are exported on their turn
+        private static bool IsFrom(AssetRow row, string file) =>
+            row.SourceFile == null || string.Equals(row.SourceFile.SourcePath, file, StringComparison.OrdinalIgnoreCase);
 
         private static ClassIDType[] ParseTypeFilter(Options o)
         {

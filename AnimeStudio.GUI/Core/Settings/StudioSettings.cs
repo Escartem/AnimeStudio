@@ -50,6 +50,8 @@ namespace AnimeStudio.GUI.Core
         public bool ResolveDependencies { get; set; } = true;
         public bool SkipContainer { get; set; }
         public bool UseBundleContainerName { get; set; }
+        public string AssemblyFolder { get; set; }
+        public bool FindGameAssemblies { get; set; } = true;
         public MemoryStrategy MemoryStrategy { get; set; } = MemoryStrategy.Balanced;
         public Dictionary<string, string> GameStates { get; set; } = new();
         public string StatesFolder { get; set; }

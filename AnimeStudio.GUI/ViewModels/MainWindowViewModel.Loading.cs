@@ -76,6 +76,7 @@ namespace AnimeStudio.GUI.ViewModels
 
         private void ShowLoaded(LoadResult result)
         {
+            OnPropertyChanged(nameof(AssembliesText));
             Title = result.Title != null ? $"{BaseTitle} - {result.Title}" : BaseTitle;
             AssetList.OnCatalogChanged();
             SceneHierarchy.OnCatalogChanged();
@@ -328,10 +329,49 @@ namespace AnimeStudio.GUI.ViewModels
             return folder;
         }
 
-        // Called from worker threads.
-        private string RequestAssemblyFolder()
+        #region Script DLLs
+        public string AssembliesText => Session.Context.AssemblyLoader is { Count: > 0 } loader
+            ? $"{loader.Count} DLLs loaded from {loader.Folder}"
+            : Settings.AssemblyFolder is { } folder ? $"{folder}, loaded with the next files" : "No DLL loaded";
+
+        [RelayCommand]
+        private async Task PickAssemblyFolder()
         {
-            return global::Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => Dialogs.PickFolderAsync("Select Assembly Folder", openDirectory)).GetAwaiter().GetResult();
+            var folder = await Dialogs.PickFolderAsync("Select the folder with the DLLs of the game (Managed, or DummyDll for IL2CPP games)", Settings.AssemblyFolder ?? openDirectory);
+            if (folder == null)
+                return;
+            if (!Directory.EnumerateFiles(folder, "*.dll").Any())
+            {
+                await Dialogs.ShowMessageAsync("Script DLLs", $"There is no DLL in {folder}");
+                return;
+            }
+            Set(() => Settings.AssemblyFolder = folder);
+            await ReloadAssemblies();
         }
+
+        [RelayCommand]
+        private async Task ReloadAssemblies()
+        {
+            await Session.ReloadAssembliesAsync();
+            Session.Status.SetStatus(AssembliesText);
+            RefreshScripts();
+        }
+
+        [RelayCommand]
+        private void UnloadAssemblies()
+        {
+            Set(() => Settings.AssemblyFolder = null, Session.Context.AssemblyLoader.Unload);
+            Session.Status.SetStatus("DLLs unloaded");
+            RefreshScripts();
+        }
+
+        private void RefreshScripts()
+        {
+            OnPropertyChanged(nameof(AssembliesText));
+            Session.Previews.ClearCache();
+            Preview.Refresh();
+            Dump.Reload();
+        }
+        #endregion
     }
 }

@@ -49,6 +49,7 @@ namespace AnimeStudio.GUI.ViewModels
         [ObservableProperty] private PreviewBackground backdrop;
         [ObservableProperty] private string text = string.Empty;
         [ObservableProperty] private MeshData mesh;
+        [ObservableProperty] private bool missesFields;
 
         public AudioViewModel Audio { get; } = new();
         public IReadOnlyList<PreviewBackground> Backdrops { get; } = Enum.GetValues<PreviewBackground>();
@@ -119,6 +120,7 @@ namespace AnimeStudio.GUI.ViewModels
             old?.Dispose();
             Text = string.Empty;
             Mesh = null;
+            MissesFields = false;
             Audio.Unload();
             UpdateInfo();
         }
@@ -127,6 +129,7 @@ namespace AnimeStudio.GUI.ViewModels
         {
             Clear();
             baseInfo = result.InfoText;
+            MissesFields = result.MissesFields;
             session.Status.SetStatus(result.Status ?? string.Empty);
             switch (result)
             {
