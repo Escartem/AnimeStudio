@@ -21,11 +21,14 @@ namespace AnimeStudio.GUI
             [typeof(ExportOptionsViewModel)] = () => new ExportOptionsView(),
             [typeof(GameViewModel)] = () => new GameView(),
             [typeof(UnityCNKeysViewModel)] = () => new UnityCNKeysView(),
+            [typeof(PluginsViewModel)] = () => new PluginsView(),
             [typeof(AboutViewModel)] = () => new AboutView(),
         };
 
         public Control Build(object data)
         {
+            if (data is PluginPanelViewModel panel)
+                return panel.CreateView();
             if (data != null && views.TryGetValue(data.GetType(), out var factory))
                 return factory();
             return new TextBlock { Text = $"No view for {data?.GetType().Name}" };

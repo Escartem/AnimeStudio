@@ -66,6 +66,9 @@ namespace AnimeStudio
                 case FileType.MhyFile:
                     LoadGameBlockFile(reader);
                     break;
+                case > FileType.VFSFile when GameManager.GetFormat(reader.FileType) != null:
+                    LoadGameBlockFile(reader);
+                    break;
             }
         }
 

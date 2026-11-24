@@ -33,6 +33,22 @@ namespace AnimeStudio
 
         public static void ReloadGames() => LoadGames();
 
+        public static void AddModule(IGameModule module)
+        {
+            added.Add(module);
+            try
+            {
+                LoadGames();
+            }
+            catch
+            {
+                added.Remove(module);
+                throw;
+            }
+        }
+
+        private static readonly List<IGameModule> added = new List<IGameModule>();
+
         private static readonly IGameModule[] Modules =
         {
             new UnityGame(),
@@ -78,7 +94,7 @@ namespace AnimeStudio
         private static void LoadGames()
         {
             var registry = new GameRegistry();
-            foreach (var module in Modules)
+            foreach (var module in Modules.Concat(added))
             {
                 module.Register(registry);
             }

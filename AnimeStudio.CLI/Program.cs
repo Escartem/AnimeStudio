@@ -28,6 +28,7 @@ namespace AnimeStudio.CLI
             var config = Path.Combine(NativeProbing.Directory, "AnimeStudio.CLI.dll.config");
             if (File.Exists(config))
                 AppDomain.CurrentDomain.SetData("APP_CONFIG_FILE", config);
+            PluginManager.Load();
             CommandLine.Init(args);
         }
 
@@ -58,6 +59,7 @@ namespace AnimeStudio.CLI
                 context.Game = game;
                 Logger.Flags = o.LoggerFlags.Aggregate((e, x) => e |= x);
                 Logger.FileLogging = Settings.Default.enableFileLogging;
+                PluginManager.LogResults();
 
                 TypeFlags.SetTypes(JsonConvert.DeserializeObject<Dictionary<ClassIDType, (bool, bool)>>(Settings.Default.types));
 

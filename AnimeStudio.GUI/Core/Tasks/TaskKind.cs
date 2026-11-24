@@ -25,6 +25,7 @@ namespace AnimeStudio.GUI.Core.Tasks
         public static readonly TaskKind Unload = new("Unload", TaskResource.None, TaskResource.Assets, TaskResource.Assets, Modal: true);
         public static readonly TaskKind SaveState = new("Save state", TaskResource.Assets, TaskResource.None);
         public static readonly TaskKind Export = new("Export", TaskResource.Assets, TaskResource.Output);
+        public static readonly TaskKind Plugin = new("Plugin", TaskResource.Assets, TaskResource.None);
         public static readonly TaskKind Hashes = new("Hashes", TaskResource.Assets, TaskResource.None);
         public static readonly TaskKind Extract = new("Extract", TaskResource.Game, TaskResource.Output);
         public static readonly TaskKind CabMap = new("CAB map", TaskResource.None, TaskResource.Maps);

@@ -77,6 +77,7 @@ namespace AnimeStudio.GUI.ViewModels
         private void ShowLoaded(LoadResult result)
         {
             OnPropertyChanged(nameof(AssembliesText));
+            PluginHost.OnCatalogChanged();
             Title = result.Title != null ? $"{BaseTitle} - {result.Title}" : BaseTitle;
             AssetList.OnCatalogChanged();
             SceneHierarchy.OnCatalogChanged();

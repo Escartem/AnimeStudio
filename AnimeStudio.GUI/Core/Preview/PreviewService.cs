@@ -34,7 +34,7 @@ namespace AnimeStudio.GUI.Core.Preview
                 token.ThrowIfCancellationRequested();
                 try
                 {
-                    return row.IsVirtual ? CreateVirtual(row) : Create(row);
+                    return CreateFromPlugin(row) ?? (row.IsVirtual ? CreateVirtual(row) : Create(row));
                 }
                 catch (Exception e)
                 {
@@ -47,6 +47,16 @@ namespace AnimeStudio.GUI.Core.Preview
                 cache.Add(row, result);
             return result;
         }
+
+        private PreviewResult CreateFromPlugin(AssetRow row) =>
+            PluginManager.PreviewFor(row)?.Read(row, row.Asset, context) switch
+            {
+                PluginText text => new TextPreview(Cut(text.Text)) { InfoText = text.Info },
+                PluginImage image when image.Pixels?.Length >= image.Width * (long)image.Height * 4 => new TexturePreview(image.Pixels, image.Width, image.Height, true) { InfoText = image.Info },
+                PluginAudio audio => new AudioPreview(audio.Data, row.Name) { InfoText = audio.Info },
+                PluginImage => throw new InvalidDataException("The plugin returned less pixels than the size of the image"),
+                _ => null,
+            };
 
         public Task<string> GetDumpAsync(AssetRow row, CancellationToken token)
         {

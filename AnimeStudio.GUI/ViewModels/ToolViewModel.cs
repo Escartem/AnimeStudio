@@ -18,6 +18,7 @@ namespace AnimeStudio.GUI.ViewModels
         public const string ExportOptions = "ExportOptions";
         public const string Game = "Game";
         public const string UnityCNKeys = "UnityCNKeys";
+        public const string Plugins = "Plugins";
         public const string About = "About";
     }
 

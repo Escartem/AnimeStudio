@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             x:Class="AnimeStudio.GUI.Views.PluginsView"
+             x:DataType="vm:PluginsViewModel">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="8">
+            <Button DockPanel.Dock="Right" Content="Open folder" Command="{Binding OpenFolderCommand}" />
+            <TextBlock Text="Changes apply at the next start" IsVisible="{Binding NeedsRestart}" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" />
+        </DockPanel>
+        <Panel>
+            <TextBlock Classes="hint" IsVisible="{Binding HasNone}" TextWrapping="Wrap" TextAlignment="Center" Margin="16"
+                       Text="No plugin. Put their DLLs in the plugins folder and start AnimeStudio again. They run with the same rights as the app, only use ones you trust." />
+            <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Plugins}" Margin="8,4">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PluginItem">
+                            <CheckBox IsChecked="{Binding IsEnabled}" VerticalContentAlignment="Top" Margin="0,4">
+                                <StackPanel>
+                                    <TextBlock>
+                                        <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Version, Mode=OneWay}" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Text="{Binding Adds}" Foreground="{DynamicResource AppSubtleForegroundBrush}"
+                                               IsVisible="{Binding Adds, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource AppLogErrorBrush}"
+                                               IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Text="{Binding FileName}" FontSize="11" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>

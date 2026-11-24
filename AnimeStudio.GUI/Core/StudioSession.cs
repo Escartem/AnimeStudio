@@ -29,6 +29,7 @@ namespace AnimeStudio.GUI.Core
         public StudioSession()
         {
             AppPaths.Apply();
+            PluginManager.Load();
             Settings = SettingsStore.Load();
             Progress.Default = Status;
             Progress.Overall = Status;
@@ -43,6 +44,7 @@ namespace AnimeStudio.GUI.Core
             Logger.Flags = Settings.LoggerEvents;
             Logger.FileLogging = Settings.EnableFileLogging;
             ApplySettings();
+            PluginManager.LogResults();
 
             var game = GameManager.GetGame(Settings.Game);
             if (game == null)

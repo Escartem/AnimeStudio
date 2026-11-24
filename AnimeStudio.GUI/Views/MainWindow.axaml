@@ -47,6 +47,11 @@
             <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectThemeCommand}" />
             <Setter Property="CommandParameter" Value="{Binding}" />
         </ControlTheme>
+        <ControlTheme x:Key="PluginPanelItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:PluginPanelViewModel">
+            <Setter Property="Header" Value="{Binding Title}" />
+            <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowToolCommand}" />
+            <Setter Property="CommandParameter" Value="{Binding Id}" />
+        </ControlTheme>
         <ControlTheme x:Key="AiVersionItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:AiVersion">
             <Setter Property="Header" Value="{Binding Display}" />
             <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LoadAiVersionCommand}" />
@@ -224,6 +229,8 @@
                 <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export Options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
                 <MenuItem Icon="{StaticResource CodiconGame}" Header="Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
                 <MenuItem Icon="{StaticResource CodiconKey}" Header="UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="UnityCNKeys" />
+                <MenuItem Icon="{StaticResource CodiconLibrary}" Header="Plugins" Command="{Binding ShowToolCommand}" CommandParameter="Plugins" />
+                <MenuItem Icon="{StaticResource CodiconLayout}" Header="Plugin panels" ItemsSource="{Binding PluginPanels}" IsVisible="{Binding HasPluginPanels}" ItemContainerTheme="{StaticResource PluginPanelItem}" />
                 <Separator />
                 <MenuItem Icon="{StaticResource CodiconMirror}" Header="Dock floating panels" Command="{Binding DockFloatingCommand}" />
                 <MenuItem Header="Keep floating panels on top" ToggleType="CheckBox" IsChecked="{Binding FloatingPanelsOnTop, Mode=TwoWay}"

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using AnimeStudio.App;
 using AnimeStudio.GUI.Docking;
 using AnimeStudio.GUI.Services;
 using AnimeStudio.GUI.Core;
@@ -36,7 +37,11 @@ namespace AnimeStudio.GUI.ViewModels
         public ExportOptionsViewModel ExportOptions { get; }
         public GameViewModel Game { get; }
         public UnityCNKeysViewModel UnityCNKeys { get; }
+        public PluginsViewModel Plugins { get; }
         public AboutViewModel About { get; }
+        public IReadOnlyList<PluginPanelViewModel> PluginPanels { get; }
+        public bool HasPluginPanels => PluginPanels.Count > 0;
+        internal PluginHost PluginHost { get; }
 
         private const string ReadyText = "Ready to go";
 
@@ -116,8 +121,11 @@ namespace AnimeStudio.GUI.ViewModels
             ExportOptions = new ExportOptionsViewModel(session);
             Game = new GameViewModel(session);
             UnityCNKeys = new UnityCNKeysViewModel(session);
+            Plugins = new PluginsViewModel();
             About = new AboutViewModel(session);
-            Tools = new ToolViewModel[] { SceneHierarchy, NameHierarchy, AssetList, AssetClasses, Preview, Dump, Log, AssetBrowser, ExportOptions, Game, UnityCNKeys, About };
+            PluginHost = new PluginHost(this);
+            PluginPanels = PluginManager.Panels.DistinctBy(x => x.Id).Select(x => new PluginPanelViewModel(x, PluginHost)).ToList();
+            Tools = new ToolViewModel[] { SceneHierarchy, NameHierarchy, AssetList, AssetClasses, Preview, Dump, Log, AssetBrowser, ExportOptions, Game, UnityCNKeys, Plugins, About }.Concat(PluginPanels).ToArray();
 
             foreach (var tool in Tools)
                 tool.Shell = this;
@@ -127,6 +135,7 @@ namespace AnimeStudio.GUI.ViewModels
             {
                 Preview.Show(row);
                 Dump.Show(row);
+                PluginHost.OnSelected(row);
             };
             Log.Cleared += () => ErrorCount = 0;
 

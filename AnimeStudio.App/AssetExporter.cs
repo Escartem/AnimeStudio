@@ -41,6 +41,9 @@ namespace AnimeStudio.App
 
         public bool ExportConvertFile(AssetRow item, string exportPath)
         {
+            if (PluginManager.ExporterFor(item) is { } plugin)
+                return item.Asset is { } asset && plugin.Export(new PluginExport(item, asset, context, exportPath, extension => TryExportFile(exportPath, item, extension, out var path) ? path : null));
+
             switch (item.Type)
             {
                 case ClassIDType.GameObject:
