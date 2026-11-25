@@ -304,6 +304,7 @@ namespace AnimeStudio
 
         private void ReadVertexData()
         {
+            var bigEndian = OpenReader().Endian == EndianType.BigEndian;
             vertexCount = (int)m_VertexData.m_VertexCount;
 
             for (var chn = 0; chn < m_VertexData.m_Channels.Count; chn++)
@@ -333,7 +334,7 @@ namespace AnimeStudio
                             }
                         }
 
-                        if (reader.Endian == EndianType.BigEndian && componentByteSize > 1) //swap bytes
+                        if (bigEndian && componentByteSize > 1) //swap bytes
                         {
                             for (var i = 0; i < componentBytes.Length / componentByteSize; i++)
                             {

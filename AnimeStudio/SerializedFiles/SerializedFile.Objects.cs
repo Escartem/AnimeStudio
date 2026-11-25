@@ -126,8 +126,6 @@ namespace AnimeStudio
                         (sceneRecords ??= new SceneRecords(current)).Add(info.Index, obj);
                     if (keep || summary)
                         Store(info, obj);
-                    else
-                        obj.ReleaseReader();
                 }
                 progress();
             }
@@ -173,7 +171,6 @@ namespace AnimeStudio
 
         private void Store(ObjectInfo info, Object obj)
         {
-            obj.ReleaseReader();
             if (ObjectFactory.IsKept(TypeOf(info)))
             {
                 lock (gate)
@@ -238,7 +235,6 @@ namespace AnimeStudio
                 obj = ReadObject(info);
                 if (obj == null)
                     return false;
-                obj.ReleaseReader();
                 if (RetainReadObjects)
                 {
                     (retainedObjects ??= new Dictionary<long, Object>())[pathID] = obj;
@@ -272,9 +268,7 @@ namespace AnimeStudio
                     return obj;
                 if (cachedObjects != null && cachedObjects.TryGetValue(info.m_PathID, out var weak) && weak.TryGetTarget(out obj))
                     return obj;
-                obj = ReadObject(info);
-                obj?.ReleaseReader();
-                return obj;
+                return ReadObject(info);
             }
         }
 

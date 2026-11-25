@@ -84,7 +84,7 @@ namespace AnimeStudio.GUI.Core.Preview
             using var text = new StringWriter();
             try
             {
-                if (!TypeTreeHelper.WriteText(tree, obj.reader, text, MaxText))
+                if (!TypeTreeHelper.WriteText(tree, obj.OpenReader(), text, MaxText))
                     text.Write(TextIsCut);
             }
             catch (EndOfStreamException e)

@@ -12,10 +12,6 @@ namespace AnimeStudio
         public SerializedFile assetsFile;
         [JsonIgnore]
         public ObjectInfo info;
-        // Recreated on demand, keeping one per loaded object takes gigabytes.
-        [JsonIgnore]
-        public ObjectReader reader => _reader ??= assetsFile.CreateObjectReader(info);
-        private ObjectReader _reader;
         [JsonIgnore]
         public long m_PathID;
         [JsonIgnore]
@@ -35,7 +31,6 @@ namespace AnimeStudio
 
         public Object(ObjectReader reader)
         {
-            _reader = reader;
             reader.Reset();
             assetsFile = reader.assetsFile;
             info = reader.info;
@@ -56,27 +51,23 @@ namespace AnimeStudio
             }
         }
 
-        public void ReleaseReader() => _reader = null;
+        public ObjectReader OpenReader() => assetsFile.CreateObjectReader(info);
 
         public string GetHash(bool overrides = false)
         {
             if (type == ClassIDType.Texture2D && overrides)
             {
-                var pos = reader.Position;
-                reader.Reset();
-                var texture = ObjectFactory.Create(reader) as Texture2D;
-                reader.Position = pos;
+                var texture = ObjectFactory.Create(OpenReader()) as Texture2D;
                 if (texture != null)
                     return Texture2DExtensions.GetImageHash(texture);
             }
 
-            return ComputeRawHash(reader).ToString("x");
+            return ComputeRawHash(OpenReader()).ToString("x");
         }
 
         internal static ulong ComputeRawHash(ObjectReader reader)
         {
             Logger.Verbose($"Hashing raw bytes of the object with {reader.m_PathID} in file {reader.assetsFile.fileName}...");
-            long pos = reader.Position;
             reader.Reset();
 
             var hasher = new XXH64();
@@ -101,22 +92,19 @@ namespace AnimeStudio
             finally
             {
                 ArrayPool<byte>.Shared.Return(buffer);
-                reader.Position = pos;
             }
         }
 
         public OrderedDictionary ToType() => ToType(serializedType?.m_Type);
 
-        public OrderedDictionary ToType(TypeTree tree) => tree != null ? TypeTreeHelper.ReadType(tree, reader) : null;
+        public OrderedDictionary ToType(TypeTree tree) => tree != null ? TypeTreeHelper.ReadType(tree, OpenReader()) : null;
 
         public byte[] GetRawData()
         {
             Logger.Verbose($"Dumping raw bytes of the object with {m_PathID} in file {assetsFile.fileName}...");
-            long pos = reader.Position;
+            var reader = OpenReader();
             reader.Reset();
-            byte[] data = reader.ReadBytes((int)byteSize);
-            reader.Position = pos;
-            return data;
+            return reader.ReadBytes((int)byteSize);
         }
     }
 }

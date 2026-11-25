@@ -501,7 +501,7 @@ namespace AnimeStudio.App
             var tree = context.TextTreeOf(item.Asset);
             if (tree == null)
                 return false;
-            WriteText(exportFullPath, output => TypeTreeHelper.WriteText(tree, item.Asset.reader, output));
+            WriteText(exportFullPath, output => TypeTreeHelper.WriteText(tree, item.Asset.OpenReader(), output));
             return true;
         }
 

@@ -35,7 +35,7 @@ namespace AnimeStudio.App
             var own = obj.serializedType?.m_Type;
             if (own != null)
                 return own;
-            return obj is MonoBehaviour script ? AssemblyLoader.TreeOf(script) : Layouts.TreeOf(obj.reader);
+            return obj is MonoBehaviour script ? AssemblyLoader.TreeOf(script) : Layouts.TreeOf(obj.OpenReader());
         }
 
         public void ApplyUnityCNKey(string customKey = null)
