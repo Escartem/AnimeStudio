@@ -11,8 +11,7 @@ namespace AnimeStudio.GUI
         {
             Services.CrashHandler.Install();
             AnimeStudio.App.NativeProbing.Install();
-            // 0.25 and not 0,25, whatever the system language.
-            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = new CultureInfo("en-US");
+            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             // big asset maps take hundreds of MB, a full collection would freeze the UI
             System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
             Dock.Settings.DockSettings.CloseFloatingWindowsOnMainWindowClose = true;

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime;
@@ -196,8 +195,6 @@ namespace AnimeStudio.CLI
                 SetArchiveOption("SpillBlockSize", o.SpillAbove.Value);
             if (o.Threads != null)
                 typeof(AssetsManager).GetField("LoadThreads")?.SetValue(null, o.Threads.Value);
-            // Same as the GUI.
-            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = new CultureInfo("en-US");
             GCSettings.LatencyMode = Environment.GetEnvironmentVariable("ANIMESTUDIO_BENCH_GC") switch
             {
                 "interactive" => GCLatencyMode.Interactive,

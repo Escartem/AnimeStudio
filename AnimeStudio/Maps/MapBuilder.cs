@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -29,7 +28,6 @@ namespace AnimeStudio
                 return false;
             }
 
-            Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
             Logger.Info(cabMap && request.BuildAssetMap ? "Building CABMap and AssetMap..." : cabMap ? "Building CABMap..." : "Building AssetMap...");
             var builder = new MapBuilder(request, token);
             try

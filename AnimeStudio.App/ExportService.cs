@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -372,7 +371,6 @@ namespace AnimeStudio.App
 
         private Task Run(Action action) => Task.Run(() =>
         {
-            Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
             try
             {
                 action();
@@ -383,10 +381,6 @@ namespace AnimeStudio.App
             }
         });
 
-        private Task<T> Run<T>(Func<T> func) => Task.Run(() =>
-        {
-            Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
-            return func();
-        });
+        private Task<T> Run<T>(Func<T> func) => Task.Run(func);
     }
 }

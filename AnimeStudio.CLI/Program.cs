@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using AnimeStudio.App;
@@ -24,6 +25,7 @@ namespace AnimeStudio.CLI
         public static void Main(string[] args)
         {
             NativeProbing.Install();
+            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             // release builds keep it in bin/
             var config = Path.Combine(NativeProbing.Directory, "AnimeStudio.CLI.dll.config");
             if (File.Exists(config))
