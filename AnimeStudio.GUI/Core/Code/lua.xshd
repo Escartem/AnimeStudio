@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<SyntaxDefinition name="lua" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+    <Color name="Comment" />
+    <Color name="String" />
+    <Color name="Number" />
+    <Color name="Keyword" />
+    <Color name="Name" />
+    <Color name="Type" />
+    <RuleSet>
+        <Span color="Comment" multiline="true" begin="--\[\[" end="\]\]" />
+        <Span color="Comment" begin="--" />
+        <Span color="String" multiline="true" begin="\[\[" end="\]\]" />
+        <Rule color="String">"(\\.|[^"\\])*"|'(\\.|[^'\\])*'</Rule>
+        <Keywords color="Keyword">
+            <Word>and</Word>
+            <Word>break</Word>
+            <Word>do</Word>
+            <Word>else</Word>
+            <Word>elseif</Word>
+            <Word>end</Word>
+            <Word>false</Word>
+            <Word>for</Word>
+            <Word>function</Word>
+            <Word>goto</Word>
+            <Word>if</Word>
+            <Word>in</Word>
+            <Word>local</Word>
+            <Word>nil</Word>
+            <Word>not</Word>
+            <Word>or</Word>
+            <Word>repeat</Word>
+            <Word>return</Word>
+            <Word>then</Word>
+            <Word>true</Word>
+            <Word>until</Word>
+            <Word>while</Word>
+            <Word>self</Word>
+        </Keywords>
+        <Rule color="Name">\b[A-Za-z_]\w*(?=\s*\()</Rule>
+        <Rule color="Number">\b0x[0-9A-Fa-f]+[uUlL]*\b|(?&lt;![\w.])-?(\d+\.?\d*|\.\d+)([eE][+\-]?\d+)?[fFhHuUlLdDmM]*\b</Rule>
+    </RuleSet>
+</SyntaxDefinition>

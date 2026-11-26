@@ -23,7 +23,7 @@ namespace AnimeStudio.GUI.Views
         {
             vm.PropertyChanged += OnViewModelChanged;
             vm.MeshCommand += MeshView.Run;
-            TextView.Text = vm.Text;
+            TextView.Show(vm.Text, vm.Language);
         }
 
         protected override void Detach(PreviewViewModel vm)
@@ -42,10 +42,7 @@ namespace AnimeStudio.GUI.Views
         private void OnViewModelChanged(object sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(PreviewViewModel.Text))
-            {
-                TextView.Text = ViewModel.Text;
-                TextView.ScrollToHome();
-            }
+                TextView.Show(ViewModel.Text, ViewModel.Language);
         }
 
         private void OnFit(object sender, RoutedEventArgs e) => TextureView.FitToView();

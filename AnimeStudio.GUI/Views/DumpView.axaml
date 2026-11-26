@@ -3,8 +3,7 @@
              xmlns:v="using:AnimeStudio.GUI.Views"
              x:TypeArguments="vm:DumpViewModel"
              xmlns:vm="using:AnimeStudio.GUI.ViewModels"
-             xmlns:ae="using:AvaloniaEdit"
              x:Class="AnimeStudio.GUI.Views.DumpView"
              x:DataType="vm:DumpViewModel">
-    <ae:TextEditor Background="{DynamicResource AppEditorBrush}" x:Name="Editor" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12" WordWrap="False" />
+    <v:CodeView x:Name="Editor" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
 </v:BoundView>

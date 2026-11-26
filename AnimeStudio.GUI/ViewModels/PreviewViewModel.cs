@@ -101,10 +101,13 @@ namespace AnimeStudio.GUI.ViewModels
                 Clear();
         }
 
+        public string Language { get; private set; }
+
         public void ShowText(string value)
         {
             current = null;
             Clear();
+            Language = null;
             Text = value;
             Kind = PreviewKind.Text;
         }
@@ -140,6 +143,7 @@ namespace AnimeStudio.GUI.ViewModels
                     Kind = PreviewKind.Texture;
                     break;
                 case TextPreview preview:
+                    Language = preview.Language;
                     Text = preview.Text ?? string.Empty;
                     Kind = PreviewKind.Text;
                     break;

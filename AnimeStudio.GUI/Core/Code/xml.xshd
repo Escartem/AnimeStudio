@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<SyntaxDefinition name="xml" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+    <Color name="Comment" />
+    <Color name="String" />
+    <Color name="Number" />
+    <Color name="Keyword" />
+    <Color name="Name" />
+    <Color name="Type" />
+    <RuleSet>
+        <Span color="Comment" multiline="true" begin="&lt;!--" end="--&gt;" />
+        <Span color="String" multiline="true" begin="&lt;!\[CDATA\[" end="\]\]&gt;" />
+        <Span multiline="true" begin="&lt;[?!/]?" end="[?/]?&gt;">
+            <RuleSet>
+                <Rule color="String">"[^"]*"|'[^']*'</Rule>
+                <Rule color="Name">[\w:.\-]+(?=\s*=)</Rule>
+                <Rule color="Keyword">[\w:.\-]+</Rule>
+            </RuleSet>
+        </Span>
+        <Rule color="Number">&amp;\#?\w+;</Rule>
+    </RuleSet>
+</SyntaxDefinition>

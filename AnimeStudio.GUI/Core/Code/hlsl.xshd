@@ -1,0 +1,123 @@
+<?xml version="1.0"?>
+<SyntaxDefinition name="hlsl" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+    <Color name="Comment" />
+    <Color name="String" />
+    <Color name="Number" />
+    <Color name="Keyword" />
+    <Color name="Name" />
+    <Color name="Type" />
+    <RuleSet>
+        <Span color="Comment" multiline="true" begin="/\*" end="\*/" />
+        <Span color="Comment" begin="//" />
+        <Rule color="String">"(\\.|[^"\\])*"</Rule>
+        <Rule color="Type">\b(bool|int|uint|half|float|double|min16float|min10float|min16int|min12int|min16uint|vec|ivec|uvec|bvec|mat|dword)([1-4](x[1-4])?)?\b</Rule>
+        <Rule color="Type">\b(RW)?(Texture|texture|Buffer|StructuredBuffer|ByteAddressBuffer|AppendStructuredBuffer|ConsumeStructuredBuffer|sampler|Sampler|image)\w*\b</Rule>
+        <Keywords color="Type">
+            <Word>void</Word>
+            <Word>matrix</Word>
+            <Word>vector</Word>
+            <Word>2D</Word>
+            <Word>3D</Word>
+            <Word>Cube</Word>
+            <Word>CUBE</Word>
+            <Word>2DArray</Word>
+            <Word>CubeArray</Word>
+            <Word>Color</Word>
+            <Word>Vector</Word>
+            <Word>Float</Word>
+            <Word>Range</Word>
+            <Word>Int</Word>
+            <Word>Integer</Word>
+            <Word>Any</Word>
+        </Keywords>
+        <Keywords color="Keyword">
+            <Word>if</Word>
+            <Word>else</Word>
+            <Word>for</Word>
+            <Word>while</Word>
+            <Word>do</Word>
+            <Word>switch</Word>
+            <Word>case</Word>
+            <Word>default</Word>
+            <Word>break</Word>
+            <Word>continue</Word>
+            <Word>return</Word>
+            <Word>discard</Word>
+            <Word>struct</Word>
+            <Word>cbuffer</Word>
+            <Word>tbuffer</Word>
+            <Word>register</Word>
+            <Word>packoffset</Word>
+            <Word>in</Word>
+            <Word>out</Word>
+            <Word>inout</Word>
+            <Word>const</Word>
+            <Word>static</Word>
+            <Word>uniform</Word>
+            <Word>varying</Word>
+            <Word>attribute</Word>
+            <Word>layout</Word>
+            <Word>precision</Word>
+            <Word>highp</Word>
+            <Word>mediump</Word>
+            <Word>lowp</Word>
+            <Word>groupshared</Word>
+            <Word>nointerpolation</Word>
+            <Word>linear</Word>
+            <Word>centroid</Word>
+            <Word>noperspective</Word>
+            <Word>sample</Word>
+            <Word>true</Word>
+            <Word>false</Word>
+            <Word>using</Word>
+            <Word>namespace</Word>
+            <Word>constant</Word>
+            <Word>device</Word>
+            <Word>threadgroup</Word>
+            <Word>vertex</Word>
+            <Word>fragment</Word>
+            <Word>kernel</Word>
+            <Word>Shader</Word>
+            <Word>Properties</Word>
+            <Word>SubShader</Word>
+            <Word>Pass</Word>
+            <Word>GrabPass</Word>
+            <Word>UsePass</Word>
+            <Word>Tags</Word>
+            <Word>Name</Word>
+            <Word>LOD</Word>
+            <Word>Cull</Word>
+            <Word>ZWrite</Word>
+            <Word>ZTest</Word>
+            <Word>ZClip</Word>
+            <Word>Blend</Word>
+            <Word>BlendOp</Word>
+            <Word>ColorMask</Word>
+            <Word>AlphaToMask</Word>
+            <Word>Offset</Word>
+            <Word>Stencil</Word>
+            <Word>Ref</Word>
+            <Word>ReadMask</Word>
+            <Word>WriteMask</Word>
+            <Word>Comp</Word>
+            <Word>Fail</Word>
+            <Word>ZFail</Word>
+            <Word>PassFront</Word>
+            <Word>PassBack</Word>
+            <Word>Fog</Word>
+            <Word>Lighting</Word>
+            <Word>Fallback</Word>
+            <Word>FallBack</Word>
+            <Word>Dependency</Word>
+            <Word>CustomEditor</Word>
+            <Word>Program</Word>
+            <Word>SubProgram</Word>
+            <Word>Keywords</Word>
+            <Word>Local</Word>
+            <Word>GpuProgramID</Word>
+        </Keywords>
+        <Rule color="Keyword">^\s*\#\s*\w+|\[\s*(unroll|loop|branch|flatten|numthreads|earlydepthstencil|call|fastopt|allow_uav_condition)\b|\]</Rule>
+        <Rule color="Name">\b[A-Za-z_]\w*(?=\s*\()</Rule>
+        <Rule color="Number">\b0x[0-9A-Fa-f]+[uUlL]*\b|(?&lt;![\w.])-?(\d+\.?\d*|\.\d+)([eE][+\-]?\d+)?[fFhHuUlLdDmM]*\b</Rule>
+    </RuleSet>
+</SyntaxDefinition>

@@ -154,6 +154,14 @@
     "AppLogGoodBrush": "#89D185",
     "AppLogBadBrush": "#F48771",
 
+    // Colored text (previews and dumps)
+    "AppCodeCommentBrush": "#6A9955",
+    "AppCodeStringBrush": "#CE9178",
+    "AppCodeNumberBrush": "#B5CEA8",
+    "AppCodeKeywordBrush": "#569CD6",
+    "AppCodeNameBrush": "#9CDCFE",
+    "AppCodeTypeBrush": "#4EC9B0",
+
     // Docking panels (Dock library)
     "DockSurfaceWorkbenchBrush": "#2D2D30",
     "DockSurfacePanelBrush": "#252526",

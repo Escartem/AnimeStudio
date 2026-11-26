@@ -51,7 +51,7 @@ namespace AnimeStudio.GUI.Core.Preview
         private PreviewResult CreateFromPlugin(AssetRow row) =>
             PluginManager.PreviewFor(row)?.Read(row, row.Asset, context) switch
             {
-                PluginText text => new TextPreview(Cut(text.Text)) { InfoText = text.Info },
+                PluginText text => new TextPreview(Cut(text.Text), text.Language) { InfoText = text.Info },
                 PluginImage image when image.Pixels?.Length >= image.Width * (long)image.Height * 4 => new TexturePreview(image.Pixels, image.Width, image.Height, true) { InfoText = image.Info },
                 PluginAudio audio => new AudioPreview(audio.Data, row.Name) { InfoText = audio.Info },
                 PluginImage => throw new InvalidDataException("The plugin returned less pixels than the size of the image"),
@@ -72,6 +72,8 @@ namespace AnimeStudio.GUI.Core.Preview
         private const string TextIsCut = "\r\n(cut here, export the asset to get all of it)";
 
         private static string Cut(string text) => text?.Length > MaxText ? text[..MaxText] + TextIsCut : text;
+
+        private static TextPreview TextOf(string name, string text) => new(Cut(text), CodeLanguage.Detect(name, text));
 
         private string Dump(Object obj)
         {
@@ -120,12 +122,12 @@ namespace AnimeStudio.GUI.Core.Preview
                 case Shader m_Shader:
                     if (m_Shader.byteSize > 0xFFFFFFF)
                         return new TextPreview("Shader is too large to parse");
-                    return new TextPreview(Cut(m_Shader.Convert()) ?? "Serialized Shader can't be read");
+                    return new TextPreview(Cut(m_Shader.Convert()) ?? "Serialized Shader can't be read", CodeLanguage.Hlsl);
                 case TextAsset m_TextAsset:
-                    return new TextPreview(Cut(Encoding.UTF8.GetString(m_TextAsset.m_Script).Replace("\0", "")));
+                    return TextOf(row.Name, Encoding.UTF8.GetString(m_TextAsset.m_Script).Replace("\0", ""));
                 case MonoBehaviour m_MonoBehaviour:
                     var obj = m_MonoBehaviour.ToType() ?? m_MonoBehaviour.ToType(context.AssemblyLoader.TreeOf(m_MonoBehaviour));
-                    return new TextPreview(Json(obj)) { MissesFields = context.MissesFields(m_MonoBehaviour) };
+                    return new TextPreview(Json(obj), CodeLanguage.Json) { MissesFields = context.MissesFields(m_MonoBehaviour) };
                 case Font m_Font:
                     return m_Font.m_FontData != null
                         ? new FontPreview(m_Font.m_FontData)
@@ -142,13 +144,13 @@ namespace AnimeStudio.GUI.Core.Preview
                     return Sprite(m_Sprite);
                 case AnimationClip m_AnimationClip:
                     var clip = m_AnimationClip.Convert();
-                    return new TextPreview(string.IsNullOrEmpty(clip) ? "Legacy animation is not supported" : Cut(clip));
+                    return new TextPreview(string.IsNullOrEmpty(clip) ? "Legacy animation is not supported" : Cut(clip), CodeLanguage.Yaml);
                 case MiHoYoBinData m_MiHoYoBinData:
-                    return new TextPreview(Cut(m_MiHoYoBinData.AsString)) { Status = "Can be exported/previewed as JSON if data is a valid JSON (check XOR)." };
+                    return TextOf(row.Name, m_MiHoYoBinData.AsString) with { Status = "Can be exported/previewed as JSON if data is a valid JSON (check XOR)." };
                 case NapAssetBundleIndexAsset:
-                    return new TextPreview(Dump(asset));
+                    return new TextPreview(Dump(asset), CodeLanguage.Dump);
                 default:
-                    return context.TextTreeOf(asset) != null ? new TextPreview(Dump(asset)) : new NoPreview();
+                    return context.TextTreeOf(asset) != null ? new TextPreview(Dump(asset), CodeLanguage.Dump) : new NoPreview();
             }
         }
 
@@ -260,7 +262,7 @@ namespace AnimeStudio.GUI.Core.Preview
                     };
                 case ClassIDType.TextAsset:
                     row.VirtualContent ??= game.Hooks.ReadLooseText(row.ExternalPath);
-                    return new TextPreview(Cut(row.VirtualContent))
+                    return TextOf(row.Name, row.VirtualContent ?? string.Empty) with
                     {
                         InfoText = $"Path: {row.ExternalPath}",
                         Status = $"{game.DisplayName} loose text preview",

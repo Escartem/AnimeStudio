@@ -4,7 +4,6 @@
              x:TypeArguments="vm:PreviewViewModel"
              xmlns:vm="using:AnimeStudio.GUI.ViewModels"
              xmlns:c="using:AnimeStudio.GUI.Controls"
-             xmlns:ae="using:AvaloniaEdit"
              x:Class="AnimeStudio.GUI.Views.PreviewView"
              x:DataType="vm:PreviewViewModel">
     <v:BoundView.Resources>
@@ -84,7 +83,7 @@
                     <TextBlock Text="The fields of this script are only known with the DLLs of the game" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0" />
                 </DockPanel>
             </Border>
-            <ae:TextEditor Background="{DynamicResource AppEditorBrush}" x:Name="TextView" IsReadOnly="True" ShowLineNumbers="True" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+            <v:CodeView x:Name="TextView" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
         </DockPanel>
 
         <ScrollViewer HorizontalScrollBarVisibility="Auto"

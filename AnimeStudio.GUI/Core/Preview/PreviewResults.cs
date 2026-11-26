@@ -12,7 +12,7 @@ namespace AnimeStudio.GUI.Core.Preview
 
     public sealed record NoPreview : PreviewResult;
 
-    public sealed record TextPreview(string Text) : PreviewResult
+    public sealed record TextPreview(string Text, string Language = null) : PreviewResult
     {
         public override long Cost => 64 + (Text?.Length ?? 0) * 2L;
     }

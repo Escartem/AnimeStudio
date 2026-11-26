@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<SyntaxDefinition name="dump" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+    <Color name="Comment" />
+    <Color name="String" />
+    <Color name="Number" />
+    <Color name="Keyword" />
+    <Color name="Name" />
+    <Color name="Type" />
+    <RuleSet>
+        <Rule color="Keyword">(?&lt;==\s)(True|False)(?=\s*$)</Rule>
+        <Rule color="String">"(\\.|[^"\\])*"</Rule>
+        <Rule color="Type">^\s*(unsigned\s|long\s)*[\w&lt;&gt;`.\[\],$|/]+(?=\s)</Rule>
+        <Rule color="Name">(?&lt;=^\s*(unsigned\s|long\s)*[\w&lt;&gt;`.\[\],$|/]+\s)[^=]+?(?=\s=|\s*$)</Rule>
+        <Rule color="Number">\[\d+\]</Rule>
+        <Rule color="Number">\b0x[0-9A-Fa-f]+[uUlL]*\b|(?&lt;![\w.])-?(\d+\.?\d*|\.\d+)([eE][+\-]?\d+)?[fFhHuUlLdDmM]*\b|-?\bInfinity\b|\bNaN\b</Rule>
+    </RuleSet>
+</SyntaxDefinition>

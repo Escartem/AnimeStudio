@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<SyntaxDefinition name="json" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+    <Color name="Comment" />
+    <Color name="String" />
+    <Color name="Number" />
+    <Color name="Keyword" />
+    <Color name="Name" />
+    <Color name="Type" />
+    <RuleSet>
+        <Rule color="Name">"(\\.|[^"\\])*"(?=\s*:)</Rule>
+        <Rule color="String">"(\\.|[^"\\])*"</Rule>
+        <Rule color="Keyword">\b(true|false|null)\b</Rule>
+        <Rule color="Number">\b0x[0-9A-Fa-f]+[uUlL]*\b|(?&lt;![\w.])-?(\d+\.?\d*|\.\d+)([eE][+\-]?\d+)?[fFhHuUlLdDmM]*\b</Rule>
+    </RuleSet>
+</SyntaxDefinition>

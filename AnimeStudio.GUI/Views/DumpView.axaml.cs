@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using AnimeStudio.GUI.Core;
 using AnimeStudio.GUI.ViewModels;
 
 namespace AnimeStudio.GUI.Views
@@ -13,7 +14,7 @@ namespace AnimeStudio.GUI.Views
         protected override void Attach(DumpViewModel vm)
         {
             vm.PropertyChanged += OnViewModelChanged;
-            Editor.Text = vm.Text;
+            Editor.Show(vm.Text, CodeLanguage.Dump);
             vm.IsShown = true;
             vm.Refresh();
         }
@@ -28,7 +29,7 @@ namespace AnimeStudio.GUI.Views
         private void OnViewModelChanged(object sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(DumpViewModel.Text))
-                Editor.Text = ViewModel.Text;
+                Editor.Show(ViewModel.Text, CodeLanguage.Dump);
         }
     }
 }

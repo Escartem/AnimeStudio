@@ -16,6 +16,7 @@
 		<AvaloniaResource Include="Assets\**" />
 		<EmbeddedResource Include="Core\Preview\Shaders\*.glsl" />
 		<!-- Built-in themes, also copied to themes/. -->
+		<EmbeddedResource Include="Core\Code\*.xshd" LogicalName="AnimeStudio.GUI.Code.%(Filename)%(Extension)" />
 		<EmbeddedResource Include="Themes\*.astheme" LogicalName="AnimeStudio.GUI.Themes.%(Filename)%(Extension)" />
 		<ContentWithTargetPath Include="Themes\*.astheme">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
