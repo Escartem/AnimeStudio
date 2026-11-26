@@ -11,12 +11,17 @@ namespace AnimeStudio.GUI.ViewModels
 
     public partial class AboutViewModel : ToolViewModel
     {
-        public string Version { get; } = AppInfo.DisplayVersion;
         // Same as the release names, like win-x64.
-        public string Architecture { get; } =
+        private static readonly string architecture =
             (OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsLinux() ? "linux" : "unknown")
             + "-" + System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
-        public string License { get; }
+        // v2.0.0 (abc1234), win-x64, built on 2026-01-31
+        public string Build { get; } = $"v{AppInfo.DisplayVersion}, {architecture}" + (AppInfo.BuildDate.Length > 0 ? $", built on {AppInfo.BuildDate}" : string.Empty);
+        public string License { get; } = ReadText("LICENSE") ?? "MIT License";
+        public string Notices { get; } = ReadText("NOTICE.md") ?? "See NOTICE.md on the project page.";
+
+        private IReadOnlyList<Contributor> contributors;
+        public IReadOnlyList<Contributor> Contributors => contributors ??= Core.Contributors.Load();
 
         public IReadOnlyList<Credit> Credits { get; } = new[]
         {
@@ -30,8 +35,12 @@ namespace AnimeStudio.GUI.ViewModels
 
         public AboutViewModel(StudioSession session) : base(ToolIds.About, "About")
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "LICENSE");
-            License = File.Exists(path) ? File.ReadAllText(path) : "MIT License";
+        }
+
+        private static string ReadText(string name)
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, name);
+            return File.Exists(path) ? File.ReadAllText(path) : null;
         }
 
         [RelayCommand]

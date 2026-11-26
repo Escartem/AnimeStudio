@@ -11,4 +11,8 @@
 		<ProjectReference Include="..\AnimeStudio\AnimeStudio.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))" />
+	</ItemGroup>
+
 </Project>

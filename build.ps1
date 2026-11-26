@@ -34,6 +34,20 @@ function Remove-EmptyDirectories([string]$path) {
     }
 }
 
+function Save-Avatars([string]$folder) {
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    $list = (Get-Content "$PSScriptRoot\.all-contributorsrc" -Raw -Encoding UTF8 | ConvertFrom-Json).contributors
+    foreach ($contributor in $list) {
+        try {
+            Invoke-WebRequest "$($contributor.avatar_url)&s=96" -OutFile "$folder\$($contributor.login).img" -UseBasicParsing -TimeoutSec 15
+        } catch {
+            Write-Warning "No avatar for $($contributor.login): $_"
+        }
+    }
+}
+
+Save-Avatars "$PSScriptRoot\AnimeStudio.GUI\obj\avatars"
+
 $apps = [ordered]@{
     'AnimeStudio.GUI' = 'AnimeStudio'
     'AnimeStudio.CLI' = 'AnimeStudioConsole'

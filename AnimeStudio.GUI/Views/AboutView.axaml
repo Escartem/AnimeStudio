@@ -1,42 +1,82 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             xmlns:core="using:AnimeStudio.GUI.Core"
              x:Class="AnimeStudio.GUI.Views.AboutView"
              x:DataType="vm:AboutViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.title">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,18,0,6" />
+        </Style>
+        <Style Selector="TextBlock.sub">
+            <Setter Property="Foreground" Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.card">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+    </UserControl.Styles>
     <TabControl>
         <TabItem Header="Info">
             <ScrollViewer>
-                <StackPanel Margin="12" Spacing="10">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Image Source="/Assets/as.png" Width="64" Height="64" />
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="AnimeStudio" FontSize="22" FontWeight="SemiBold" />
-                            <TextBlock>
-                                <Run Text="v" /><Run Text="{Binding Version}" /><Run Text=" [" /><Run Text="{Binding Architecture}" /><Run Text="]" />
-                            </TextBlock>
+                <StackPanel Margin="16">
+                    <DockPanel>
+                        <Image Source="/Assets/as.png" Width="72" Height="72" Margin="0,0,16,0" />
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="AnimeStudio" FontSize="26" FontWeight="SemiBold" />
+                            <TextBlock Classes="sub" Text="{Binding Build}" TextWrapping="Wrap" />
+                            <TextBlock Text="Made with love by Escartem &lt;3" />
                         </StackPanel>
-                    </StackPanel>
-                    <TextBlock Text="Asset extraction tool for unity games, supports many encrypted titles including all Hoyoverse ones" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <HyperlinkButton Content="Project page" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem/AnimeStudio" />
-                        <HyperlinkButton Content="Report a bug" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem/AnimeStudio/issues/new?template=bug_report.md" />
-                        <HyperlinkButton Content="Discord" Command="{Binding OpenCommand}" CommandParameter="https://discord.gg/hoyotoon" />
-                        <HyperlinkButton Content="Check for Updates" Command="{Binding OpenCommand}" CommandParameter="https://nightly.link/Escartem/AnimeStudio/workflows/build/master" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="Made with love by :" VerticalAlignment="Center" />
-                        <TextBlock Text="Escartem &lt;3" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <HyperlinkButton Content="Github Profile" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem" />
-                    </StackPanel>
-                    <TextBlock Text="Special thanks to" FontWeight="SemiBold" Margin="0,8,0,0" />
+                    </DockPanel>
+                    <TextBlock Text="Asset extraction tool for unity games, supports many encrypted titles including all Hoyoverse ones" TextWrapping="Wrap" Margin="0,12,0,8" />
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <Button Content="Project page" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem/AnimeStudio" />
+                        <Button Content="Discord" Command="{Binding OpenCommand}" CommandParameter="https://discord.gg/hoyotoon" />
+                        <Button Content="Report a bug" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem/AnimeStudio/issues/new?template=bug_report.md" />
+                        <Button Content="Check for updates" Command="{Binding OpenCommand}" CommandParameter="https://nightly.link/Escartem/AnimeStudio/workflows/build/master" />
+                    </WrapPanel>
+
+                    <TextBlock Classes="title" Text="Contributors" IsVisible="{Binding Contributors.Count}" />
+                    <ItemsControl ItemsSource="{Binding Contributors}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemWidth="108" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="core:Contributor">
+                                <Button Classes="card" HorizontalAlignment="Stretch" VerticalAlignment="Top" HorizontalContentAlignment="Center" ToolTip.Tip="{Binding Tip}"
+                                        Command="{Binding $parent[ItemsControl].((vm:AboutViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}">
+                                    <StackPanel Spacing="2">
+                                        <Panel Width="48" Height="48" Margin="0,0,0,2">
+                                            <Ellipse Fill="{DynamicResource AppGroupBorderBrush}" />
+                                            <TextBlock Text="{Binding Initial}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Avatar, Converter={x:Static ObjectConverters.IsNull}}" />
+                                            <Ellipse IsVisible="{Binding Avatar, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                <Ellipse.Fill>
+                                                    <ImageBrush Source="{Binding Avatar}" Stretch="UniformToFill" />
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                        </Panel>
+                                        <TextBlock Text="{Binding Name}" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="sub" Text="{Binding Did}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Classes="title" Text="Special thanks to" />
                     <ItemsControl ItemsSource="{Binding Credits}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:Credit">
-                                <Grid ColumnDefinitions="160,140,Auto">
-                                    <TextBlock Text="{Binding Project}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Author}" VerticalAlignment="Center" />
-                                    <HyperlinkButton Grid.Column="2" Content="Project page" Command="{Binding $parent[ItemsControl].((vm:AboutViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}" />
-                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <HyperlinkButton Content="{Binding Project}" Padding="0,2" Command="{Binding $parent[ItemsControl].((vm:AboutViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}" />
+                                    <TextBlock Classes="sub" VerticalAlignment="Center"><Run Text="by " /><Run Text="{Binding Author, Mode=OneWay}" /></TextBlock>
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -46,6 +86,11 @@
         <TabItem Header="License">
             <ScrollViewer>
                 <SelectableTextBlock Text="{Binding License}" Margin="12" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap" />
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Third party">
+            <ScrollViewer>
+                <SelectableTextBlock Text="{Binding Notices}" Margin="12" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap" />
             </ScrollViewer>
         </TabItem>
     </TabControl>
