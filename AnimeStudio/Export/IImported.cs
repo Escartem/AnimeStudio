@@ -62,10 +62,13 @@ namespace AnimeStudio
 
         public ImportedFrame FindFrameByPath(string path)
         {
+            if (path == null)
+                return null;
             var name = path.Substring(path.LastIndexOf('/') + 1);
             foreach (var frame in FindChilds(name))
             {
-                if (frame.Path.EndsWith(path, StringComparison.Ordinal))
+                var full = frame.Path;
+                if (full.EndsWith(path, StringComparison.Ordinal) && (full.Length == path.Length || full[full.Length - path.Length - 1] == '/'))
                 {
                     return frame;
                 }
@@ -223,6 +226,20 @@ namespace AnimeStudio
         {
             Name = name;
             Data = stream.ToArray();
+        }
+
+        // file name next to the model, unique
+        public string FileName(ICollection<string> used)
+        {
+            var name = Path.GetFileNameWithoutExtension(Name);
+            foreach (var c in Path.GetInvalidFileNameChars())
+                name = name.Replace(c, '_');
+            if (name.Length > 100)
+                name = name[..100];
+            var fileName = name + Path.GetExtension(Name);
+            for (var i = 1; used.Contains(fileName); i++)
+                fileName = $"{name} ({i}){Path.GetExtension(Name)}";
+            return fileName;
         }
     }
 

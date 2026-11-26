@@ -16,6 +16,7 @@ namespace AnimeStudio.FbxExport
         private readonly Dictionary<ImportedFrame, FbxNode> frameToNode = new();
         private readonly List<(string Name, FbxMaterial Material)> createdMaterials = new();
         private readonly Dictionary<string, FbxTexture> createdTextures = new();
+        private readonly HashSet<string> textureFiles = new(StringComparer.OrdinalIgnoreCase);
         private HashSet<string> framePaths;
 
         public FbxSceneBuilder(FbxScene scene, IImported imported, FbxExportOptions options, string exportDirectory)
@@ -191,7 +192,7 @@ namespace AnimeStudio.FbxExport
                     if (bone.Path == null)
                         continue;
                     var frame = imported.RootFrame.FindFrameByPath(bone.Path);
-                    var boneNode = frameToNode[frame];
+                    var boneNode = frame != null ? frameToNode[frame] : null;
                     if (boneNode == null)
                         continue;
                     var cluster = scene.Create(new FbxCluster { Name = boneNode.Name + "Cluster", Link = boneNode });
@@ -358,16 +359,11 @@ namespace AnimeStudio.FbxExport
             if (createdTextures.TryGetValue(texture.Name, out var existing))
                 return existing;
 
-            var tex = scene.Create(new FbxTexture { Name = texture.Name, FileName = texture.Name });
+            var fileName = texture.FileName(textureFiles);
+            textureFiles.Add(fileName);
+            var tex = scene.Create(new FbxTexture { Name = fileName, FileName = fileName });
             createdTextures.Add(texture.Name, tex);
-
-            // Next to the FBX, always .png.
-            var safeRaw = Path.GetFileNameWithoutExtension(texture.Name);
-            foreach (var c in Path.GetInvalidFileNameChars())
-                safeRaw = safeRaw.Replace(c, '_');
-            if (safeRaw.Length > 100)
-                safeRaw = safeRaw[..100];
-            File.WriteAllBytes(Path.Combine(exportDirectory, safeRaw + ".png"), texture.Data);
+            File.WriteAllBytes(Path.Combine(exportDirectory, fileName), texture.Data);
             return tex;
         }
 
@@ -470,6 +466,8 @@ namespace AnimeStudio.FbxExport
 
         private void ExportKeyframedAnimation(ImportedKeyframedAnimation animation, FbxAnimLayer layer)
         {
+            var curveNodes = new Dictionary<FbxNode, (FbxAnimCurveNode S, FbxAnimCurveNode R, FbxAnimCurveNode T)>();
+            var shapeCurveNodes = new Dictionary<FbxBlendShapeChannel, FbxAnimCurveNode>();
             foreach (var track in animation.TrackList)
             {
                 if (track.Path == null)
@@ -481,11 +479,16 @@ namespace AnimeStudio.FbxExport
                 if (node == null)
                     continue;
 
-                (string, double)[] Channels(DVec3 v) => new[] { ("d|X", v.X), ("d|Y", v.Y), ("d|Z", v.Z) };
-                var s = CurveNode(layer, node, "S", "Lcl Scaling", 2, Channels(node.Scaling));
-                var r = CurveNode(layer, node, "R", "Lcl Rotation", 1, Channels(node.Rotation));
-                var t = CurveNode(layer, node, "T", "Lcl Translation", 0, Channels(node.Translation));
-                node.AnimatedS = node.AnimatedR = node.AnimatedT = true;
+                if (!curveNodes.TryGetValue(node, out var nodes))
+                {
+                    (string, double)[] Channels(DVec3 v) => new[] { ("d|X", v.X), ("d|Y", v.Y), ("d|Z", v.Z) };
+                    nodes = (CurveNode(layer, node, "S", "Lcl Scaling", 2, Channels(node.Scaling)),
+                        CurveNode(layer, node, "R", "Lcl Rotation", 1, Channels(node.Rotation)),
+                        CurveNode(layer, node, "T", "Lcl Translation", 0, Channels(node.Translation)));
+                    curveNodes.Add(node, nodes);
+                    node.AnimatedS = node.AnimatedR = node.AnimatedT = true;
+                }
+                var (s, r, t) = nodes;
 
                 foreach (var key in track.Scalings)
                     SetKeys(s, key.time, key.value.X, key.value.Y, key.value.Z);
@@ -512,8 +515,13 @@ namespace AnimeStudio.FbxExport
                 {
                     if (channel.Name != blendShapeTrack.ChannelName)
                         continue;
-                    var curveNode = channel.Incoming.Select(c => c.Source).OfType<FbxAnimCurveNode>().FirstOrDefault(n => layer.CurveNodes.Contains(n))
-                        ?? CurveNode(layer, channel, "DeformPercent", "DeformPercent", 0, new[] { ("d|DeformPercent", 0.0) });
+                    if (!shapeCurveNodes.TryGetValue(channel, out var curveNode))
+                    {
+                        curveNode = scene.Version is >= 7000 and < 7200
+                            ? CurveNode(layer, node.Mesh, channel.Name, channel.Name, 0, new[] { ("d|" + channel.Name, 0.0) })
+                            : CurveNode(layer, channel, "DeformPercent", "DeformPercent", 0, new[] { ("d|DeformPercent", 0.0) });
+                        shapeCurveNodes.Add(channel, curveNode);
+                    }
                     channel.Animated = true;
                     foreach (var key in blendShapeTrack.Keyframes)
                         curveNode.Curves[0].SetKey(FbxMath.SecondsToTicks(key.time), key.value);

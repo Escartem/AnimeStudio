@@ -365,7 +365,8 @@ namespace AnimeStudio.FbxExport
                 var shape = r.Child("Shape", channel.Name);
                 Values(shape.Child("Indexes"), indexes);
                 Values(shape.Child("Vertices"), vertices);
-                Values(shape.Child("Normals"), normals);
+                if (normals != null)
+                    Values(shape.Child("Normals"), normals);
             }
         }
 
@@ -432,7 +433,7 @@ namespace AnimeStudio.FbxExport
                 "ReflectionColor" => With(p, V(m.Reflection)),
                 "TransparencyFactor" => With(p, m.TransparencyFactor),
                 "ShininessExponent" or "Shininess" => With(p, m.Shininess),
-                "Opacity" => With(p, 1.0 - m.TransparencyFactor),
+                "Reflectivity" => With(p, m.Reflectivity),
                 _ => p,
             });
             return r;
@@ -549,7 +550,7 @@ namespace AnimeStudio.FbxExport
             foreach (var stack in scene.AnimStacks)
             {
                 var take = t.Child("Take", stack.Name);
-                take.Child("FileName", stack.Name + ".tak");
+                take.Child("FileName", stack.Name.Replace(' ', '_') + ".tak");
                 var (start, stop) = stack.TimeSpan();
                 take.Child("LocalTime", start, stop);
                 take.Child("ReferenceTime", start, stop);

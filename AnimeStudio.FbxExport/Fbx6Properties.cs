@@ -50,7 +50,7 @@ namespace AnimeStudio.FbxExport
             new("RotationMaxX", "bool", "", 0),
             new("RotationMaxY", "bool", "", 0),
             new("RotationMaxZ", "bool", "", 0),
-            new("InheritType", "enum", "", 0),
+            new("InheritType", "enum", "", 1),
             new("ScalingActive", "bool", "", 0),
             new("ScalingMin", "Vector3D", "", 0.0d, 0.0d, 0.0d),
             new("ScalingMax", "Vector3D", "", 0.0d, 0.0d, 0.0d),

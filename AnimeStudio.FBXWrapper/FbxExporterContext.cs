@@ -13,6 +13,7 @@ namespace AnimeStudio.FbxInterop
         private readonly Dictionary<ImportedFrame, IntPtr> _frameToNode;
         private readonly List<KeyValuePair<string, IntPtr>> _createdMaterials;
         private readonly Dictionary<string, IntPtr> _createdTextures;
+        private readonly HashSet<string> _textureFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Fbx.ExportOptions _exportOptions;
         private readonly string _exportDirectory;
 
@@ -31,13 +32,6 @@ namespace AnimeStudio.FbxInterop
         ~FbxExporterContext()
         {
             Dispose(false);
-        }
-
-        private static string GetSafeFilename(string name)
-        {
-            foreach (var c in Path.GetInvalidFileNameChars())
-                name = name.Replace(c, '_');
-            return name;
         }
 
         public void Dispose()
@@ -206,22 +200,12 @@ namespace AnimeStudio.FbxInterop
                 return _createdTextures[texture.Name];
             }
 
-            var pTex = AsFbxCreateTexture(_pContext, texture.Name);
+            var fileName = texture.FileName(_textureFiles);
+            _textureFiles.Add(fileName);
+            var pTex = AsFbxCreateTexture(_pContext, fileName);
 
             _createdTextures.Add(texture.Name, pTex);
-
-            var rawName = Path.GetFileNameWithoutExtension(texture.Name);
-            var safeRaw = GetSafeFilename(rawName);
-            if (safeRaw.Length > 100)
-                safeRaw = safeRaw.Substring(0, 100);
-            var safeName = $"{safeRaw}.png";
-            var fullPath = Path.Combine(_exportDirectory, safeName);
-
-            var file = new FileInfo(fullPath);
-            using (var writer = new BinaryWriter(file.Create()))
-            {
-                writer.Write(texture.Data);
-            }
+            File.WriteAllBytes(Path.Combine(_exportDirectory, fileName), texture.Data);
 
             return pTex;
         }
@@ -250,7 +234,7 @@ namespace AnimeStudio.FbxInterop
                         if (bone.Path != null)
                         {
                             var frame = rootFrame.FindFrameByPath(bone.Path);
-                            var boneNode = _frameToNode[frame];
+                            var boneNode = frame != null ? _frameToNode[frame] : IntPtr.Zero;
 
                             var cluster = AsFbxMeshCreateCluster(_pContext, boneNode);
 
@@ -533,6 +517,8 @@ namespace AnimeStudio.FbxInterop
                 }
 
                 var pNode = _frameToNode[frame];
+                if (pNode == IntPtr.Zero)
+                    continue;
 
                 AsFbxAnimLoadCurves(pNode, pAnimContext);
 
@@ -614,6 +600,8 @@ namespace AnimeStudio.FbxInterop
                 }
 
                 var pNode = _frameToNode[frame];
+                if (pNode == IntPtr.Zero)
+                    continue;
 
                 var pMorphContext = IntPtr.Zero;
 

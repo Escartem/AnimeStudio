@@ -44,6 +44,8 @@ namespace AnimeStudio.FbxExport
         {
             var r = Header();
             var v74 = scene.Version >= 7400;
+            if (ControlPointCount == 0)
+                return r;
             // 7.1 keeps blendshapes in the geometry: one property per channel, the shapes after the layers
             var legacyShapes = scene.Version < 7200 ? BlendShapes.SelectMany(b => b.Channels).ToList() : null;
             if (legacyShapes?.Count > 0)
@@ -53,7 +55,8 @@ namespace AnimeStudio.FbxExport
                     p.P(channel.Name, "Number", "", "A", 0.0);
             }
             r.Child("Vertices", ControlPoints).ArrayGroup = 3;
-            r.Child("PolygonVertexIndex", PolygonVertexIndex.ToArray());
+            if (PolygonVertexIndex.Count > 0)
+                r.Child("PolygonVertexIndex", PolygonVertexIndex.ToArray());
             r.Child("GeometryVersion", 124);
 
             if (Normals != null)
@@ -87,10 +90,10 @@ namespace AnimeStudio.FbxExport
                 var e = r.Child("LayerElementMaterial", 0);
                 e.Child("Version", 101);
                 e.Child("Name", "");
-                var all = PolygonMaterials.Count > 0 && PolygonMaterials.All(m => m == PolygonMaterials[0]);
                 e.Child("MappingInformationType", "ByPolygon");
                 e.Child("ReferenceInformationType", "IndexToDirect");
-                e.Child("Materials", PolygonMaterials.ToArray());
+                if (PolygonMaterials.Count > 0)
+                    e.Child("Materials", PolygonMaterials.ToArray());
             }
 
             var layerCount = Math.Max(1, UVs.Count == 0 ? 1 : UVs.Max(u => u.Layer) + 1);
@@ -134,7 +137,8 @@ namespace AnimeStudio.FbxExport
                     var shape = r.Child("Shape", channel.Name);
                     shape.Child("Indexes", indexes);
                     shape.Child("Vertices", vertices);
-                    shape.Child("Normals", normals);
+                    if (normals != null)
+                        shape.Child("Normals", normals);
                 }
             }
             return r;
@@ -174,11 +178,12 @@ namespace AnimeStudio.FbxExport
         public override string Type => "Geometry";
         public override string SubType => "Shape";
 
+        private const double Unmoved = 1e-6;
+
         public (int[] Indexes, double[] Vertices, double[] Normals) Deltas()
         {
             var indexes = new List<int>();
             var vertices = new List<double>();
-            // Zeros when the shape has none.
             var normals = new List<double>();
             var baseNormals = BaseMesh.Normals;
             for (var i = 0; i < BaseMesh.ControlPointCount; i++)
@@ -193,7 +198,7 @@ namespace AnimeStudio.FbxExport
                     ny = Normals[i * 3 + 1] - baseNormals[i * 4 + 1];
                     nz = Normals[i * 3 + 2] - baseNormals[i * 4 + 2];
                 }
-                if (dx == 0 && dy == 0 && dz == 0 && nx == 0 && ny == 0 && nz == 0)
+                if (Math.Abs(dx) < Unmoved && Math.Abs(dy) < Unmoved && Math.Abs(dz) < Unmoved && nx == 0 && ny == 0 && nz == 0)
                     continue;
                 indexes.Add(i);
                 vertices.Add(dx);
@@ -203,7 +208,14 @@ namespace AnimeStudio.FbxExport
                 normals.Add(ny);
                 normals.Add(nz);
             }
-            return (indexes.ToArray(), vertices.ToArray(), normals.ToArray());
+            // some importers refuse a shape without vertices
+            if (indexes.Count == 0)
+            {
+                indexes.Add(0);
+                vertices.AddRange(new double[3]);
+                normals.AddRange(new double[3]);
+            }
+            return (indexes.ToArray(), vertices.ToArray(), baseNormals != null ? normals.ToArray() : null);
         }
 
         public override FbxRecord Build(FbxScene scene)
@@ -213,7 +225,8 @@ namespace AnimeStudio.FbxExport
             var (indexes, vertices, normals) = Deltas();
             r.Child("Indexes", indexes);
             r.Child("Vertices", vertices);
-            r.Child("Normals", normals);
+            if (normals != null)
+                r.Child("Normals", normals);
             return r;
         }
     }
@@ -246,6 +259,7 @@ namespace AnimeStudio.FbxExport
     {
         public DVec3 Diffuse, Ambient, Emissive, Specular, Reflection;
         public double Shininess, TransparencyFactor;
+        public double Reflectivity => (Reflection.X + Reflection.Y + Reflection.Z) / 3;
 
         public override string Type => "Material";
         public override string SubType => "";
@@ -286,8 +300,9 @@ namespace AnimeStudio.FbxExport
             p.P("Diffuse", "Vector3D", "Vector", "", Diffuse.X, Diffuse.Y, Diffuse.Z);
             p.P("Specular", "Vector3D", "Vector", "", Specular.X, Specular.Y, Specular.Z);
             p.P("Shininess", "double", "Number", "", Shininess);
-            p.P("Opacity", "double", "Number", "", 1.0 - TransparencyFactor);
-            p.P("Reflectivity", "double", "Number", "", 0.0);
+            // the transparent color stays black, whatever its factor
+            p.P("Opacity", "double", "Number", "", 1.0);
+            p.P("Reflectivity", "double", "Number", "", Reflectivity);
             return r;
         }
     }
@@ -433,7 +448,6 @@ namespace AnimeStudio.FbxExport
         public override string SubType => "";
         public override string Template => "FbxAnimStack";
 
-        // First and last key of the stack.
         public (long Start, long Stop) TimeSpan()
         {
             long start = long.MaxValue, stop = long.MinValue;
@@ -442,7 +456,7 @@ namespace AnimeStudio.FbxExport
                 start = Math.Min(start, curve.Times[0]);
                 stop = Math.Max(stop, curve.Times[^1]);
             }
-            return start == long.MaxValue ? (0, 0) : (start, stop);
+            return stop <= start ? (0, FbxMath.TicksPerSecond) : (start, stop);
         }
 
         public override FbxRecord Build(FbxScene scene)

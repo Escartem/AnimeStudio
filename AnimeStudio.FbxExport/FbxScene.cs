@@ -106,7 +106,7 @@ namespace AnimeStudio.FbxExport
 
         public FbxMesh Mesh => Attribute as FbxMesh;
 
-        // Like FbxNode::EvaluateGlobalTransform with the default inherit type (RrSs).
+        // with the RSrs inherit type
         public DMat EvaluateGlobalTransform()
         {
             var local = DMat.TRS(Translation, Rotation, Scaling);
@@ -120,6 +120,8 @@ namespace AnimeStudio.FbxExport
             var r = Header();
             r.Child("Version", 232);
             var p = r.Child("Properties70");
+            // multiplied like in Unity, the default keeps the scale of the parents out of the rotation
+            p.P("InheritType", "enum", "", "", 1);
             p.P("ScalingMax", "Vector3D", "Vector", "", 0.0, 0.0, 0.0);
             if (PreferedAngle.X != 0)
                 p.P("PreferedAngleX", "double", "Number", "", PreferedAngle.X);
@@ -344,7 +346,7 @@ namespace AnimeStudio.FbxExport
             foreach (var stack in AnimStacks)
             {
                 var take = t.Child("Take", stack.Name);
-                take.Child("FileName", stack.Name + ".tak");
+                take.Child("FileName", stack.Name.Replace(' ', '_') + ".tak");
                 var (start, stop) = stack.TimeSpan();
                 take.Child("LocalTime", start, stop);
                 take.Child("ReferenceTime", start, stop);

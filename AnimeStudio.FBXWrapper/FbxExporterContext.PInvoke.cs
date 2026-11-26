@@ -16,10 +16,22 @@ namespace AnimeStudio.FbxInterop
         [DllImport(FbxDll.DllName)]
         private static extern void AsFbxDisposeContext(ref IntPtr ppContext);
 
-        private static void AsFbxSetFramePaths(IntPtr context, string[] framePaths) => AsFbxSetFramePaths(context, framePaths, framePaths.Length);
+        // the runtime can't pass an array of UTF-8 strings
+        private static void AsFbxSetFramePaths(IntPtr context, string[] framePaths)
+        {
+            var pointers = Array.ConvertAll(framePaths, Marshal.StringToCoTaskMemUTF8);
+            try
+            {
+                AsFbxSetFramePaths(context, pointers, pointers.Length);
+            }
+            finally
+            {
+                Array.ForEach(pointers, Marshal.FreeCoTaskMem);
+            }
+        }
 
         [DllImport(FbxDll.DllName)]
-        private static extern void AsFbxSetFramePaths(IntPtr context, [MarshalAs(UnmanagedType.LPUTF8Str)] string[] framePaths, int count);
+        private static extern void AsFbxSetFramePaths(IntPtr context, IntPtr[] framePaths, int count);
 
         [DllImport(FbxDll.DllName)]
         private static extern void AsFbxExportScene(IntPtr context);

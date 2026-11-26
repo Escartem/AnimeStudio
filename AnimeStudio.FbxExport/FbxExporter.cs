@@ -64,33 +64,34 @@ namespace AnimeStudio.FbxExport
         }
     }
 
-    // FbxAnimCurveFilterUnroll on XYZ curves: each key takes the equivalent Euler triple closest to the previous key, as is
-    // or flipped (x+180, 180-y, z+180), with any multiple of 360 per axis. The first key takes the smallest angles.
+    // like FbxAnimCurveFilterUnroll: each key takes the equivalent Euler angles closest to the previous key
     internal static class FbxEulerFilter
     {
         public static void Apply(FbxAnimCurve x, FbxAnimCurve y, FbxAnimCurve z, float precision)
         {
             var count = x.Values.Count;
-            if (count == 0 || y.Values.Count != count || z.Values.Count != count)
+            if (count < 2 || y.Values.Count != count || z.Values.Count != count)
                 return;
 
             x.Default = x.Values[0];
             y.Default = y.Values[0];
             z.Default = z.Values[0];
 
-            var raw = (X: (double)x.Values[0], Y: (double)y.Values[0], Z: (double)z.Values[0]);
-            var flipped = Flip(raw);
-            var previous = Sum(flipped) < Sum(raw) ? flipped : raw;
-            // Same arithmetic as the others, it turns -0 into 0.
-            previous = Closest(previous, previous);
-            Store(0, previous);
-
-            for (var i = 1; i < count; i++)
+            var previous = (X: 0.0, Y: 0.0, Z: 0.0);
+            for (var i = 0; i < count; i++)
             {
-                raw = (x.Values[i], y.Values[i], z.Values[i]);
-                var a = Closest(raw, previous);
-                var b = Closest(Flip(raw), previous);
-                previous = Distance(b, previous) < Distance(a, previous) ? b : a;
+                var raw = (X: (double)x.Values[i], Y: (double)y.Values[i], Z: (double)z.Values[i]);
+                // X and Z turn around the same axis there, only their sum or difference matters
+                if (Math.Abs(Math.Cos(raw.Y * Math.PI / 180)) < GimbalLock)
+                {
+                    previous = SplitTurn(raw, previous);
+                }
+                else
+                {
+                    var a = Closest(raw, previous);
+                    var b = Closest(Flip(raw), previous);
+                    previous = Distance(b, previous) <= Distance(a, previous) ? b : a;
+                }
                 Store(i, previous);
             }
 
@@ -102,18 +103,30 @@ namespace AnimeStudio.FbxExport
             }
         }
 
-        private static (double X, double Y, double Z) Flip((double X, double Y, double Z) v) =>
-            (v.X < 0 ? v.X + 180 : v.X - 180, v.Y < 0 ? -180 - v.Y : 180 - v.Y, v.Z < 0 ? v.Z + 180 : v.Z - 180);
+        private const double GimbalLock = 1e-6, Tie = 1e-9;
 
-        private static double Sum((double X, double Y, double Z) v) => Math.Abs(v.X) + Math.Abs(v.Y) + Math.Abs(v.Z);
+        private static (double X, double Y, double Z) SplitTurn((double X, double Y, double Z) v, (double X, double Y, double Z) previous)
+        {
+            var sign = Math.Sin(v.Y * Math.PI / 180) > 0 ? -1 : 1;
+            var turn = v.X + sign * v.Z;
+            turn += 360.0 * Math.Floor((previous.X + sign * previous.Z - turn) / 360.0 + 0.5 + Tie);
+            var x = (turn + previous.X - sign * previous.Z) / 2;
+            return (x, Unwrap(v.Y, previous.Y), sign * (turn - x));
+        }
+
+        private static (double X, double Y, double Z) Flip((double X, double Y, double Z) v) =>
+            (v.X + 180, 180 - v.Y, v.Z + 180);
 
         private static double Distance((double X, double Y, double Z) a, (double X, double Y, double Z) b) =>
-            Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z);
+            (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z);
 
-        // Whole turns only.
         private static (double X, double Y, double Z) Closest((double X, double Y, double Z) v, (double X, double Y, double Z) previous) =>
             (Unwrap(v.X, previous.X), Unwrap(v.Y, previous.Y), Unwrap(v.Z, previous.Z));
 
-        private static double Unwrap(double angle, double previous) => angle + 360.0 * Math.Round((previous - angle) / 360.0);
+        private static double Unwrap(double angle, double previous)
+        {
+            var turns = (previous - angle) / 360.0;
+            return angle + 360.0 * Math.Sign(turns) * Math.Max(0, Math.Ceiling(Math.Abs(turns) - 0.5 - Tie));
+        }
     }
 }
