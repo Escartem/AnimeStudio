@@ -29,7 +29,7 @@ namespace AnimeStudio.FbxCheck
             }
 
             var positional = args.Where(a => !a.StartsWith("--")).ToList();
-            if (positional.Count < 3)
+            if (positional.Count < 3 && positional.FirstOrDefault() != "fuzz")
             {
                 Console.Error.WriteLine("usage: AnimeStudio.FbxCheck <bundle folder> <GameObject name> <output folder> [--game SR] [--version 3] [--ascii] [--scale 1] [--clips a.anim,b.anim]");
                 return 2;
@@ -43,12 +43,18 @@ namespace AnimeStudio.FbxCheck
             NativeProbing.Install();
             Logger.Default = new ConsoleLogger();
 
+            if (args[0] == "fuzz")
+                return Batch.RunFuzz(args[1], ReadConfig(), int.Parse(Option("--count", "200")), int.Parse(Option("--seed", "0")), args.Contains("--keep"), !args.Contains("--set") && !args.Contains("--version"));
+
             var game = GameManager.GetGame(Option("--game", "SR"));
             if (game == null)
             {
                 Console.Error.WriteLine($"Unknown game, expected one of: {string.Join(", ", GameManager.Games)}");
                 return 2;
             }
+
+            if (positional[0] == "batch")
+                return RunBatch();
 
             var assetsManager = new AssetsManager { Game = game, Silent = true };
             var context = new StudioContext(assetsManager) { Game = game };
@@ -63,26 +69,7 @@ namespace AnimeStudio.FbxCheck
                 .ToList();
             Console.WriteLine($"{matches.Count} GameObject(s) named {name}");
 
-            var config = new ExportConfig
-            {
-                Uvs = new Dictionary<string, (bool, int)>
-                {
-                    ["UV0"] = (true, 0), ["UV1"] = (true, 1), ["UV2"] = (false, 0), ["UV3"] = (false, 0),
-                    ["UV4"] = (false, 0), ["UV5"] = (false, 0), ["UV6"] = (false, 0), ["UV7"] = (false, 0),
-                },
-                FbxVersion = int.Parse(Option("--version", "3")),
-                FbxFormat = args.Contains("--ascii") ? 1 : 0,
-                ScaleFactor = decimal.Parse(Option("--scale", "1"), System.Globalization.CultureInfo.InvariantCulture),
-            };
-            // any other ExportConfig property, like --set CastToBone=true
-            for (var a = 0; a + 1 < args.Length; a++)
-            {
-                if (args[a] != "--set")
-                    continue;
-                var (key, raw) = (args[a + 1].Split('=')[0], args[a + 1].Split('=')[1]);
-                var property = typeof(ExportConfig).GetProperty(key) ?? throw new ArgumentException($"no ExportConfig.{key}");
-                property.SetValue(config, Convert.ChangeType(raw, property.PropertyType, System.Globalization.CultureInfo.InvariantCulture));
-            }
+            var config = ReadConfig();
             var exporter = new AssetExporter(context, config);
 
             AnimationClip[] clips = null;
@@ -141,6 +128,34 @@ namespace AnimeStudio.FbxCheck
                 Console.WriteLine($"[{i}] parent={father} exported={exported} -> {dir}");
             }
             return 0;
+
+            int RunBatch() => Batch.Run(positional[1], positional[2], game, ReadConfig(), int.Parse(Option("--limit", "-1")), int.Parse(Option("--clips", "0")),
+                args.Contains("--materials"), args.Contains("--keep"), Option("--name", null));
+
+            ExportConfig ReadConfig()
+            {
+                var config = new ExportConfig
+                {
+                    Uvs = new Dictionary<string, (bool, int)>
+                    {
+                        ["UV0"] = (true, 0), ["UV1"] = (true, 1), ["UV2"] = (false, 0), ["UV3"] = (false, 0),
+                        ["UV4"] = (false, 0), ["UV5"] = (false, 0), ["UV6"] = (false, 0), ["UV7"] = (false, 0),
+                    },
+                    FbxVersion = int.Parse(Option("--version", "3")),
+                    FbxFormat = args.Contains("--ascii") ? 1 : 0,
+                    ScaleFactor = decimal.Parse(Option("--scale", "1"), System.Globalization.CultureInfo.InvariantCulture),
+                };
+                // any other ExportConfig property, like --set CastToBone=true
+                for (var a = 0; a + 1 < args.Length; a++)
+                {
+                    if (args[a] != "--set")
+                        continue;
+                    var (key, raw) = (args[a + 1].Split('=')[0], args[a + 1].Split('=')[1]);
+                    var property = typeof(ExportConfig).GetProperty(key) ?? throw new ArgumentException($"no ExportConfig.{key}");
+                    property.SetValue(config, Convert.ChangeType(raw, property.PropertyType, System.Globalization.CultureInfo.InvariantCulture));
+                }
+                return config;
+            }
         }
     }
 }
