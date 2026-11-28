@@ -78,6 +78,7 @@ namespace AnimeStudio.GUI.Core
         public bool ExportSkins { get; set; } = true;
         public bool ExportAnimations { get; set; } = true;
         public bool ExportBlendShape { get; set; } = true;
+        public bool SplitInBetweenShapes { get; set; } = true;
         public bool CastToBone { get; set; }
         public decimal BoneSize { get; set; } = 10;
         public decimal ScaleFactor { get; set; } = 1;
@@ -120,6 +121,7 @@ namespace AnimeStudio.GUI.Core
             ExportSkins = ExportSkins,
             ExportAnimations = ExportAnimations,
             ExportBlendShape = ExportBlendShape,
+            SplitInBetweenShapes = SplitInBetweenShapes,
             CastToBone = CastToBone,
             BoneSize = BoneSize,
             ScaleFactor = ScaleFactor,
@@ -154,6 +156,7 @@ namespace AnimeStudio.GUI.Core
             ExportSkins = source.ExportSkins;
             ExportAnimations = source.ExportAnimations;
             ExportBlendShape = source.ExportBlendShape;
+            SplitInBetweenShapes = source.SplitInBetweenShapes;
             CastToBone = source.CastToBone;
             BoneSize = source.BoneSize;
             ScaleFactor = source.ScaleFactor;

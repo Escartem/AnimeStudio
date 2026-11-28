@@ -95,7 +95,7 @@ namespace AnimeStudio
             }
         }
 
-        public List<StreamedFrame> ReadData()
+        public List<StreamedFrame> ReadFrames()
         {
             var frameList = new List<StreamedFrame>();
             var buffer = new byte[data.Length * 4];
@@ -107,7 +107,12 @@ namespace AnimeStudio
                     frameList.Add(new StreamedFrame(reader));
                 }
             }
+            return frameList;
+        }
 
+        public List<StreamedFrame> ReadData()
+        {
+            var frameList = ReadFrames();
             for (int frameIndex = 2; frameIndex < frameList.Count - 1; frameIndex++)
             {
                 var frame = frameList[frameIndex];

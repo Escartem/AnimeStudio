@@ -71,6 +71,8 @@
                         <CheckBox Content="Export skins" IsChecked="{Binding Draft.ExportSkins}" />
                         <CheckBox Content="Export animations" IsChecked="{Binding Draft.ExportAnimations}" />
                         <CheckBox Content="Export blendshape" IsChecked="{Binding Draft.ExportBlendShape}" />
+                        <CheckBox Content="Split in-between blendshapes" IsChecked="{Binding Draft.SplitInBetweenShapes}"
+                                  ToolTip.Tip="A blendshape made of several steps becomes one blendshape per step. Blender can't open the file otherwise." />
                         <CheckBox Content="All nodes cast to bone" IsChecked="{Binding Draft.CastToBone}" />
                         <CheckBox Content="Collect animations" IsChecked="{Binding Draft.CollectAnimations}" />
                         <CheckBox Content="Export materials" IsChecked="{Binding Draft.ExportMaterials}" />

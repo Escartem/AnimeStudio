@@ -106,6 +106,12 @@ namespace AnimeStudio.FbxExport
 
         public FbxMesh Mesh => Attribute as FbxMesh;
 
+        private static double Size(double scale) => Math.Abs(scale) < 1e-9 ? 1 : scale;
+
+        public bool IsFlat => Size(Scaling.X) != Scaling.X || Size(Scaling.Y) != Scaling.Y || Size(Scaling.Z) != Scaling.Z || Parent?.IsFlat == true;
+
+        public int Depth => Parent == null ? 0 : Parent.Depth + 1;
+
         // with the RSrs inherit type
         public DMat EvaluateGlobalTransform()
         {
@@ -113,6 +119,13 @@ namespace AnimeStudio.FbxExport
             if (Parent == null)
                 return local;
             return local * Parent.EvaluateGlobalTransform();
+        }
+
+        // skins can't be bound to an object without size, like those of a hidden canvas
+        public DMat EvaluateBindTransform()
+        {
+            var local = DMat.TRS(Translation, Rotation, new DVec3(Size(Scaling.X), Size(Scaling.Y), Size(Scaling.Z)));
+            return Parent == null ? local : local * Parent.EvaluateBindTransform();
         }
 
         public override FbxRecord Build(FbxScene scene)

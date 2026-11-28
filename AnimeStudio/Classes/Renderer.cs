@@ -22,6 +22,7 @@ namespace AnimeStudio
         public List<PPtr<Material>> m_Materials;
         public StaticBatchInfo m_StaticBatchInfo;
         public uint[] m_SubsetIndices;
+        public PPtr<Transform> m_StaticBatchRoot;
 
         protected Renderer(ObjectReader reader) : base(reader)
         {
@@ -31,6 +32,8 @@ namespace AnimeStudio
                 m_StaticBatchInfo = f.Struct("m_StaticBatchInfo", static (ref FieldReader s) => new StaticBatchInfo(ref s));
             else if (f.Has("m_SubsetIndices"))
                 m_SubsetIndices = f.Array<uint>("m_SubsetIndices");
+            if (f.Has("m_StaticBatchRoot"))
+                m_StaticBatchRoot = f.PPtr<Transform>("m_StaticBatchRoot");
         }
     }
 }

@@ -195,6 +195,15 @@ namespace AnimeStudio.FbxCheck
             if (sdk.Find(x => x.Name == "Connections").Children.Exists(x => x.Values[1] is not long))
                 return;
             var (a, b) = (sdk.Find(x => x.Name == "Objects").Children, managed.Find(x => x.Name == "Objects").Children);
+            // hidden skeletons have a bind pose
+            if (b.Exists(x => x.Name == "Pose" && (string)x.Values[2] == "BindPose"))
+            {
+                a.RemoveAll(x => x.Name == "Pose");
+                b.RemoveAll(x => x.Name == "Pose");
+            }
+            // rest poses come from the skeleton instead of the mesh
+            foreach (var cluster in a.Concat(b).Where(x => x.Name == "Deformer"))
+                cluster.Children.RemoveAll(x => x.Name is "TransformLink" or "TransformAssociateModel");
             // matrices are multiplied like in Unity
             foreach (var model in b.Where(x => x.Name == "Model"))
                 model.Children.Find(x => x.Name == "Properties70")?.Children.RemoveAll(x => (string)x.Values[0] == "InheritType");

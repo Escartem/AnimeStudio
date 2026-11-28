@@ -173,6 +173,29 @@ namespace AnimeStudio.FbxInterop
                     frameStack.Push(frame[i]);
                 }
             }
+
+            if (castToBone)
+            {
+                return;
+            }
+
+            ImportedHelpers.FindSkeletons(rootFrame, bonePaths, out var bones, out var scaledHolders);
+
+            foreach (var frame in bones)
+            {
+                if (_frameToNode[frame] != IntPtr.Zero && !bonePaths.Contains(frame.Path))
+                {
+                    AsFbxSetJointsNode_CastToBone(_pContext, _frameToNode[frame], _exportOptions.boneSize);
+                }
+            }
+
+            foreach (var frame in scaledHolders)
+            {
+                if (_frameToNode[frame] != IntPtr.Zero)
+                {
+                    AsFbxSetJointsNode_Generic(_pContext, _frameToNode[frame]);
+                }
+            }
         }
 
         internal void PrepareMaterials(int materialCount, int textureCount)

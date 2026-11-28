@@ -43,6 +43,9 @@ namespace AnimeStudio
             }
         }
 
+        // blender ignores the scale of bones, those are better as plain objects
+        public bool IsScaled => Math.Abs(LocalScale.X - 1) > 1e-3 || Math.Abs(LocalScale.Y - 1) > 1e-3 || Math.Abs(LocalScale.Z - 1) > 1e-3;
+
         public ImportedFrame(int childrenCount = 0)
         {
             children = new List<ImportedFrame>(childrenCount);
@@ -325,6 +328,49 @@ namespace AnimeStudio
 
     public static class ImportedHelpers
     {
+        public static HashSet<string> FindBonePaths(List<ImportedMesh> meshList)
+        {
+            var paths = new HashSet<string>();
+            foreach (var mesh in meshList)
+            {
+                if (mesh.BoneList == null)
+                    continue;
+                foreach (var bone in mesh.BoneList)
+                {
+                    if (bone.Path != null)
+                        paths.Add(bone.Path);
+                }
+            }
+            return paths;
+        }
+
+        // what is between two bones is a bone too
+        public static void FindSkeletons(ImportedFrame root, HashSet<string> bonePaths, out HashSet<ImportedFrame> bones, out List<ImportedFrame> scaledHolders)
+        {
+            var found = new HashSet<ImportedFrame>();
+            var holders = new List<ImportedFrame>();
+            Visit(root, root.Name, false);
+            bones = found;
+            scaledHolders = holders;
+
+            bool Visit(ImportedFrame frame, string path, bool inside)
+            {
+                var isBone = bonePaths.Contains(path);
+                var holdsBones = false;
+                var hasBones = isBone;
+                for (var i = 0; i < frame.Count; i++)
+                    holdsBones |= bonePaths.Contains(path + "/" + frame[i].Name);
+                var isScaledHolder = holdsBones && !isBone && !inside && frame.IsScaled;
+                if (isScaledHolder)
+                    holders.Add(frame);
+                for (var i = 0; i < frame.Count; i++)
+                    hasBones |= Visit(frame[i], path + "/" + frame[i].Name, inside || isBone || holdsBones && !isScaledHolder);
+                if (isBone || inside && hasBones)
+                    found.Add(frame);
+                return hasBones;
+            }
+        }
+
         public static ImportedMesh FindMesh(string path, List<ImportedMesh> importedMeshList)
         {
             foreach (var mesh in importedMeshList)

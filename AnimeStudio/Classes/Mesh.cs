@@ -734,7 +734,7 @@ namespace AnimeStudio
                 }
                 else
                 {
-                    throw new NotSupportedException("Failed getting triangles. Submesh topology is lines or points.");
+                    m_SubMesh.indexCount = 0;
                 }
             }
         }

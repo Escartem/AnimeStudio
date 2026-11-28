@@ -51,6 +51,7 @@ namespace AnimeStudio.CLI.Properties {
         public int fbxFormat => AppSettings.Get("fbxFormat", 0);
         public decimal scaleFactor => AppSettings.Get("scaleFactor", (decimal)1);
         public bool exportBlendShape => AppSettings.Get("exportBlendShape", true);
+        public bool splitInBetweenShapes => AppSettings.Get("splitInBetweenShapes", true);
         public bool castToBone => AppSettings.Get("castToBone", false);
         public bool restoreExtensionName => AppSettings.Get("restoreExtensionName", true);
         public bool enableFileLogging => AppSettings.Get("enableFileLogging", false);
@@ -80,6 +81,7 @@ namespace AnimeStudio.CLI.Properties {
             ExportSkins = exportSkins,
             ExportAnimations = exportAnimations,
             ExportBlendShape = exportBlendShape,
+            SplitInBetweenShapes = splitInBetweenShapes,
             CastToBone = castToBone,
             BoneSize = boneSize,
             ScaleFactor = scaleFactor,

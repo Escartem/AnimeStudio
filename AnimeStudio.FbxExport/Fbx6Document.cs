@@ -402,8 +402,8 @@ namespace AnimeStudio.FbxExport
         private FbxRecord Pose()
         {
             var pose = scene.BindPose;
-            var r = new FbxRecord("Pose", new FbxName("BindPose", "Pose"), "RestPose");
-            r.Child("Type", "RestPose");
+            var r = new FbxRecord("Pose", new FbxName("BindPose", "Pose"), pose.SubType);
+            r.Child("Type", pose.SubType);
             r.Child("Version", 100);
             r.Child("Properties60");
             r.Child("NbPoseNodes", pose.Nodes.Count);
@@ -462,6 +462,7 @@ namespace AnimeStudio.FbxExport
             indexes.NeverBlock = weights.NeverBlock = true;
             Values(r.Child("Transform"), cluster.Transform.ToArray());
             Values(r.Child("TransformLink"), cluster.TransformLink.ToArray());
+            Values(r.Child("TransformAssociateModel"), cluster.TransformAssociateModel.ToArray());
             return r;
         }
 

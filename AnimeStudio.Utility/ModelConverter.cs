@@ -21,8 +21,13 @@ namespace AnimeStudio
         private Dictionary<AnimationClip, string> boundAnimationPathDic = new Dictionary<AnimationClip, string>();
         private Dictionary<uint, string> bonePathHash = new Dictionary<uint, string>();
         private Dictionary<Texture2D, string> textureNameDictionary = new Dictionary<Texture2D, string>();
+        private Dictionary<Material, ImportedMaterial> materialDictionary = new Dictionary<Material, ImportedMaterial>();
+        private Dictionary<(ImportedFrame Parent, string Name), int> siblingNames = new Dictionary<(ImportedFrame, string), int>();
         private Dictionary<Transform, ImportedFrame> transformDictionary = new Dictionary<Transform, ImportedFrame>();
-        Dictionary<uint, string> morphChannelNames = new Dictionary<uint, string>();
+        private Dictionary<uint, string> morphChannelNames = new Dictionary<uint, string>();
+        private Dictionary<string, List<MorphTarget>> morphTargets = new Dictionary<string, List<MorphTarget>>();
+        // animations are relative to this object, unless their own component is known
+        private string animatedPath;
 
         public ModelConverter(GameObject m_GameObject, Options options, AnimationClip[] animationList = null)
         {
@@ -47,6 +52,7 @@ namespace AnimeStudio
                     animationClipHashSet.Add(animationClip);
                 }
             }
+            SeparateMeshesFromBones();
             ConvertAnimations();
         }
 
@@ -54,22 +60,29 @@ namespace AnimeStudio
         {
             this.options = options;
 
-            RootFrame = CreateFrame(rootName, Vector3.Zero, new Quaternion(0, 0, 0, 0), Vector3.One);
-            foreach (var m_GameObject in m_GameObjects)
+            RootFrame = CreateFrame(rootName, Vector3.Zero, new Quaternion(0, 0, 0, 1), Vector3.One);
+            var transforms = m_GameObjects.Select(x => x.m_Transform).ToHashSet();
+            transforms.RemoveWhere(x => HasParentIn(x, transforms));
+            foreach (var m_Transform in transforms)
             {
-                if (m_GameObject.m_Animator != null && animationList == null && this.options.collectAnimations)
-                {
-                    CollectAnimationClip(m_GameObject.m_Animator);
-                }
-
-                var m_Transform = m_GameObject.m_Transform;
                 ConvertTransforms(m_Transform, RootFrame);
                 CreateBonePathHash(m_Transform);
             }
-            foreach (var m_GameObject in m_GameObjects)
+            foreach (var m_Transform in transforms)
             {
-                var m_Transform = m_GameObject.m_Transform;
                 ConvertMeshRenderer(m_Transform);
+            }
+            if (transforms.Count == 1)
+            {
+                animatedPath = GetTransformPath(transforms.First());
+            }
+            if (animationList == null && this.options.collectAnimations)
+            {
+                foreach (var m_GameObject in m_GameObjects)
+                {
+                    if (m_GameObject.m_Animator != null)
+                        CollectAnimationClip(m_GameObject.m_Animator);
+                }
             }
             if (animationList != null)
             {
@@ -78,6 +91,7 @@ namespace AnimeStudio
                     animationClipHashSet.Add(animationClip);
                 }
             }
+            SeparateMeshesFromBones();
             ConvertAnimations();
         }
 
@@ -100,7 +114,19 @@ namespace AnimeStudio
                 }
             }
             }
+            SeparateMeshesFromBones();
             ConvertAnimations();
+        }
+
+        private static bool HasParentIn(Transform transform, HashSet<Transform> transforms)
+        {
+            while (transform.m_Father.TryGet(out var father))
+            {
+                if (transforms.Contains(father))
+                    return true;
+                transform = father;
+            }
+            return false;
         }
 
         private void InitWithAnimator(Animator m_Animator)
@@ -134,9 +160,7 @@ namespace AnimeStudio
                     RootFrame = frameList[frameList.Count - 1];
                     for (var i = frameList.Count - 2; i >= 0; i--)
                     {
-                        var frame = frameList[i];
-                        var parent = frameList[i + 1];
-                        parent.AddChild(frame);
+                        AddFrame(frameList[i + 1], frameList[i]);
                     }
                     ConvertTransforms(m_Transform, frameList[0]);
                 }
@@ -148,6 +172,7 @@ namespace AnimeStudio
                 CreateBonePathHash(m_Transform);
             }
 
+            animatedPath = GetTransformPath(m_Transform);
             ConvertMeshRenderer(m_Transform);
         }
 
@@ -189,6 +214,13 @@ namespace AnimeStudio
 
         private void CollectAnimationClip(Animator m_Animator)
         {
+            void Add(AnimationClip clip)
+            {
+                animationClipHashSet.Add(clip);
+                if (m_Animator.m_GameObject.TryGet(out var m_GameObject) && GetTransformPath(m_GameObject.m_Transform) is { } path)
+                    boundAnimationPathDic.TryAdd(clip, path);
+            }
+
             if (m_Animator.m_Controller.TryGet(out var m_Controller))
             {
                 switch (m_Controller)
@@ -201,7 +233,7 @@ namespace AnimeStudio
                                 {
                                     if (pptr.TryGet(out var m_AnimationClip))
                                     {
-                                        animationClipHashSet.Add(m_AnimationClip);
+                                        Add(m_AnimationClip);
                                     }
                                 }
                             }
@@ -214,7 +246,7 @@ namespace AnimeStudio
                             {
                                 if (pptr.TryGet(out var m_AnimationClip))
                                 {
-                                    animationClipHashSet.Add(m_AnimationClip);
+                                    Add(m_AnimationClip);
                                 }
                             }
                             break;
@@ -257,13 +289,45 @@ namespace AnimeStudio
             }
             else
             {
-                parent.AddChild(frame);
+                AddFrame(parent, frame);
             }
             foreach (var pptr in trans.m_Children)
             {
                 if (pptr.TryGet(out var child))
                     ConvertTransforms(child, frame);
             }
+        }
+
+        // objects are found by path but siblings can have the same name, the first one keeps it like in clips
+        private void AddFrame(ImportedFrame parent, ImportedFrame frame)
+        {
+            var name = frame.Name;
+            siblingNames.TryGetValue((parent, name), out var number);
+            while (!siblingNames.TryAdd((parent, frame.Name), 1))
+                frame.Name = $"{name} ({number++})";
+            if (number > 0)
+                siblingNames[(parent, name)] = number;
+            parent.AddChild(frame);
+        }
+
+        private ImportedFrame FindOrAddFrame(Transform transform)
+        {
+            var missing = new Stack<Transform>();
+            ImportedFrame frame;
+            while (!transformDictionary.TryGetValue(transform, out frame))
+            {
+                missing.Push(transform);
+                if (!transform.m_Father.TryGet(out transform))
+                    return null;
+            }
+            while (missing.TryPop(out transform))
+            {
+                var child = ConvertTransform(transform);
+                AddFrame(frame, child);
+                AddBonePathHash(transform);
+                frame = child;
+            }
+            return frame;
         }
 
         private void ConvertMeshRenderer(Renderer meshR)
@@ -277,6 +341,7 @@ namespace AnimeStudio
             iMesh.SubmeshList = new List<ImportedSubmesh>();
             var subHashSet = new HashSet<int>();
             var combine = false;
+            Transform batchRoot = null;
             int firstSubMesh = 0;
             if (meshR.m_StaticBatchInfo?.subMeshCount > 0)
             {
@@ -287,6 +352,7 @@ namespace AnimeStudio
                     subHashSet.Add(i);
                 }
                 combine = true;
+                meshR.m_StaticBatchRoot?.TryGet(out batchRoot);
             }
             else if (meshR.m_SubsetIndices?.Length > 0)
             {
@@ -350,10 +416,18 @@ namespace AnimeStudio
                 iMesh.SubmeshList.Add(iSubmesh);
             }
 
+            combine = combine && meshR is not SkinnedMeshRenderer;
+            var batchVertices = combine ? iMesh.SubmeshList.SelectMany(x => x.FaceList.SelectMany(y => y.VertexIndices), (x, i) => i + x.BaseVertex).ToHashSet() : null;
+
             // Shared vertex list
             iMesh.VertexList = new List<ImportedVertex>((int)mesh.m_VertexCount);
             for (var j = 0; j < mesh.m_VertexCount; j++)
             {
+                if (batchVertices?.Contains(j) == false)
+                {
+                    iMesh.VertexList.Add(null);
+                    continue;
+                }
                 var iVertex = new ImportedVertex();
                 //Vertices
                 int c = 3;
@@ -481,7 +555,7 @@ namespace AnimeStudio
                         var bone = new ImportedBone();
                         if (sMesh.m_Bones[i].TryGet(out var m_Transform))
                         {
-                            bone.Path = GetTransformPath(m_Transform);
+                            bone.Path = FindOrAddFrame(m_Transform)?.Path;
                         }
                         var convert = Matrix4x4.Scale(new Vector3(-1, 1, 1));
                         bone.Matrix = convert * mesh.m_BindPose[i] * convert;
@@ -526,6 +600,8 @@ namespace AnimeStudio
                         morphChannelNames[shapeChannel.nameHash] = shapeChannel.name;
 
                         channel.Name = shapeChannel.name.Split('.').Last();
+                        if (morph.Channels.Exists(x => x != channel && x.Name == channel.Name))
+                            channel.Name = shapeChannel.name;
                         channel.KeyframeList = new List<ImportedMorphKeyframe>(shapeChannel.frameCount);
                         var frameEnd = shapeChannel.frameIndex + shapeChannel.frameCount;
                         for (int frameIdx = shapeChannel.frameIndex; frameIdx < frameEnd; frameIdx++)
@@ -551,38 +627,92 @@ namespace AnimeStudio
                                 if (shape.hasNormals)
                                 {
                                     var morphNormal = morphVertex.normal;
-                                    destVertex.Vertex.Normal = new Vector3(-morphNormal.X, morphNormal.Y, morphNormal.Z);
+                                    destVertex.Vertex.Normal = sourceVertex.Normal + new Vector3(-morphNormal.X, morphNormal.Y, morphNormal.Z);
                                 }
                                 if (shape.hasTangents)
                                 {
                                     var morphTangent = morphVertex.tangent;
-                                    destVertex.Vertex.Tangent = new Vector4(-morphTangent.X, morphTangent.Y, morphTangent.Z, 0);
+                                    destVertex.Vertex.Tangent = sourceVertex.Tangent + new Vector4(-morphTangent.X, morphTangent.Y, morphTangent.Z, 0);
                                 }
                             }
                         }
+
+                        var target = new MorphTarget { Path = morph.Path, Names = new List<string> { channel.Name } };
+                        if (options.splitInBetweenShapes && channel.KeyframeList.Count > 1)
+                            SplitInBetweenShapes(morph, channel, target);
+                        if (!morphTargets.TryGetValue(shapeChannel.name, out var targets))
+                            morphTargets.Add(shapeChannel.name, targets = new List<MorphTarget>());
+                        targets.Add(target);
                     }
                 }
             }
 
-            //TODO combine mesh
             if (combine)
-            {
-                meshR.m_GameObject.TryGet(out var m_GameObject);
-                var frame = RootFrame.FindChild(m_GameObject.m_Name);
-                if (frame != null)
-                {
-                    frame.LocalPosition = RootFrame.LocalPosition;
-                    frame.LocalRotation = RootFrame.LocalRotation;
-                    while (frame.Parent != null)
-                    {
-                        frame = frame.Parent;
-                        frame.LocalPosition = RootFrame.LocalPosition;
-                        frame.LocalRotation = RootFrame.LocalRotation;
-                    }
-                }
-            }
+                SplitBatch(iMesh, transformDictionary[m_GameObject2.m_Transform], batchRoot);
 
             MeshList.Add(iMesh);
+        }
+
+        // a node is either a bone or a mesh, an object can be both
+        private void SeparateMeshesFromBones()
+        {
+            var bonePaths = ImportedHelpers.FindBonePaths(MeshList);
+            if (bonePaths.Count == 0)
+                return;
+            ImportedHelpers.FindSkeletons(RootFrame, bonePaths, out var bones, out _);
+            var bonesByPath = bones.ToDictionary(x => x.Path);
+            foreach (var mesh in MeshList)
+            {
+                if (mesh.Path == null || !bonesByPath.TryGetValue(mesh.Path, out var bone))
+                    continue;
+                var frame = CreateFrame(bone.Name + "_Mesh", Vector3.Zero, new Quaternion(0, 0, 0, 1), Vector3.One);
+                AddFrame(bone, frame);
+                foreach (var morph in MorphList.Where(x => x.Path == mesh.Path))
+                    morph.Path = frame.Path;
+                foreach (var target in morphTargets.Values.SelectMany(x => x).Where(x => x.Path == mesh.Path))
+                    target.Path = frame.Path;
+                mesh.Path = frame.Path;
+            }
+        }
+
+        // a static batch is a mesh for many objects, only the vertices of this one are kept, relative to it
+        private void SplitBatch(ImportedMesh iMesh, ImportedFrame frame, Transform batchRoot)
+        {
+            var vertices = new List<ImportedVertex>();
+            var newIndices = new Dictionary<int, int>();
+            var toLocal = AffineMatrix.World(frame).Inverse();
+            if (batchRoot != null && transformDictionary.TryGetValue(batchRoot, out var rootFrame))
+                toLocal = toLocal * AffineMatrix.World(rootFrame);
+            foreach (var submesh in iMesh.SubmeshList)
+            {
+                foreach (var face in submesh.FaceList)
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var index = face.VertexIndices[i] + submesh.BaseVertex;
+                        if (!newIndices.TryGetValue(index, out var newIndex))
+                        {
+                            newIndex = vertices.Count;
+                            newIndices.Add(index, newIndex);
+                            var vertex = iMesh.VertexList[index];
+                            vertex.Vertex = toLocal.Point(vertex.Vertex);
+                            vertex.Normal = toLocal.Normal(vertex.Normal);
+                            if (iMesh.hasTangent)
+                            {
+                                var tangent = toLocal.Direction(vertex.Tangent);
+                                vertex.Tangent = new Vector4(tangent.X, tangent.Y, tangent.Z, toLocal.IsMirrored ? -vertex.Tangent.W : vertex.Tangent.W);
+                            }
+                            vertices.Add(vertex);
+                        }
+                        face.VertexIndices[i] = newIndex;
+                    }
+                    // unity turned the faces of mirrored objects
+                    if (toLocal.IsMirrored)
+                        (face.VertexIndices[0], face.VertexIndices[2]) = (face.VertexIndices[2], face.VertexIndices[0]);
+                }
+                submesh.BaseVertex = 0;
+            }
+            iMesh.VertexList = vertices;
         }
 
         private static Mesh GetMesh(Renderer meshR)
@@ -618,15 +748,6 @@ namespace AnimeStudio
             return null;
         }
 
-        private string FixBonePath(AnimationClip m_AnimationClip, string path)
-        {
-            if (boundAnimationPathDic.TryGetValue(m_AnimationClip, out var basePath))
-            {
-                path = basePath + "/" + path;
-            }
-            return FixBonePath(path);
-        }
-
         private string FixBonePath(string path)
         {
             var frame = RootFrame.FindFrameByPath(path);
@@ -653,13 +774,17 @@ namespace AnimeStudio
                 {
                     options.materials.Add(mat);
                 }
-                iMat = ImportedHelpers.FindMaterial(mat.m_Name, MaterialList);
-                if (iMat != null)
+                if (materialDictionary.TryGetValue(mat, out iMat))
                 {
                     return iMat;
                 }
                 iMat = new ImportedMaterial();
+                materialDictionary.Add(mat, iMat);
                 iMat.Name = mat.m_Name;
+                for (int i = 1; ImportedHelpers.FindMaterial(iMat.Name, MaterialList) != null; i++)
+                {
+                    iMat.Name = $"{mat.m_Name} ({i})";
+                }
                 //default values
                 iMat.Diffuse = new Color(0.8f, 0.8f, 0.8f, 1);
                 iMat.Ambient = new Color(0.2f, 0.2f, 0.2f, 1);
@@ -809,259 +934,252 @@ namespace AnimeStudio
                 iAnim.TrackList = new List<ImportedAnimationKeyframedTrack>();
                 AnimationList.Add(iAnim);
                 if (animationClip.m_Legacy)
-                {
-                    foreach (var m_CompressedRotationCurve in animationClip.m_CompressedRotationCurves)
-                    {
-                        var track = iAnim.FindTrack(FixBonePath(animationClip, m_CompressedRotationCurve.m_Path));
-
-                        var numKeys = m_CompressedRotationCurve.m_Times.m_NumItems;
-                        var data = m_CompressedRotationCurve.m_Times.UnpackInts();
-                        var times = new float[numKeys];
-                        int t = 0;
-                        for (int i = 0; i < numKeys; i++)
-                        {
-                            t += data[i];
-                            times[i] = t * 0.01f;
-                        }
-                        var quats = m_CompressedRotationCurve.m_Values.UnpackQuats();
-
-                        for (int i = 0; i < numKeys; i++)
-                        {
-                            var quat = quats[i];
-                            var value = new Quaternion(quat.X, -quat.Y, -quat.Z, quat.W);
-                            track.Rotations.Add(new ImportedKeyframe<Quaternion>(times[i], value));
-                        }
-                    }
-                    foreach (var m_RotationCurve in animationClip.m_RotationCurves)
-                    {
-                        var track = iAnim.FindTrack(FixBonePath(animationClip, m_RotationCurve.path));
-                        foreach (var m_Curve in m_RotationCurve.curve.m_Curve)
-                        {
-                            var value = new Quaternion(m_Curve.value.X, -m_Curve.value.Y, -m_Curve.value.Z, m_Curve.value.W);
-                            track.Rotations.Add(new ImportedKeyframe<Quaternion>(m_Curve.time, value));
-                        }
-                    }
-                    foreach (var m_PositionCurve in animationClip.m_PositionCurves)
-                    {
-                        var track = iAnim.FindTrack(FixBonePath(animationClip, m_PositionCurve.path));
-                        foreach (var m_Curve in m_PositionCurve.curve.m_Curve)
-                        {
-                            track.Translations.Add(new ImportedKeyframe<Vector3>(m_Curve.time, new Vector3(-m_Curve.value.X, m_Curve.value.Y, m_Curve.value.Z)));
-                        }
-                    }
-                    foreach (var m_ScaleCurve in animationClip.m_ScaleCurves)
-                    {
-                        var track = iAnim.FindTrack(FixBonePath(animationClip, m_ScaleCurve.path));
-                        foreach (var m_Curve in m_ScaleCurve.curve.m_Curve)
-                        {
-                            track.Scalings.Add(new ImportedKeyframe<Vector3>(m_Curve.time, new Vector3(m_Curve.value.X, m_Curve.value.Y, m_Curve.value.Z)));
-                        }
-                    }
-                    if (animationClip.m_EulerCurves != null)
-                    {
-                        foreach (var m_EulerCurve in animationClip.m_EulerCurves)
-                        {
-                            var track = iAnim.FindTrack(FixBonePath(animationClip, m_EulerCurve.path));
-                            foreach (var m_Curve in m_EulerCurve.curve.m_Curve)
-                            {
-                                track.EulerRotations.Add(new ImportedKeyframe<Vector3>(m_Curve.time, new Vector3(m_Curve.value.X, -m_Curve.value.Y, -m_Curve.value.Z)));
-                            }
-                        }
-                    }
-                    foreach (var m_FloatCurve in animationClip.m_FloatCurves)
-                    {
-                        if (m_FloatCurve.classID == ClassIDType.SkinnedMeshRenderer) //BlendShape
-                        {
-                            var channelName = m_FloatCurve.attribute;
-                            int dotPos = channelName.IndexOf('.');
-                            if (dotPos >= 0)
-                            {
-                                channelName = channelName.Substring(dotPos + 1);
-                            }
-
-                            var path = GetPathByChannelName(channelName);
-                            if (string.IsNullOrEmpty(path))
-                            {
-                                path = FixBonePath(animationClip, m_FloatCurve.path);
-                            }
-                            var track = iAnim.FindTrack(path, channelName);
-                            if (track.BlendShape == null)
-                            {
-                                track.BlendShape = new ImportedBlendShape();
-                                track.BlendShape.ChannelName = channelName;
-                            }
-                            foreach (var m_Curve in m_FloatCurve.curve.m_Curve)
-                            {
-                                track.BlendShape.Keyframes.Add(new ImportedKeyframe<float>(m_Curve.time, m_Curve.value));
-                            }
-                        }
-                    }
-                }
+                    ConvertLegacyClip(animationClip, iAnim);
                 else
+                    ConvertMuscleClip(animationClip, iAnim);
+                iAnim.TrackList.RemoveAll(x => x.Path == null);
+                foreach (var track in iAnim.TrackList)
                 {
-                    var m_Clip = animationClip.m_MuscleClip.m_Clip;
-                    var streamedFrames = m_Clip.m_StreamedClip.ReadData();
-                    var m_ClipBindingConstant = animationClip.m_ClipBindingConstant ?? m_Clip.ConvertValueArrayToGenericBinding();
-                    var m_ACLClip = m_Clip.m_ACLClip;
-                    var aclCount = m_ACLClip.CurveCount;
-                    if (m_ACLClip.IsSet && options.game.Hooks.AclFormat != AclFormat.StarRail)
-                    {
-                        m_ACLClip.Process(options.game, out var values, out var times);
-                        for (int frameIndex = 0; frameIndex < times.Length; frameIndex++)
-                        {
-                            var time = times[frameIndex];
-                            var frameOffset = frameIndex * m_ACLClip.CurveCount;
-                            for (int curveIndex = 0; curveIndex < m_ACLClip.CurveCount;)
-                            {
-                                var index = curveIndex;
-                                ReadCurveData(iAnim, m_ClipBindingConstant, index, time, values, (int)frameOffset, ref curveIndex);
-                            }
-
-                        }
-                    }
-                    for (int frameIndex = 1; frameIndex < streamedFrames.Count - 1; frameIndex++)
-                    {
-                        var frame = streamedFrames[frameIndex];
-                        var streamedValues = frame.keyList.Select(x => x.value).ToArray();
-                        for (int curveIndex = 0; curveIndex < frame.keyList.Count;)
-                        {
-                            var index = frame.keyList[curveIndex].index;
-                            if (options.game.Hooks.AclFormat != AclFormat.StarRail)
-                                index += (int)aclCount;
-                            ReadCurveData(iAnim, m_ClipBindingConstant, index, frame.time, streamedValues, 0, ref curveIndex);
-                        }
-                    }
-                    var m_DenseClip = m_Clip.m_DenseClip;
-                    var streamCount = m_Clip.m_StreamedClip.curveCount;
-                    for (int frameIndex = 0; frameIndex < m_DenseClip.m_FrameCount; frameIndex++)
-                    {
-                        var time = m_DenseClip.m_BeginTime + frameIndex / m_DenseClip.m_SampleRate;
-                        var frameOffset = frameIndex * m_DenseClip.m_CurveCount;
-                        for (int curveIndex = 0; curveIndex < m_DenseClip.m_CurveCount;)
-                        {
-                            var index = streamCount + curveIndex;
-                            if (options.game.Hooks.AclFormat != AclFormat.StarRail)
-                                index += (int)aclCount;
-                            ReadCurveData(iAnim, m_ClipBindingConstant, (int)index, time, m_DenseClip.m_SampleArray, (int)frameOffset, ref curveIndex);
-                        }
-                    }
-                    if (m_ACLClip.IsSet && options.game.Hooks.AclFormat == AclFormat.StarRail)
-                    {
-                        m_ACLClip.Process(options.game, out var values, out var times);
-                        for (int frameIndex = 0; frameIndex < times.Length; frameIndex++)
-                        {
-                            var time = times[frameIndex];
-                            var frameOffset = frameIndex * m_ACLClip.CurveCount;
-                            for (int curveIndex = 0; curveIndex < m_ACLClip.CurveCount;)
-                            {
-                                var index = (int)(curveIndex + m_DenseClip.m_CurveCount + streamCount);
-                                ReadCurveData(iAnim, m_ClipBindingConstant, index, time, values, (int)frameOffset, ref curveIndex);
-                            }
-
-                        }
-                    }
-                    if (m_Clip.m_ConstantClip != null)
-                    {
-                        var m_ConstantClip = m_Clip.m_ConstantClip;
-                        var denseCount = m_Clip.m_DenseClip.m_CurveCount;
-                        var time2 = 0.0f;
-                        for (int i = 0; i < 2; i++)
-                        {
-                            for (int curveIndex = 0; curveIndex < m_ConstantClip.data.Length;)
-                            {
-                                var index = aclCount + streamCount + denseCount + curveIndex;
-                                ReadCurveData(iAnim, m_ClipBindingConstant, (int)index, time2, m_ConstantClip.data, 0, ref curveIndex);
-                            }
-                            time2 = animationClip.m_MuscleClip.m_StopTime;
-                        }
-                    }
+                    RemoveStillKeys(track.Translations);
+                    RemoveStillKeys(track.Rotations);
+                    RemoveStillKeys(track.Scalings);
+                    if (track.BlendShape != null)
+                        RemoveStillKeys(track.BlendShape.Keyframes);
                 }
             }
         }
 
-        private void ReadCurveData(ImportedKeyframedAnimation iAnim, AnimationClipBindingConstant m_ClipBindingConstant, int index, float time, float[] data, int offset, ref int curveIndex)
+        private static void RemoveStillKeys<T>(List<ImportedKeyframe<T>> keys) where T : IEquatable<T>
         {
-            var binding = m_ClipBindingConstant.FindBinding(index);
-            if (binding.typeID == ClassIDType.SkinnedMeshRenderer) //BlendShape
-            {
-                var channelName = GetChannelNameFromHash(binding.attribute);
-                if (string.IsNullOrEmpty(channelName))
-                {
-                    curveIndex++;
-                    return;
-                }
-                int dotPos = channelName.IndexOf('.');
-                if (dotPos >= 0)
-                {
-                    channelName = channelName.Substring(dotPos + 1);
-                }
+            if (keys.Count > 2 && keys.TrueForAll(x => x.value.Equals(keys[0].value)))
+                keys.RemoveRange(1, keys.Count - 2);
+        }
 
-                var path = GetPathByChannelName(channelName);
-                if (string.IsNullOrEmpty(path))
-                {
-                    path = FixBonePath(GetPathFromHash(binding.path));
-                }
-                var track = iAnim.FindTrack(path, channelName);
-                if (track.BlendShape == null)
-                {
-                    track.BlendShape = new ImportedBlendShape();
-                    track.BlendShape.ChannelName = channelName;
-                }
-                track.BlendShape.Keyframes.Add(new ImportedKeyframe<float>(time, data[curveIndex++ + offset]));
-            }
-            else if (binding.typeID == ClassIDType.Transform)
+        private void ConvertLegacyClip(AnimationClip animationClip, ImportedKeyframedAnimation iAnim)
+        {
+            foreach (var m_CompressedRotationCurve in animationClip.m_CompressedRotationCurves)
             {
-                var path = FixBonePath(GetPathFromHash(binding.path));
-                var track = iAnim.FindTrack(path);
+                var track = iAnim.FindTrack(FindAnimatedPath(animationClip, m_CompressedRotationCurve.m_Path));
 
-                switch (binding.attribute)
+                var numKeys = m_CompressedRotationCurve.m_Times.m_NumItems;
+                var data = m_CompressedRotationCurve.m_Times.UnpackInts();
+                var times = new float[numKeys];
+                int t = 0;
+                for (int i = 0; i < numKeys; i++)
                 {
-                    case 1:
-                        track.Translations.Add(new ImportedKeyframe<Vector3>(time, new Vector3
-                        (
-                            -data[curveIndex++ + offset],
-                            data[curveIndex++ + offset],
-                            data[curveIndex++ + offset]
-                        )));
-                        break;
-                    case 2:
-                        track.Rotations.Add(new ImportedKeyframe<Quaternion>(time, new Quaternion
-                        (
-                            data[curveIndex++ + offset],
-                            -data[curveIndex++ + offset],
-                            -data[curveIndex++ + offset],
-                            data[curveIndex++ + offset]
-                        )));
-                        break;
-                    case 3:
-                        track.Scalings.Add(new ImportedKeyframe<Vector3>(time, new Vector3
-                        (
-                            data[curveIndex++ + offset],
-                            data[curveIndex++ + offset],
-                            data[curveIndex++ + offset]
-                        )));
-                        break;
-                    case 4:
-                        track.EulerRotations.Add(new ImportedKeyframe<Vector3>(time, new Vector3
-                        (
-                            data[curveIndex++ + offset],
-                            -data[curveIndex++ + offset],
-                            -data[curveIndex++ + offset]
-                        )));
-                        break;
-                    default:
-                        curveIndex++;
-                        break;
+                    t += data[i];
+                    times[i] = t * 0.01f;
+                }
+                var quats = m_CompressedRotationCurve.m_Values.UnpackQuats();
+
+                for (int i = 0; i < numKeys; i++)
+                    track.Rotations.Add(new ImportedKeyframe<Quaternion>(times[i], Mirror(quats[i])));
+            }
+            foreach (var m_RotationCurve in animationClip.m_RotationCurves)
+            {
+                var track = iAnim.FindTrack(FindAnimatedPath(animationClip, m_RotationCurve.path));
+                CurveSampler.Sample(m_RotationCurve.curve.m_Curve, animationClip.m_SampleRate, (time, v) =>
+                    track.Rotations.Add(new ImportedKeyframe<Quaternion>(time, Mirror(new Quaternion(v[0], v[1], v[2], v[3])))));
+            }
+            foreach (var m_PositionCurve in animationClip.m_PositionCurves)
+            {
+                var track = iAnim.FindTrack(FindAnimatedPath(animationClip, m_PositionCurve.path));
+                CurveSampler.Sample(m_PositionCurve.curve.m_Curve, animationClip.m_SampleRate, (time, v) =>
+                    track.Translations.Add(new ImportedKeyframe<Vector3>(time, new Vector3(-v[0], v[1], v[2]))));
+            }
+            foreach (var m_ScaleCurve in animationClip.m_ScaleCurves)
+            {
+                var track = iAnim.FindTrack(FindAnimatedPath(animationClip, m_ScaleCurve.path));
+                CurveSampler.Sample(m_ScaleCurve.curve.m_Curve, animationClip.m_SampleRate, (time, v) =>
+                    track.Scalings.Add(new ImportedKeyframe<Vector3>(time, new Vector3(v[0], v[1], v[2]))));
+            }
+            if (animationClip.m_EulerCurves != null)
+            {
+                foreach (var m_EulerCurve in animationClip.m_EulerCurves)
+                {
+                    var track = iAnim.FindTrack(FindAnimatedPath(animationClip, m_EulerCurve.path));
+                    CurveSampler.Sample(m_EulerCurve.curve.m_Curve, animationClip.m_SampleRate, (time, v) =>
+                        track.Rotations.Add(new ImportedKeyframe<Quaternion>(time, Mirror(EulerToQuaternion(v[0], v[1], v[2])))));
                 }
             }
-            else
+            foreach (var m_FloatCurve in animationClip.m_FloatCurves)
             {
-                curveIndex++;
+                if (m_FloatCurve.classID != ClassIDType.SkinnedMeshRenderer) //BlendShape
+                    continue;
+                var add = CreateBlendShapeTarget(iAnim, FindAnimatedPath(animationClip, m_FloatCurve.path), m_FloatCurve.attribute);
+                if (add != null)
+                    CurveSampler.Sample(m_FloatCurve.curve.m_Curve, animationClip.m_SampleRate, add);
             }
+        }
+
+        private void ConvertMuscleClip(AnimationClip animationClip, ImportedKeyframedAnimation iAnim)
+        {
+            var m_Clip = animationClip.m_MuscleClip.m_Clip;
+            var bindings = animationClip.m_ClipBindingConstant ?? m_Clip.ConvertValueArrayToGenericBinding();
+            var targets = new Dictionary<int, CurveTarget>();
+            var m_ACLClip = m_Clip.m_ACLClip;
+            var m_DenseClip = m_Clip.m_DenseClip;
+            var streamCount = (int)m_Clip.m_StreamedClip.curveCount;
+            var denseCount = (int)m_DenseClip.m_CurveCount;
+            var aclCount = (int)m_ACLClip.CurveCount;
+            var aclLast = options.game.Hooks.AclFormat == AclFormat.StarRail;
+
+            void AddKeys(int firstCurve, int count, float time, float[] values, int offset)
+            {
+                for (int i = 0; i < count;)
+                {
+                    if (!targets.TryGetValue(firstCurve + i, out var target))
+                    {
+                        target = CreateTarget(animationClip, iAnim, bindings.FindBinding(firstCurve + i));
+                        targets.Add(firstCurve + i, target);
+                    }
+                    if (i + target.Size <= count)
+                        target.Add?.Invoke(time, values.AsSpan(offset + i, target.Size));
+                    i += target.Size;
+                }
+            }
+
+            if (m_ACLClip.IsSet)
+            {
+                m_ACLClip.Process(options.game, out var values, out var times);
+                for (int i = 0; i < times.Length; i++)
+                    AddKeys(aclLast ? streamCount + denseCount : 0, aclCount, times[i], values, i * aclCount);
+            }
+            var firstStreamed = aclLast ? 0 : aclCount;
+            if (streamCount > 0)
+            {
+                CurveSampler.Sample(m_Clip.m_StreamedClip, animationClip.m_SampleRate, animationClip.m_MuscleClip.m_StopTime,
+                    (time, values) => AddKeys(firstStreamed, streamCount, time, values, 0));
+            }
+            for (int i = 0; i < m_DenseClip.m_FrameCount; i++)
+                AddKeys(firstStreamed + streamCount, denseCount, m_DenseClip.m_BeginTime + i / m_DenseClip.m_SampleRate, m_DenseClip.m_SampleArray, i * denseCount);
+            if (m_Clip.m_ConstantClip != null)
+            {
+                var data = m_Clip.m_ConstantClip.data;
+                AddKeys(aclCount + streamCount + denseCount, data.Length, 0, data, 0);
+                AddKeys(aclCount + streamCount + denseCount, data.Length, animationClip.m_MuscleClip.m_StopTime, data, 0);
+            }
+        }
+
+        private sealed record CurveTarget(int Size, CurveSampler.AddKey Add);
+
+        private CurveTarget CreateTarget(AnimationClip animationClip, ImportedKeyframedAnimation iAnim, GenericBinding binding)
+        {
+            if (binding?.typeID == ClassIDType.SkinnedMeshRenderer) //BlendShape
+            {
+                return new CurveTarget(1, morphChannelNames.TryGetValue(binding.attribute, out var name)
+                    ? CreateBlendShapeTarget(iAnim, FindAnimatedPath(animationClip, GetPathFromHash(binding.path)), name) : null);
+            }
+            if (binding?.typeID != ClassIDType.Transform || binding.attribute is < 1 or > 4)
+                return new CurveTarget(1, null);
+
+            var size = binding.attribute == 2 ? 4 : 3;
+            var path = FindAnimatedPath(animationClip, GetPathFromHash(binding.path));
+            if (path == null)
+                return new CurveTarget(size, null);
+            var track = iAnim.FindTrack(path);
+            return new CurveTarget(size, binding.attribute switch
+            {
+                1 => (time, v) => track.Translations.Add(new ImportedKeyframe<Vector3>(time, new Vector3(-v[0], v[1], v[2]))),
+                2 => (time, v) => track.Rotations.Add(new ImportedKeyframe<Quaternion>(time, Mirror(new Quaternion(v[0], v[1], v[2], v[3])))),
+                3 => (time, v) => track.Scalings.Add(new ImportedKeyframe<Vector3>(time, new Vector3(v[0], v[1], v[2]))),
+                _ => (time, v) => track.Rotations.Add(new ImportedKeyframe<Quaternion>(time, Mirror(EulerToQuaternion(v[0], v[1], v[2])))),
+            });
+        }
+
+        private static Quaternion Mirror(Quaternion q)
+        {
+            var length = (float)Math.Sqrt((double)q.X * q.X + (double)q.Y * q.Y + (double)q.Z * q.Z + (double)q.W * q.W);
+            return length > 0 ? new Quaternion(q.X / length, -q.Y / length, -q.Z / length, q.W / length) : new Quaternion(0, 0, 0, 1);
+        }
+
+        // degrees, around Z, then X, then Y
+        private static Quaternion EulerToQuaternion(float x, float y, float z)
+        {
+            const double toHalfRadians = Math.PI / 360;
+            var (sx, cx) = Math.SinCos(x * toHalfRadians);
+            var (sy, cy) = Math.SinCos(y * toHalfRadians);
+            var (sz, cz) = Math.SinCos(z * toHalfRadians);
+            return new Quaternion(
+                (float)(cy * sx * cz + sy * cx * sz),
+                (float)(sy * cx * cz - cy * sx * sz),
+                (float)(cy * cx * sz - sy * sx * cz),
+                (float)(cy * cx * cz + sy * sx * sz));
+        }
+
+        // paths start at the object that has the animation, or at any other when nothing is there
+        private string FindAnimatedPath(AnimationClip animationClip, string path)
+        {
+            if (!boundAnimationPathDic.TryGetValue(animationClip, out var basePath))
+                basePath = animatedPath;
+            if (path.Length == 0)
+                return basePath;
+            return (basePath != null ? FixBonePath(basePath + "/" + path) : null) ?? FixBonePath(path);
+        }
+
+        private CurveSampler.AddKey CreateBlendShapeTarget(ImportedKeyframedAnimation iAnim, string path, string attribute)
+        {
+            const string prefix = "blendShape.";
+            if (attribute.StartsWith(prefix, StringComparison.Ordinal))
+                attribute = attribute.Substring(prefix.Length);
+            if (!morphTargets.TryGetValue(attribute, out var targets))
+                return null;
+            var target = targets.Find(x => x.Path == path) ?? targets[0];
+            var keys = target.Names.ConvertAll(name =>
+            {
+                var track = iAnim.FindTrack(target.Path, name);
+                track.BlendShape ??= new ImportedBlendShape { ChannelName = name };
+                return track.BlendShape.Keyframes;
+            });
+            return (time, v) =>
+            {
+                for (int i = 0; i < keys.Count; i++)
+                    keys[i].Add(new ImportedKeyframe<float>(time, target.Weights == null ? v[0] : GetInBetweenWeight(target.Weights, i, v[0])));
+            };
+        }
+
+        private sealed class MorphTarget
+        {
+            public string Path;
+            public List<string> Names;
+            public float[] Weights;
+        }
+
+        // a shape can go through others on its way, each one gets a channel and the last one keeps the name
+        private static void SplitInBetweenShapes(ImportedMorph morph, ImportedMorphChannel channel, MorphTarget target)
+        {
+            target.Names.Clear();
+            target.Weights = channel.KeyframeList.Select(x => x.Weight).ToArray();
+            var last = channel.KeyframeList.Count - 1;
+            for (int i = 0; i < last; i++)
+            {
+                var name = FormattableString.Invariant($"{channel.Name}_{channel.KeyframeList[i].Weight:0.#}");
+                target.Names.Add(name);
+                channel.KeyframeList[i].Weight = 100;
+                morph.Channels.Insert(morph.Channels.Count - 1, new ImportedMorphChannel { Name = name, KeyframeList = new List<ImportedMorphKeyframe> { channel.KeyframeList[i] } });
+            }
+            target.Names.Add(channel.Name);
+            channel.KeyframeList[last].Weight = 100;
+            channel.KeyframeList.RemoveRange(0, last);
+        }
+
+        // at most two shapes at once, the one before the weight goes away while the next one comes
+        private static float GetInBetweenWeight(float[] weights, int index, float weight)
+        {
+            var from = index > 0 ? weights[index - 1] : 0;
+            var full = weights[index];
+            if (weight <= full || index == weights.Length - 1)
+                return weight <= from && index > 0 ? 0 : full > from ? 100 * (weight - from) / (full - from) : weight;
+            var next = weights[index + 1];
+            return weight >= next ? 0 : 100 * (next - weight) / (next - full);
         }
 
         private string GetPathFromHash(uint hash)
         {
+            if (hash == 0)
+            {
+                return string.Empty;
+            }
             bonePathHash.TryGetValue(hash, out var boneName);
             if (string.IsNullOrEmpty(boneName))
             {
@@ -1076,6 +1194,16 @@ namespace AnimeStudio
 
         private void CreateBonePathHash(Transform m_Transform)
         {
+            AddBonePathHash(m_Transform);
+            foreach (var pptr in m_Transform.m_Children)
+            {
+                if (pptr.TryGet(out var child))
+                    CreateBonePathHash(child);
+            }
+        }
+
+        private void AddBonePathHash(Transform m_Transform)
+        {
             var name = GetTransformPathByFather(m_Transform);
             var crc = new SevenZip.CRC();
             var bytes = Encoding.UTF8.GetBytes(name);
@@ -1089,11 +1217,6 @@ namespace AnimeStudio
                 bytes = Encoding.UTF8.GetBytes(name);
                 crc.Update(bytes, 0, (uint)bytes.Length);
                 bonePathHash[crc.GetDigest()] = name;
-            }
-            foreach (var pptr in m_Transform.m_Children)
-            {
-                if (pptr.TryGet(out var child))
-                    CreateBonePathHash(child);
             }
         }
 
@@ -1142,38 +1265,12 @@ namespace AnimeStudio
             }
         }
 
-        private string GetPathByChannelName(string channelName)
-        {
-            foreach (var morph in MorphList)
-            {
-                foreach (var channel in morph.Channels)
-                {
-                    if (channel.Name == channelName)
-                    {
-                        return morph.Path;
-                    }
-                }
-            }
-            return null;
-        }
-
-        private string GetChannelNameFromHash(uint attribute)
-        {
-            if (morphChannelNames.TryGetValue(attribute, out var name))
-            {
-                return name;
-            }
-            else
-            {
-                return null;
-            }
-        }
-
         public record Options
         {
             public ImageFormat imageFormat;
             public Game game;
             public bool collectAnimations;
+            public bool splitInBetweenShapes;
             public bool exportMaterials;
             public HashSet<Material> materials;
             public Dictionary<string, (bool, int)> uvs;

@@ -16,6 +16,7 @@ namespace AnimeStudio.FbxExport
         private readonly Dictionary<ImportedFrame, FbxNode> frameToNode = new();
         private readonly List<(string Name, FbxMaterial Material)> createdMaterials = new();
         private readonly Dictionary<string, FbxTexture> createdTextures = new();
+        private readonly Dictionary<FbxNode, DMat> restPoses = new();
         private readonly HashSet<string> textureFiles = new(StringComparer.OrdinalIgnoreCase);
         private HashSet<string> framePaths;
 
@@ -46,6 +47,8 @@ namespace AnimeStudio.FbxExport
                 SetJointsFromImportedMeshes();
                 foreach (var meshFrame in meshFrames)
                     ExportMesh(frameToNode[meshFrame], ImportedHelpers.FindMesh(meshFrame.Path, imported.MeshList));
+                if (restPoses.Keys.Any(x => x.IsFlat))
+                    UseBindPose();
             }
             else
             {
@@ -132,19 +135,33 @@ namespace AnimeStudio.FbxExport
             FbxScene.Connect(attribute, node);
         }
 
+        // without it programs start from the current pose, and nothing comes out of a skeleton without size
+        private void UseBindPose()
+        {
+            scene.BindPose.IsBind = true;
+            for (var i = 0; i < scene.BindPose.Nodes.Count; i++)
+            {
+                var node = scene.BindPose.Nodes[i].Item1;
+                scene.BindPose.Nodes[i] = (node, restPoses.TryGetValue(node, out var rest) ? rest : node.EvaluateBindTransform());
+            }
+        }
+
+        private static FbxNode FindSkeleton(FbxNode bone)
+        {
+            var skeleton = bone.Parent;
+            for (var node = bone.Parent; node != null; node = node.Parent)
+            {
+                if (node.Attribute is FbxSkeletonAttribute)
+                    skeleton = node.Parent;
+            }
+            return skeleton;
+        }
+
         private void SetJointsFromImportedMeshes()
         {
             if (!options.ExportSkins)
                 return;
-            var bonePaths = new HashSet<string>();
-            foreach (var mesh in imported.MeshList)
-            {
-                if (mesh.BoneList == null)
-                    continue;
-                foreach (var bone in mesh.BoneList)
-                    bonePaths.Add(bone.Path);
-            }
-            SetJointsNode(bonePaths, options.CastToBone);
+            SetJointsNode(ImportedHelpers.FindBonePaths(imported.MeshList), options.CastToBone);
         }
 
         private void SetJointsNode(HashSet<string> bonePaths, bool castToBone)
@@ -172,6 +189,19 @@ namespace AnimeStudio.FbxExport
                 }
                 for (var i = frame.Count - 1; i >= 0; i--)
                     frameStack.Push(frame[i]);
+            }
+            if (castToBone)
+                return;
+            ImportedHelpers.FindSkeletons(imported.RootFrame, bonePaths, out var bones, out var scaledHolders);
+            foreach (var frame in bones)
+            {
+                if (frameToNode[frame] is { } node && !bonePaths.Contains(frame.Path))
+                    SetNodeAttribute(node, scene.Create(new FbxSkeletonAttribute { Size = options.BoneSize }));
+            }
+            foreach (var frame in scaledHolders)
+            {
+                if (frameToNode[frame] is { } node)
+                    SetNodeAttribute(node, scene.Create(new FbxNullAttribute { LookNone = true }));
             }
         }
 
@@ -329,21 +359,33 @@ namespace AnimeStudio.FbxExport
             if (hasBones)
             {
                 var skin = scene.Create(new FbxSkin());
-                var meshMatrix = frameNode.EvaluateGlobalTransform();
+                var bones = new DMat[totalBoneCount];
+                for (var j = 0; j < totalBoneCount; j++)
+                {
+                    var m = boneList[j].Matrix;
+                    bones[j] = new DMat();
+                    for (var r = 0; r < 4; r++)
+                        for (var c = 0; c < 4; c++)
+                            bones[j].M[r, c] = m[r, c];
+                }
+                // programs have a single rest pose per bone, it comes from where the skeleton is
+                var bound = Enumerable.Range(0, totalBoneCount).Where(j => clusters[j] != null).ToList();
+                var first = bound.FindIndex(j => restPoses.ContainsKey(clusters[j].Link));
+                if (first < 0 && bound.Count > 0)
+                    first = bound.IndexOf(bound.MinBy(j => clusters[j].Link.Depth));
+                var meshMatrix = first < 0 ? frameNode.EvaluateBindTransform()
+                    : bones[bound[first]] * (restPoses.TryGetValue(clusters[bound[first]].Link, out var rest) ? rest : clusters[bound[first]].Link.EvaluateBindTransform());
                 for (var j = 0; j < totalBoneCount; j++)
                 {
                     var cluster = clusters[j];
                     if (cluster == null)
                         continue;
-                    var m = boneList[j].Matrix;
-                    var bone = new DMat();
-                    for (var r = 0; r < 4; r++)
-                        for (var c = 0; c < 4; c++)
-                            bone.M[r, c] = m[r, c];
                     // TransformLink = mesh * bone^-1, Transform = TransformLink^-1 * mesh
-                    var link = bone.Inverse() * meshMatrix;
+                    var link = bones[j].Inverse() * meshMatrix;
                     cluster.TransformLink = link;
                     cluster.Transform = meshMatrix * link.Inverse();
+                    cluster.TransformAssociateModel = FindSkeleton(cluster.Link)?.EvaluateBindTransform() ?? DMat.Identity();
+                    restPoses.TryAdd(cluster.Link, link);
                     skin.Clusters.Add(cluster);
                     FbxScene.Connect(cluster, skin);
                 }

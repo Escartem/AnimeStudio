@@ -26,6 +26,7 @@ namespace AnimeStudio.App
         public bool ExportSkins { get; init; } = true;
         public bool ExportAnimations { get; init; } = true;
         public bool ExportBlendShape { get; init; } = true;
+        public bool SplitInBetweenShapes { get; init; } = true;
         public bool CastToBone { get; init; }
         public decimal BoneSize { get; init; } = 10;
         public decimal ScaleFactor { get; init; } = 1;
@@ -40,6 +41,7 @@ namespace AnimeStudio.App
                 imageFormat = ImageFormat,
                 game = game,
                 collectAnimations = CollectAnimations,
+                splitInBetweenShapes = SplitInBetweenShapes,
                 exportMaterials = exportMaterials,
                 materials = new HashSet<Material>(),
                 uvs = Uvs,

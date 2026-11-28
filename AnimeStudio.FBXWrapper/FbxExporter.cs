@@ -127,22 +127,7 @@ namespace AnimeStudio.FbxInterop
 
             Debug.Assert(_imported.MeshList != null);
 
-            var bonePaths = new HashSet<string>();
-
-            foreach (var mesh in _imported.MeshList)
-            {
-                var boneList = mesh.BoneList;
-
-                if (boneList != null)
-                {
-                    foreach (var bone in boneList)
-                    {
-                        bonePaths.Add(bone.Path);
-                    }
-                }
-            }
-
-            SetJointsNode(_imported.RootFrame, bonePaths, _exportOptions.castToBone);
+            SetJointsNode(_imported.RootFrame, ImportedHelpers.FindBonePaths(_imported.MeshList), _exportOptions.castToBone);
         }
 
         private void SetJointsNode(ImportedFrame rootFrame, HashSet<string> bonePaths, bool castToBone)

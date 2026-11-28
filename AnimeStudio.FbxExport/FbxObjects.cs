@@ -236,12 +236,13 @@ namespace AnimeStudio.FbxExport
         public readonly List<(FbxNode Node, DMat Matrix)> Nodes = new();
 
         public override string Type => "Pose";
-        public override string SubType => "RestPose";
+        public bool IsBind;
+        public override string SubType => IsBind ? "BindPose" : "RestPose";
 
         public override FbxRecord Build(FbxScene scene)
         {
             var r = Header();
-            r.Child("Type", "RestPose");
+            r.Child("Type", SubType);
             r.Child("Version", 100);
             r.Child("NbPoseNodes", Nodes.Count);
             foreach (var (node, matrix) in Nodes)
@@ -327,7 +328,7 @@ namespace AnimeStudio.FbxExport
         public FbxNode Link;
         public readonly List<int> Indexes = new();
         public readonly List<double> Weights = new();
-        public DMat Transform = DMat.Identity(), TransformLink = DMat.Identity();
+        public DMat Transform = DMat.Identity(), TransformLink = DMat.Identity(), TransformAssociateModel = DMat.Identity();
 
         public override string Type => "Deformer";
         public override string NameClass => "SubDeformer";
@@ -347,6 +348,8 @@ namespace AnimeStudio.FbxExport
             }
             r.Child("Transform", Transform.ToArray());
             r.Child("TransformLink", TransformLink.ToArray());
+            // blender needs to know where the skeleton was
+            r.Child("TransformAssociateModel", TransformAssociateModel.ToArray());
             return r;
         }
     }
