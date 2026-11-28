@@ -188,6 +188,27 @@ namespace AnimeStudio.GUI.ViewModels
             });
         }
 
+        public static string PlatformWarning(string platform)
+        {
+            if (platform == "win-x64")
+                return null;
+            var missing = "- the Autodesk FBX exporter (the built-in one is used)";
+            if (!platform.StartsWith("win-", System.StringComparison.Ordinal))
+                missing += System.Environment.NewLine + "- the text of DirectX 9 shaders";
+            return $"AnimeStudio is made and tested on Windows x64, the {platform} version is a lot less tested. Not available here:"
+                + $"{System.Environment.NewLine}{System.Environment.NewLine}{missing}{System.Environment.NewLine}{System.Environment.NewLine}"
+                + "Please report anything else that doesn't work.";
+        }
+
+        public async Task WarnAboutPlatformAsync()
+        {
+            const string hide = "Don't show again";
+            if (Settings.HidePlatformWarning || PlatformWarning(AnimeStudio.App.AppInfo.Platform) is not { } warning)
+                return;
+            if (await Dialogs.ChooseAsync("Not Windows x64", warning, "OK", hide) == hide)
+                Set(() => Settings.HidePlatformWarning = true);
+        }
+
         public async Task RestoreGameStateAsync()
         {
             if (GameStatePath is { } path && File.Exists(path))

@@ -57,6 +57,7 @@ namespace AnimeStudio.GUI.Core
         public string StatesFolder { get; set; }
         public bool AutoSaveState { get; set; }
         public CloseSaveMode CloseSave { get; set; } = CloseSaveMode.Ask;
+        public bool HidePlatformWarning { get; set; }
         public Dictionary<ClassIDType, (bool Parse, bool Export)> Types { get; set; } = DefaultTypes();
 
         // Export

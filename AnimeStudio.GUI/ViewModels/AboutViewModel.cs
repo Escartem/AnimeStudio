@@ -11,12 +11,8 @@ namespace AnimeStudio.GUI.ViewModels
 
     public partial class AboutViewModel : ToolViewModel
     {
-        // Same as the release names, like win-x64.
-        private static readonly string architecture =
-            (OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsLinux() ? "linux" : "unknown")
-            + "-" + System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
         // v2.0.0 (abc1234), win-x64, built on 2026-01-31
-        public string Build { get; } = $"v{AppInfo.DisplayVersion}, {architecture}" + (AppInfo.BuildDate.Length > 0 ? $", built on {AppInfo.BuildDate}" : string.Empty);
+        public string Build { get; } = $"v{AppInfo.DisplayVersion}, {AppInfo.Platform}" + (AppInfo.BuildDate.Length > 0 ? $", built on {AppInfo.BuildDate}" : string.Empty);
         public string License { get; } = ReadText("LICENSE") ?? "MIT License";
         public string Notices { get; } = ReadText("NOTICE.md") ?? "See NOTICE.md on the project page.";
 

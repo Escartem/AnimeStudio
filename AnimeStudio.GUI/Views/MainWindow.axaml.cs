@@ -79,7 +79,13 @@ namespace AnimeStudio.GUI.Views
             Height = state.Height;
             if (state.Maximized)
                 WindowState = global::Avalonia.Controls.WindowState.Maximized;
-            _ = ViewModel.RestoreGameStateAsync();
+            StartAsync(ViewModel);
+        }
+
+        private static async void StartAsync(MainWindowViewModel vm)
+        {
+            await vm.WarnAboutPlatformAsync();
+            await vm.RestoreGameStateAsync();
         }
 
         private bool closeConfirmed;

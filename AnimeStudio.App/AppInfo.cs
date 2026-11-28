@@ -1,5 +1,7 @@
+using System;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 
 namespace AnimeStudio.App
 {
@@ -18,5 +20,10 @@ namespace AnimeStudio.App
             typeof(AppInfo).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(x => x.Key == "BuildDate")?.Value ?? string.Empty;
 
         public static string DisplayVersion { get; } = Commit.Length > 0 ? $"{Version} ({Commit})" : Version;
+
+        // same as the release names, win-x64
+        public static string Platform { get; } =
+            (OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsLinux() ? "linux" : "unknown")
+            + "-" + RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
     }
 }
