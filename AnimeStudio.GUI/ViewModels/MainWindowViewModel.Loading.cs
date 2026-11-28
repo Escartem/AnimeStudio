@@ -219,13 +219,17 @@ namespace AnimeStudio.GUI.ViewModels
 
         public async Task<bool> PrepareCloseAsync()
         {
-            if (IsWorking || Session.CannotSaveStateReason() != null)
-                return true;
             if (closePrompted)
                 return false;
             closePrompted = true;
             try
             {
+                var running = Tasks.Queue.Active.Where(x => (x.Kind.Writes & TaskResource.Output) != 0 || !x.Kind.Modal && !x.Kind.Brief).Select(x => "- " + x.Title).ToList();
+                if (running.Count > 0 && !await Dialogs.ConfirmAsync("Close",
+                    $"These tasks aren't finished:{System.Environment.NewLine}{System.Environment.NewLine}{string.Join(System.Environment.NewLine, running)}{System.Environment.NewLine}{System.Environment.NewLine}Close anyway ?"))
+                    return false;
+                if (IsWorking || Session.CannotSaveStateReason() != null)
+                    return true;
                 var save = Settings.CloseSave switch
                 {
                     CloseSaveMode.Always => true,
