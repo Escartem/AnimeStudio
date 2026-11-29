@@ -17,9 +17,9 @@ namespace AnimeStudio
         private const string VersionIndexName = "version-index.json";
         private const string VersionIndexKey = "index";
 
-        private static readonly string BaseAIFolder = Path.Combine(Environment.CurrentDirectory, "AI");
-        private static readonly string VersionsPath = Path.Combine(BaseAIFolder, "versions.json");
-        
+        public static string BaseAIFolder { get; set; } = Path.Combine(AppContext.BaseDirectory, "AI");
+        private static string VersionsPath => Path.Combine(BaseAIFolder, "versions.json");
+
         private static readonly HttpClient Client;
 
         private static Dictionary<string, VersionIndex> Versions;
@@ -48,17 +48,15 @@ namespace AnimeStudio
             var path = GetPath(VersionIndexKey);
             if (await NeedDownload(VersionIndexKey, VersionIndexName))
             {
-                versions = await DownloadString(url, TimeSpan.FromSeconds(2));
+                versions = await DownloadString(url, TimeSpan.FromSeconds(5));
                 if (string.IsNullOrEmpty(versions))
                 {
                     Logger.Warning("Could not load AI versions !!");
                     return false;
                 }
-                if (!await StoreCommit(VersionIndexKey, VersionIndexName))
-                {
-                    throw new Exception("Failed to store version list !!");
-                }
+                Directory.CreateDirectory(BaseAIFolder);
                 File.WriteAllText(path, versions);
+                await StoreCommit(VersionIndexKey, VersionIndexName);
             }
             else
             {
@@ -68,7 +66,7 @@ namespace AnimeStudio
             return Versions.Count > 0;
         }
 
-        public static async Task<string> FetchAI(string version)
+        public static async Task<string> FetchAI(string version, CancellationToken token = default)
         {
             var path = "";
             if (Versions.TryGetValue(version, out var versionIndex))
@@ -78,42 +76,39 @@ namespace AnimeStudio
                 if (await NeedDownload(version, versionIndex.MappedPath))
                 {
                     Logger.Info("Downloading...");
-                    var json = await DownloadString(url, TimeSpan.FromMinutes(2));
+                    var json = await DownloadString(url, TimeSpan.FromMinutes(2), token);
                     if (string.IsNullOrEmpty(json))
                     {
                         Logger.Warning("Could not load AI !!");
                         return "";
                     }
-                    if (!await StoreCommit(version, versionIndex.MappedPath))
-                    {
-                        throw new Exception("Failed to store AI !!");
-                    }
+                    Directory.CreateDirectory(BaseAIFolder);
                     File.WriteAllText(path, json);
+                    await StoreCommit(version, versionIndex.MappedPath);
                 }
             }
             return path;
         }
         private static bool CreateUri(string source, out Uri result) => Uri.TryCreate(source, UriKind.Absolute, out result) && result.Scheme == Uri.UriSchemeHttps;
 
-        private static async Task<string> DownloadString(string url, TimeSpan timeout)
+        private static async Task<string> DownloadString(string url, TimeSpan timeout, CancellationToken token = default)
         {
             var content = "";
             if (CreateUri(url, out var uri))
             {
                 try
                 {
-                    using (var cts = new CancellationTokenSource())
+                    using (var cts = CancellationTokenSource.CreateLinkedTokenSource(token))
                     {
                         cts.CancelAfter(timeout);
-                        var response = await Client.GetAsync(uri, cts.Token);
-                        content = await response.Content.ReadAsStringAsync();
+                        content = await Client.GetStringAsync(uri, cts.Token);
                     }
                 }
-                catch (TaskCanceledException ex)
+                catch (OperationCanceledException ex) when (!token.IsCancellationRequested)
                 {
                     Logger.Warning($"Timeout occured while trying to download {Path.GetFileName(url)}, {ex.Message}");
                 }
-                catch (Exception ex)
+                catch (HttpRequestException ex)
                 {
                     Logger.Warning($"Failed to download {Path.GetFileName(url)}, {ex.Message}");
                 }
@@ -143,24 +138,17 @@ namespace AnimeStudio
             return true;
         }
 
-        private static async Task<bool> StoreCommit(string key, string path)
+        // without it the file is downloaded again next time, github limits how often it is asked
+        private static async Task StoreCommit(string key, string path)
         {
             var latestCommit = await GetLatestCommit(path);
             if (string.IsNullOrEmpty(latestCommit))
             {
-                return false;
+                return;
             }
             var dict = LoadVersions();
-            if (dict.TryGetValue(key, out var commit))
-            {
-                if (commit != latestCommit)
-                {
-                    dict[key] = latestCommit;
-                }
-            }
-            else dict.Add(key, latestCommit);
+            dict[key] = latestCommit;
             StoreVersions(dict);
-            return true;
         }
 
         private static Dictionary<string, string> CreateVersions()

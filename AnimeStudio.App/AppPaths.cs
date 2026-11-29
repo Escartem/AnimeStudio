@@ -41,6 +41,7 @@ namespace AnimeStudio.App
             LogsDirectory = Path.Combine(root, "logs");
             CrashesDirectory = Path.Combine(root, "crashes");
             MemoryPolicy.SetCacheDirectory(CacheDirectory);
+            AIVersionManager.BaseAIFolder = Path.Combine(root, "AI");
             Logger.LogDirectory = LogsDirectory;
         }
 

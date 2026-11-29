@@ -294,10 +294,10 @@ namespace AnimeStudio.GUI.ViewModels
         {
             if (version.Version == null || !CanLoadAssetIndex())
                 return;
-            await RunTaskAsync(TaskKind.AssetIndex, $"Loading asset index v{version.Version}", async _ =>
+            await RunTaskAsync(TaskKind.AssetIndex, $"Loading asset index v{version.Version}", async task =>
             {
                 Session.Status.SetStatus("Downloading the asset index from GitHub...");
-                var path = await AIVersionManager.FetchAI(version.Version);
+                var path = await AIVersionManager.FetchAI(version.Version, task.Token);
                 if (string.IsNullOrEmpty(path) || !File.Exists(path))
                 {
                     Session.Status.SetStatus($"Could not get asset index v{version.Version}, see the Log");

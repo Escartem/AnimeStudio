@@ -1,8 +1,6 @@
 ﻿using Newtonsoft.Json;
-using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
 
 namespace AnimeStudio
 {
@@ -12,37 +10,22 @@ namespace AnimeStudio
         private static Dictionary<uint, Dictionary<uint, string>> BundleMap = new Dictionary<uint, Dictionary<uint, string>>();
         public static void FromFile(string path)
         {
-            if (!string.IsNullOrEmpty(path))
+            Logger.Info("Parsing....");
+            Clear();
+            try
             {
-                Logger.Info(string.Format("Parsing...."));
-                try
-                {
-                    Clear();
-
-                    using (var stream = File.OpenRead(path))
-                    {
-                        var bytes = new byte[stream.Length];
-                        var count = stream.Read(bytes, 0, bytes.Length);
-
-                        if (count != bytes.Length)
-                            throw new Exception("Error While Reading AssetIndex");
-
-                        var json = Encoding.UTF8.GetString(bytes);
-
-                        var settings = new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore };
-                        JsonConvert.PopulateObject(json, Instance, settings);
-
-                        BuildBundleMap();
-                    }
-                }
-                catch (Exception e)
-                {
-                    Logger.Error("AssetIndex was not loaded");
-                    Console.WriteLine(e.ToString());
-                    return;
-                }
-                Logger.Info("Loaded !!");
+                using var reader = File.OpenText(path);
+                JsonSerializer.Create(new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }).Populate(reader, Instance);
+                BuildBundleMap();
             }
+            catch
+            {
+                Clear();
+                throw;
+            }
+            if (BundleMap.Count == 0)
+                throw new InvalidDataException($"{Path.GetFileName(path)} isn't an asset index");
+            Logger.Info("Loaded !!");
         }
         private static void BuildBundleMap()
         {
