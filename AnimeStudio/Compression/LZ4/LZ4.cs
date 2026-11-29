@@ -4,10 +4,10 @@ namespace AnimeStudio;
 public class LZ4
 {
     public static LZ4 Instance => new();
-    public virtual int Decompress(ReadOnlySpan<byte> cmp, Span<byte> dec)
+    // what is before the start in the output can be repeated, like a dictionary
+    public virtual int Decompress(ReadOnlySpan<byte> cmp, Span<byte> dec, int decPos = 0)
     {
         int cmpPos = 0;
-        int decPos = 0;
 
         do
         {

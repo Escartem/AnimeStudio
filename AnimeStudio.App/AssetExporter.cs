@@ -235,7 +235,7 @@ namespace AnimeStudio.App
         {
             if (!TryExportFile(exportPath, item, ".shader", out var exportFullPath))
                 return false;
-            File.WriteAllText(exportFullPath, ((Shader)item.Asset).Convert());
+            WriteText(exportFullPath, output => ((Shader)item.Asset).WriteText(output));
             return true;
         }
 

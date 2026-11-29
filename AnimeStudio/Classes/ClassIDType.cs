@@ -468,6 +468,7 @@ namespace AnimeStudio
         MeshDistanceField = 1251642165,
         GameObjectRecorder = 1268269756,
         LightingDataAssetParent = 1325145578,
+        ShaderSubProgramCode = 1328319099,
         NativeSerdeByteBuffer = 1348972371,
         ComputeShaderAssetAnimationBinding = 1360982817,
         HGBeamRenderer = 1380585599,

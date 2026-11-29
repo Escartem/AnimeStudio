@@ -35,6 +35,7 @@ namespace AnimeStudio
             ClassIDType.Avatar,
             ClassIDType.IndexObject,
             ClassIDType.Shader,
+            ClassIDType.ShaderSubProgramCode,
             ClassIDType.Mesh,
             ClassIDType.AnimationClip,
             ClassIDType.Sprite,

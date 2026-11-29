@@ -1,247 +1,151 @@
-﻿using AnimeStudio.PInvoke;
-using SharpGen.Runtime;
-using SpirV;
+﻿using AnimeStudio.Shaders;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
-using Vortice.D3DCompiler;
+using System.Threading.Tasks;
 
 namespace AnimeStudio
 {
     public static class ShaderConverter
     {
-        public static string Convert(this Shader shader)
+        // stops near maxLength characters and returns false
+        public static bool WriteText(this Shader shader, TextWriter output, long maxLength = long.MaxValue)
         {
-            if (shader.platformInfos != null)
-            {
-                return null;
-            }
+            var writer = new LimitedWriter(output, maxLength);
+            writer.Write(header);
             if (shader.m_SubProgramBlob != null) //5.3 - 5.4
             {
-                var decompressedBytes = new byte[shader.decompressedSize];
-                var numWrite = LZ4.Instance.Decompress(shader.m_SubProgramBlob, decompressedBytes);
-                if (numWrite != shader.decompressedSize)
+                var programs = new ShaderProgramSet(shader);
+                var code = new ShaderCode();
+                writer.Write(Regex.Replace(Encoding.UTF8.GetString(shader.m_Script), "GpuProgramIndex (.+)", match =>
                 {
-                    throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {shader.decompressedSize} bytes");
-                }
-                using (var blobReader = new EndianBinaryReader(new MemoryStream(decompressedBytes), EndianType.LittleEndian))
-                {
-                    var program = new ShaderProgram(blobReader, shader);
-                    program.Read(blobReader, 0);
-                    return header + program.Export(Encoding.UTF8.GetString(shader.m_Script));
-                }
+                    var program = programs[int.Parse(match.Groups[1].Value)];
+                    program.Bindings?.Resolve();
+                    return ConvertProgram(program, program.Bindings, code);
+                }));
             }
-
-            if (shader.compressedBlob != null) //5.5 and up
-            {
-                return header + ConvertSerializedShader(shader);
-            }
-
-            return header + Encoding.UTF8.GetString(shader.m_Script);
+            else if (shader.platforms != null) //5.5 and up
+                WriteSerializedShader(shader, writer);
+            else
+                writer.Write(Encoding.UTF8.GetString(shader.m_Script));
+            return !writer.IsFull;
         }
 
-        private static string ConvertSerializedShader(Shader shader)
+        private sealed class LimitedWriter
         {
-            var length = shader.platforms.Length;
-            var shaderPrograms = new ShaderProgram[length];
-            for (var i = 0; i < length; i++)
+            private readonly TextWriter output;
+            private long left;
+
+            public bool IsFull => left < 0;
+
+            public LimitedWriter(TextWriter output, long maxLength)
             {
-                for (var j = 0; j < shader.offsets[i].Length; j++)
-                {
-                    var offset = shader.offsets[i][j];
-                    var compressedLength = shader.compressedLengths[i][j];
-                    var decompressedLength = shader.decompressedLengths[i][j];
-                    var decompressedBytes = new byte[decompressedLength];
-                    if (shader.assetsFile.game.Hooks.StoresRawShaderBlobs)
-                    {
-                        Buffer.BlockCopy(shader.compressedBlob, (int)offset, decompressedBytes, 0, (int)decompressedLength);
-                    }
-                    else
-                    {
-                        var numWrite = LZ4.Instance.Decompress(shader.compressedBlob.AsSpan().Slice((int)offset, (int)compressedLength), decompressedBytes.AsSpan().Slice(0, (int)decompressedLength));
-                        if (numWrite != decompressedLength)
-                        {
-                            throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {decompressedLength} bytes");
-                        }
-                    }
-                    using (var blobReader = new EndianBinaryReader(new MemoryStream(decompressedBytes), EndianType.LittleEndian))
-                    {
-                        if (j == 0)
-                        {
-                            shaderPrograms[i] = new ShaderProgram(blobReader, shader);
-                        }
-                        shaderPrograms[i].Read(blobReader, j);
-                    }
-                }
+                this.output = output;
+                left = maxLength;
             }
 
-            return ConvertSerializedShader(shader.m_ParsedForm, shader.platforms, shaderPrograms);
+            public void Write(string text)
+            {
+                if (IsFull)
+                    return;
+                output.Write(text.Length > left ? text.AsSpan(0, (int)left) : text);
+                left -= text.Length;
+            }
         }
 
-        private static string ConvertSerializedShader(SerializedShader m_ParsedForm, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms)
+        private static void WriteSerializedShader(Shader shader, LimitedWriter writer)
         {
-            var sb = new StringBuilder();
-            sb.Append($"Shader \"{m_ParsedForm.m_Name}\" {{\n");
-
-            sb.Append(ConvertSerializedProperties(m_ParsedForm.m_PropInfo));
-
+            var programs = new ShaderPrograms(shader);
+            var code = new ShaderCode();
+            var m_ParsedForm = shader.m_ParsedForm;
+            writer.Write($"Shader \"{m_ParsedForm.m_Name}\" {{\n");
+            writer.Write(ConvertSerializedProperties(m_ParsedForm.m_PropInfo));
             foreach (var m_SubShader in m_ParsedForm.m_SubShaders)
             {
-                sb.Append(ConvertSerializedSubShader(m_SubShader, platforms, shaderPrograms));
+                writer.Write("SubShader {\n");
+                if (m_SubShader.m_LOD != 0)
+                    writer.Write($" LOD {m_SubShader.m_LOD}\n");
+                writer.Write(ConvertSerializedTagMap(m_SubShader.m_Tags, 1));
+                foreach (var m_Passe in m_SubShader.m_Passes)
+                {
+                    WriteSerializedPass(m_Passe, programs, code, writer);
+                    if (writer.IsFull)
+                        return;
+                }
+                writer.Write("}\n");
             }
 
             if (!string.IsNullOrEmpty(m_ParsedForm.m_FallbackName))
-            {
-                sb.Append($"Fallback \"{m_ParsedForm.m_FallbackName}\"\n");
-            }
-
+                writer.Write($"Fallback \"{m_ParsedForm.m_FallbackName}\"\n");
             if (!string.IsNullOrEmpty(m_ParsedForm.m_CustomEditorName))
-            {
-                sb.Append($"CustomEditor \"{m_ParsedForm.m_CustomEditorName}\"\n");
-            }
-
-            sb.Append("}");
-            return sb.ToString();
+                writer.Write($"CustomEditor \"{m_ParsedForm.m_CustomEditorName}\"\n");
+            writer.Write("}");
         }
 
-        private static string ConvertSerializedSubShader(SerializedSubShader m_SubShader, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms)
+        private static void WriteSerializedPass(SerializedPass m_Passe, ShaderPrograms programs, ShaderCode code, LimitedWriter writer)
         {
-            var sb = new StringBuilder();
-            sb.Append("SubShader {\n");
-            if (m_SubShader.m_LOD != 0)
-            {
-                sb.Append($" LOD {m_SubShader.m_LOD}\n");
-            }
-
-            sb.Append(ConvertSerializedTagMap(m_SubShader.m_Tags, 1));
-
-            foreach (var m_Passe in m_SubShader.m_Passes)
-            {
-                sb.Append(ConvertSerializedPass(m_Passe, platforms, shaderPrograms));
-            }
-            sb.Append("}\n");
-            return sb.ToString();
-        }
-
-        private static string ConvertSerializedPass(SerializedPass m_Passe, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms)
-        {
-            var sb = new StringBuilder();
             switch (m_Passe.m_Type)
             {
-                case PassType.Normal:
-                    sb.Append(" Pass ");
-                    break;
                 case PassType.Use:
-                    sb.Append(" UsePass ");
-                    break;
+                    writer.Write($" UsePass \"{m_Passe.m_UseName}\"\n");
+                    return;
                 case PassType.Grab:
-                    sb.Append(" GrabPass ");
-                    break;
-            }
-            if (m_Passe.m_Type == PassType.Use)
-            {
-                sb.Append($"\"{m_Passe.m_UseName}\"\n");
-            }
-            else
-            {
-                sb.Append("{\n");
-
-                if (m_Passe.m_Type == PassType.Grab)
-                {
+                    writer.Write(" GrabPass {\n");
                     if (!string.IsNullOrEmpty(m_Passe.m_TextureName))
-                    {
-                        sb.Append($"  \"{m_Passe.m_TextureName}\"\n");
-                    }
-                }
-                else
-                {
-                    sb.Append(ConvertSerializedShaderState(m_Passe.m_State));
-
-                    if (m_Passe.progVertex.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"vp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progVertex.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-
-                    if (m_Passe.progFragment.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"fp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progFragment.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-
-                    if (m_Passe.progGeometry.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"gp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progGeometry.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-
-                    if (m_Passe.progHull.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"hp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progHull.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-
-                    if (m_Passe.progDomain.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"dp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progDomain.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-
-                    if (m_Passe.progRayTracing?.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"rtp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progRayTracing.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-                }
-                sb.Append("}\n");
+                        writer.Write($"  \"{m_Passe.m_TextureName}\"\n");
+                    writer.Write("}\n");
+                    return;
             }
-            return sb.ToString();
+
+            writer.Write(" Pass {\n");
+            writer.Write(ConvertSerializedShaderState(m_Passe.m_State));
+            foreach (var (name, stage) in new[]
+            {
+                ("vp", m_Passe.progVertex), ("fp", m_Passe.progFragment), ("gp", m_Passe.progGeometry),
+                ("hp", m_Passe.progHull), ("dp", m_Passe.progDomain), ("rtp", m_Passe.progRayTracing),
+            })
+            {
+                if (stage == null || stage.m_SubPrograms.Count == 0 && !(stage.m_PlayerSubPrograms?.Exists(x => x.Count > 0) ?? false))
+                    continue;
+                writer.Write($"Program \"{name}\" {{\n");
+                foreach (var list in programs.Read(m_Passe, stage).Chunk(64))
+                {
+                    var texts = new string[list.Length];
+                    Parallel.For(0, list.Length, i => texts[i] = $"SubProgram \"{list[i].Name}\" {{\n{ConvertProgram(list[i].Program, list[i].Bindings, code)}\n}}\n");
+                    foreach (var text in texts)
+                        writer.Write(text);
+                    if (writer.IsFull)
+                        return;
+                }
+                writer.Write("}\n");
+            }
+            writer.Write("}\n");
         }
 
-        private static string ConvertSerializedSubPrograms(List<SerializedSubProgram> m_SubPrograms, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms)
+        private static string ConvertProgram(ShaderSubProgram program, ShaderBindings bindings, ShaderCode code)
         {
             var sb = new StringBuilder();
-            var groups = m_SubPrograms.GroupBy(x => x.m_BlobIndex);
-            foreach (var group in groups)
+            if (program.m_Keywords.Length > 0)
+                sb.Append($"Keywords {{ {string.Concat(program.m_Keywords.Select(x => $"\"{x}\" "))}}}\n");
+            if (program.m_LocalKeywords.Length > 0)
+                sb.Append($"Local Keywords {{ {string.Concat(program.m_LocalKeywords.Select(x => $"\"{x}\" "))}}}\n");
+            sb.Append('"');
+            if (program.m_ProgramCode.Length > 0)
             {
-                var programs = group.GroupBy(x => x.m_GpuProgramType);
-                foreach (var program in programs)
+                try
                 {
-                    for (int i = 0; i < platforms.Length; i++)
-                    {
-                        var platform = platforms[i];
-                        if (CheckGpuProgramUsable(platform, program.Key))
-                        {
-                            var subPrograms = program.ToList();
-                            var isTier = subPrograms.Count > 1;
-                            foreach (var subProgram in subPrograms)
-                            {
-                                sb.Append($"SubProgram \"{GetPlatformString(platform)} ");
-                                if (isTier)
-                                {
-                                    sb.Append($"hw_tier{subProgram.m_ShaderHardwareTier:00} ");
-                                }
-                                sb.Append("\" {\n");
-                                sb.Append(shaderPrograms[i].m_SubPrograms[subProgram.m_BlobIndex].Export());
-                                sb.Append("\n}\n");
-                            }
-                            break;
-                        }
-                    }
+                    sb.Append(code.ToText(program, bindings));
+                }
+                catch (Exception e)
+                {
+                    sb.Append($"// Unable to read this program: {e.Message}\n");
                 }
             }
-            return sb.ToString();
+            return sb.Append('"').ToString();
         }
 
         private static string ConvertSerializedShaderState(SerializedShaderState m_State)
@@ -758,74 +662,6 @@ namespace AnimeStudio
             return sb.ToString();
         }
 
-        private static bool CheckGpuProgramUsable(ShaderCompilerPlatform platform, ShaderGpuProgramType programType)
-        {
-            switch (platform)
-            {
-                case ShaderCompilerPlatform.GL:
-                    return programType == ShaderGpuProgramType.GLLegacy;
-                case ShaderCompilerPlatform.D3D9:
-                    return programType == ShaderGpuProgramType.DX9VertexSM20
-                        || programType == ShaderGpuProgramType.DX9VertexSM30
-                        || programType == ShaderGpuProgramType.DX9PixelSM20
-                        || programType == ShaderGpuProgramType.DX9PixelSM30;
-                case ShaderCompilerPlatform.Xbox360:
-                case ShaderCompilerPlatform.PS3:
-                case ShaderCompilerPlatform.PSP2:
-                case ShaderCompilerPlatform.PS4:
-                case ShaderCompilerPlatform.XboxOne:
-                case ShaderCompilerPlatform.N3DS:
-                case ShaderCompilerPlatform.WiiU:
-                case ShaderCompilerPlatform.Switch:
-                case ShaderCompilerPlatform.XboxOneD3D12:
-                case ShaderCompilerPlatform.GameCoreXboxOne:
-                case ShaderCompilerPlatform.GameCoreScarlett:
-                case ShaderCompilerPlatform.PS5:
-                    return programType == ShaderGpuProgramType.ConsoleVS
-                        || programType == ShaderGpuProgramType.ConsoleFS
-                        || programType == ShaderGpuProgramType.ConsoleHS
-                        || programType == ShaderGpuProgramType.ConsoleDS
-                        || programType == ShaderGpuProgramType.ConsoleGS;
-                case ShaderCompilerPlatform.PS5NGGC:
-                    return programType == ShaderGpuProgramType.PS5NGGC;
-                case ShaderCompilerPlatform.D3D11:
-                    return programType == ShaderGpuProgramType.DX11VertexSM40
-                        || programType == ShaderGpuProgramType.DX11VertexSM50
-                        || programType == ShaderGpuProgramType.DX11PixelSM40
-                        || programType == ShaderGpuProgramType.DX11PixelSM50
-                        || programType == ShaderGpuProgramType.DX11GeometrySM40
-                        || programType == ShaderGpuProgramType.DX11GeometrySM50
-                        || programType == ShaderGpuProgramType.DX11HullSM50
-                        || programType == ShaderGpuProgramType.DX11DomainSM50;
-                case ShaderCompilerPlatform.GLES20:
-                    return programType == ShaderGpuProgramType.GLES;
-                case ShaderCompilerPlatform.NaCl: //Obsolete
-                    throw new NotSupportedException();
-                case ShaderCompilerPlatform.Flash: //Obsolete
-                    throw new NotSupportedException();
-                case ShaderCompilerPlatform.D3D11_9x:
-                    return programType == ShaderGpuProgramType.DX10Level9Vertex
-                        || programType == ShaderGpuProgramType.DX10Level9Pixel;
-                case ShaderCompilerPlatform.GLES3Plus:
-                    return programType == ShaderGpuProgramType.GLES31AEP
-                        || programType == ShaderGpuProgramType.GLES31
-                        || programType == ShaderGpuProgramType.GLES3;
-                case ShaderCompilerPlatform.PSM: //Unknown
-                    throw new NotSupportedException();
-                case ShaderCompilerPlatform.Metal:
-                    return programType == ShaderGpuProgramType.MetalVS
-                        || programType == ShaderGpuProgramType.MetalFS;
-                case ShaderCompilerPlatform.OpenGLCore:
-                    return programType == ShaderGpuProgramType.GLCore32
-                        || programType == ShaderGpuProgramType.GLCore41
-                        || programType == ShaderGpuProgramType.GLCore43;
-                case ShaderCompilerPlatform.Vulkan:
-                    return programType == ShaderGpuProgramType.SPIRV;
-                default:
-                    throw new NotSupportedException();
-            }
-        }
-
         public static string GetPlatformString(ShaderCompilerPlatform platform)
         {
             switch (platform)
@@ -880,328 +716,19 @@ namespace AnimeStudio
                     return "ps5";
                 case ShaderCompilerPlatform.PS5NGGC:
                     return "ps5_nggc";
+                case ShaderCompilerPlatform.WebGPU:
+                    return "webgpu";
+                case ShaderCompilerPlatform.D3D12:
+                    return "d3d12";
                 default:
                     return "unknown";
             }
         }
 
-        private static string header = "//////////////////////////////////////////\n" +
+        private const string header = "//////////////////////////////////////////\n" +
                                       "//\n" +
                                       "// NOTE: This is *not* a valid shader file\n" +
                                       "//\n" +
                                       "///////////////////////////////////////////\n";
-    }
-
-    public class ShaderSubProgramEntry
-    {
-        public int Offset;
-        public int Length;
-        public int Segment;
-
-        public ShaderSubProgramEntry(EndianBinaryReader reader, int[] version)
-        {
-            Offset = reader.ReadInt32();
-            Length = reader.ReadInt32();
-            if (version[0] > 2019 || (version[0] == 2019 && version[1] >= 3)) //2019.3 and up
-            {
-                Segment = reader.ReadInt32();
-            }
-        }
-    }
-
-    public class ShaderProgram
-    {
-        public ShaderSubProgramEntry[] entries;
-        public ShaderSubProgram[] m_SubPrograms;
-
-        private bool hasUpdatedGpuProgram = false;
-
-        public ShaderProgram(EndianBinaryReader reader, Shader shader)
-        {
-            var subProgramsCapacity = reader.ReadInt32();
-            entries = new ShaderSubProgramEntry[subProgramsCapacity];
-            for (int i = 0; i < subProgramsCapacity; i++)
-            {
-                entries[i] = new ShaderSubProgramEntry(reader, shader.version);
-            }
-            m_SubPrograms = new ShaderSubProgram[subProgramsCapacity];
-            if (shader.assetsFile.game.Hooks.MayHaveUpdatedGpuPrograms)
-            {
-                hasUpdatedGpuProgram = shader.HasField("m_GlobalKeywordIndices");
-            }
-        }
-
-        public void Read(EndianBinaryReader reader, int segment)
-        {
-            for (int i = 0; i < entries.Length; i++)
-            {
-                var entry = entries[i];
-                if (entry.Segment == segment)
-                {
-                    reader.BaseStream.Position = entry.Offset;
-                    m_SubPrograms[i] = new ShaderSubProgram(reader, hasUpdatedGpuProgram);
-                }
-            }
-        }
-
-        public string Export(string shader)
-        {
-            var evaluator = new MatchEvaluator(match =>
-            {
-                var index = int.Parse(match.Groups[1].Value);
-                return m_SubPrograms[index].Export();
-            });
-            shader = Regex.Replace(shader, "GpuProgramIndex (.+)", evaluator);
-            return shader;
-        }
-    }
-
-    public class ShaderSubProgram
-    {
-        private int m_Version;
-        public ShaderGpuProgramType m_ProgramType;
-        public string[] m_Keywords;
-        public string[] m_LocalKeywords;
-        public byte[] m_ProgramCode;
-
-        public ShaderSubProgram(EndianBinaryReader reader, bool hasUpdatedGpuProgram)
-        {
-            //LoadGpuProgramFromData
-            //201509030 - Unity 5.3
-            //201510240 - Unity 5.4
-            //201608170 - Unity 5.5
-            //201609010 - Unity 5.6, 2017.1 & 2017.2
-            //201708220 - Unity 2017.3, Unity 2017.4 & Unity 2018.1
-            //201802150 - Unity 2018.2 & Unity 2018.3
-            //201806140 - Unity 2019.1~2021.1
-            //202012090 - Unity 2021.2
-            m_Version = reader.ReadInt32();
-            if (hasUpdatedGpuProgram && m_Version > 201806140)
-            {
-                m_Version = 201806140;
-            }
-            m_ProgramType = (ShaderGpuProgramType)reader.ReadInt32();
-            reader.BaseStream.Position += 12;
-            if (m_Version >= 201608170)
-            {
-                reader.BaseStream.Position += 4;
-            }
-            var m_KeywordsSize = reader.ReadInt32();
-            m_Keywords = new string[m_KeywordsSize];
-            for (int i = 0; i < m_KeywordsSize; i++)
-            {
-                m_Keywords[i] = reader.ReadAlignedString();
-            }
-            if (m_Version >= 201806140 && m_Version < 202012090)
-            {
-                var m_LocalKeywordsSize = reader.ReadInt32();
-                m_LocalKeywords = new string[m_LocalKeywordsSize];
-                for (int i = 0; i < m_LocalKeywordsSize; i++)
-                {
-                    m_LocalKeywords[i] = reader.ReadAlignedString();
-                }
-            }
-            m_ProgramCode = reader.ReadUInt8Array();
-            reader.AlignStream();
-
-            //TODO
-        }
-
-        public string Export()
-        {
-            var sb = new StringBuilder();
-            if (m_Keywords.Length > 0)
-            {
-                sb.Append("Keywords { ");
-                foreach (string keyword in m_Keywords)
-                {
-                    sb.Append($"\"{keyword}\" ");
-                }
-                sb.Append("}\n");
-            }
-            if (m_LocalKeywords != null && m_LocalKeywords.Length > 0)
-            {
-                sb.Append("Local Keywords { ");
-                foreach (string keyword in m_LocalKeywords)
-                {
-                    sb.Append($"\"{keyword}\" ");
-                }
-                sb.Append("}\n");
-            }
-
-            sb.Append("\"");
-            if (m_ProgramCode.Length > 0)
-            {
-                switch (m_ProgramType)
-                {
-                    case ShaderGpuProgramType.GLLegacy:
-                    case ShaderGpuProgramType.GLES31AEP:
-                    case ShaderGpuProgramType.GLES31:
-                    case ShaderGpuProgramType.GLES3:
-                    case ShaderGpuProgramType.GLES:
-                    case ShaderGpuProgramType.GLCore32:
-                    case ShaderGpuProgramType.GLCore41:
-                    case ShaderGpuProgramType.GLCore43:
-                        sb.Append($"// hash: {ComputeHash64(m_ProgramCode):x8}\n");
-                        sb.Append(Encoding.UTF8.GetString(m_ProgramCode));
-                        break;
-                    case ShaderGpuProgramType.DX9VertexSM20:
-                    case ShaderGpuProgramType.DX9VertexSM30:
-                    case ShaderGpuProgramType.DX9PixelSM20:
-                    case ShaderGpuProgramType.DX9PixelSM30:
-                        {
-                            try
-                            {
-                                sb.Append($"// hash: {ComputeHash64(m_ProgramCode):x8}\n");
-                                sb.Append(Disassemble(m_ProgramCode));
-                            }
-                            catch (Exception e)
-                            {
-                                sb.Append($"// disassembly error {e.Message}\n");
-                            }
-
-                            break;
-                        }
-                    case ShaderGpuProgramType.DX10Level9Vertex:
-                    case ShaderGpuProgramType.DX10Level9Pixel:
-                    case ShaderGpuProgramType.DX11VertexSM40:
-                    case ShaderGpuProgramType.DX11VertexSM50:
-                    case ShaderGpuProgramType.DX11PixelSM40:
-                    case ShaderGpuProgramType.DX11PixelSM50:
-                    case ShaderGpuProgramType.DX11GeometrySM40:
-                    case ShaderGpuProgramType.DX11GeometrySM50:
-                    case ShaderGpuProgramType.DX11HullSM50:
-                    case ShaderGpuProgramType.DX11DomainSM50:
-                        {
-                            int type = m_ProgramCode[0];
-                            int start = 1;
-                            if (type > 0)
-                            {
-                                if (type == 1)
-                                {
-                                    start = 6;
-                                }
-                                else if (type == 2)
-                                {
-                                    start = 38;
-                                }
-                            }
-
-                            var buffSpan = m_ProgramCode.AsSpan(start);
-
-                            sb.Append($"// hash: {ComputeHash64(buffSpan):x8}\n");
-                            try
-                            {
-                                HLSLDecompiler.DecompileShader(buffSpan.ToArray(), buffSpan.Length, out var hlslText);
-                                sb.Append(hlslText);
-                            }
-                            catch (Exception e)
-                            {
-                                Logger.Verbose($"Decompile error {e.Message}");
-                                Logger.Verbose($"Attempting to disassemble...");
-
-                                try
-                                {
-                                    sb.Append(Disassemble(buffSpan));
-                                }
-                                catch (Exception ex)
-                                {
-                                    sb.Append($"// decompile/disassembly error {ex.Message}\n");
-                                }
-                            }
-                            break;
-                        }
-                    case ShaderGpuProgramType.MetalVS:
-                    case ShaderGpuProgramType.MetalFS:
-                        sb.Append($"// hash: {ComputeHash64(m_ProgramCode):x8}\n");
-                        using (var reader = new EndianBinaryReader(new MemoryStream(m_ProgramCode), EndianType.LittleEndian))
-                        {
-                            var fourCC = reader.ReadUInt32();
-                            if (fourCC == 0xf00dcafe)
-                            {
-                                int offset = reader.ReadInt32();
-                                reader.BaseStream.Position = offset;
-                            }
-                            var entryName = reader.ReadStringToNull();
-                            var buff = reader.ReadBytes((int)(reader.BaseStream.Length - reader.BaseStream.Position));
-                            sb.Append(Encoding.UTF8.GetString(buff));
-                        }
-                        break;
-                    case ShaderGpuProgramType.SPIRV:
-                        try
-                        {
-                            sb.Append($"// hash: {ComputeHash64(m_ProgramCode):x8}\n");
-                            sb.Append(SpirVShaderConverter.Convert(m_ProgramCode));
-                        }
-                        catch (Exception e)
-                        {
-                            sb.Append($"// disassembly error {e.Message}\n");
-                        }
-                        break;
-                    case ShaderGpuProgramType.ConsoleVS:
-                    case ShaderGpuProgramType.ConsoleFS:
-                    case ShaderGpuProgramType.ConsoleHS:
-                    case ShaderGpuProgramType.ConsoleDS:
-                    case ShaderGpuProgramType.ConsoleGS:
-                        sb.Append($"//hash: {ComputeHash64(m_ProgramCode):x8}\n");
-                        sb.Append(Encoding.UTF8.GetString(m_ProgramCode));
-                        break;
-                    default:
-                        sb.Append($"//hash: {ComputeHash64(m_ProgramCode):x8}\n");
-                        sb.Append($"//shader disassembly not supported on {m_ProgramType}");
-                        break;
-                }
-            }
-            sb.Append('"');
-            return sb.ToString();
-        }
-
-        private static unsafe string Disassemble(ReadOnlySpan<byte> code)
-        {
-            fixed (byte* pointer = code)
-            {
-                using var text = Compiler.Disassemble((IntPtr)pointer, new PointerUSize((ulong)code.Length), DisasmFlags.None, "");
-                return text.AsString();
-            }
-        }
-
-        public ulong ComputeHash64(Span<byte> data)
-        {
-            ulong hval = 0;
-            foreach (var b in data)
-            {
-                hval *= 0x100000001B3;
-                hval ^= b;
-            }
-            return hval;
-        }
-    }
-
-    public static class HLSLDecompiler
-    {
-        private const string DLL_NAME = "AnimeStudio.HLSLDecompiler";
-        static HLSLDecompiler()
-        {
-            // x64 only, next to the executable.
-            DllLoader.PreloadDll(DLL_NAME, archSpecific: false);
-        }
-        public static void DecompileShader(byte[] shaderByteCode, int shaderByteCodeSize, out string hlslText)
-        {
-            var code = Decompile(shaderByteCode, shaderByteCodeSize, out var shaderText, out var shaderTextSize);
-            if (code != 0)
-            {
-                throw new Exception($"Unable to decompile shader, Error code: {code}");
-            }
-
-            hlslText = Marshal.PtrToStringAnsi(shaderText, shaderTextSize);
-            Marshal.FreeHGlobal(shaderText);
-        }
-
-        #region importfunctions
-
-        [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl)]
-        private static extern int Decompile(byte[] shaderByteCode, int shaderByteCodeSize, out IntPtr shaderText, out int shaderTextSize);
-
-        #endregion
     }
 }

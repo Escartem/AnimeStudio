@@ -4,11 +4,19 @@ namespace AnimeStudio
 {
     public class StructParameter
     {
+        public int m_NameIndex;
+        public int m_Index;
+        public int m_ArraySize;
+        public int m_StructSize;
         public List<VectorParameter> m_VectorParams;
         public List<MatrixParameter> m_MatrixParams;
 
         public StructParameter(ref FieldReader f)
         {
+            m_NameIndex = f.Int32("m_NameIndex");
+            m_Index = f.Int32("m_Index");
+            m_ArraySize = f.Int32("m_ArraySize");
+            m_StructSize = f.Int32("m_StructSize");
             m_VectorParams = f.List("m_VectorMembers", static (ref FieldReader e) => new VectorParameter(ref e));
             m_MatrixParams = f.List("m_MatrixMembers", static (ref FieldReader e) => new MatrixParameter(ref e));
         }

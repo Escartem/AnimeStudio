@@ -299,7 +299,8 @@ namespace AnimeStudio
         ConsoleDS = 29,
         ConsoleGS = 30,
         RayTracing = 31,
-        PS5NGGC = 32
+        PS5NGGC = 32,
+        WebGPU = 33
     };
 
     public class SerializedSubProgram

@@ -29,7 +29,9 @@ namespace AnimeStudio
         GameCoreXboxOne = 21,
         GameCoreScarlett = 22,
         PS5 = 23,
-        PS5NGGC = 24
+        PS5NGGC = 24,
+        WebGPU = 26,
+        D3D12 = 28
     };
 
     // big blobs stay in the file until used, some shaders hold hundreds of megabytes
@@ -44,6 +46,7 @@ namespace AnimeStudio
         public ulong[] m_CompressMask;
         public byte[] m_SubProgramInfoBlob => shader.ReadBlob(infoBlob);
         public byte[] m_CompressedCodeBlob => shader.ReadBlob(codeBlob);
+        public List<PPtr<Object>> m_SubProgramCodes;
 
         private readonly Shader shader;
         private readonly (long Offset, int Size) infoBlob;
@@ -61,6 +64,23 @@ namespace AnimeStudio
             m_SubProgramCodeDecompressedLengths = f.Array<uint>("m_SubProgramCodeDecompressedLengths");
             m_CompressMask = f.Array<ulong>("m_CompressMask");
             codeBlob = f.Blob("m_CompressedCodeBlob");
+            if (f.Has("m_SubProgramCodes"))
+                m_SubProgramCodes = f.PPtrList<Object>("m_SubProgramCodes");
+        }
+
+        public (byte[] Code, int DecompressedLength, bool IsCompressed) ReadCode(int index)
+        {
+            if (m_SubProgramCodes?.Count > 0)
+            {
+                if (!m_SubProgramCodes[index].TryGet(out var program))
+                    throw new System.IO.FileNotFoundException($"The code of program {index} is in a file that isn't loaded");
+                var reader = program.OpenReader();
+                Layouts.Begin(reader);
+                ref var f = ref reader.Fields;
+                return (f.Bytes("m_Code"), (int)f.UInt32("m_DecompressedLength"), f.Bool("m_IsCompressed"));
+            }
+            var code = shader.ReadBlob((codeBlob.Offset + m_SubProgramCodeOffsets[index], (int)m_SubProgramCodeCompressedLengths[index]));
+            return (code, (int)m_SubProgramCodeDecompressedLengths[index], (m_CompressMask[index / 64] & 1ul << (index % 64)) != 0);
         }
     }
 

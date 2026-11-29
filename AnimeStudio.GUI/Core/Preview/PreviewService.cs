@@ -120,9 +120,12 @@ namespace AnimeStudio.GUI.Core.Preview
                 case AudioClip m_AudioClip:
                     return Audio(m_AudioClip);
                 case Shader m_Shader:
-                    if (m_Shader.byteSize > 0xFFFFFFF)
-                        return new TextPreview("Shader is too large to parse");
-                    return new TextPreview(Cut(m_Shader.Convert()) ?? "Serialized Shader can't be read", CodeLanguage.Hlsl);
+                    using (var text = new StringWriter())
+                    {
+                        if (!m_Shader.WriteText(text, MaxText))
+                            text.Write(TextIsCut);
+                        return new TextPreview(text.ToString(), CodeLanguage.Hlsl);
+                    }
                 case TextAsset m_TextAsset:
                     return TextOf(row.Name, Encoding.UTF8.GetString(m_TextAsset.m_Script).Replace("\0", ""));
                 case MonoBehaviour m_MonoBehaviour:

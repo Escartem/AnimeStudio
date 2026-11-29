@@ -2,7 +2,7 @@
 # More fields in hkrpg.dumps.layout.
 game SR SR_CB2
 unity 2019.4.34f1
-versions SR 1.0 1.1 1.2 1.3 1.4 1.5 1.6 2.0 2.1 2.2 2.3 2.4 2.5 2.6 2.7 3.0 4.0 4.1 4.2 4.5
+versions SR 1.0 1.1 1.2 1.3 1.4 1.5 1.6 2.0 2.1 2.2 2.3 2.4 2.5 2.6 2.7 3.0 4.0 4.1 4.2 4.5 4.7
 
 # A render flag after the sorting order, the streaming mip bias from 2.5, and no probe fields in 1.6.
 class Renderer
@@ -114,8 +114,19 @@ after platforms
 				UInt64 data
 			vector m_CompressedCodeBlob // align
 				UInt8 data
+when SR 4.7..
+after platformInfos.m_CompressedCodeBlob
+	vector m_SubProgramCodes // align
+		PPtr<ShaderSubProgramCode> data
 when SR 2.2..
 set Base version=3
+# One per program of the biggest shaders. No type tree has it, the names are made up.
+class 1328319099 ShaderSubProgramCode : Object when SR 4.7..
+	ShaderSubProgramCode Base
+		vector m_Code // align
+			UInt8 data
+		unsigned int m_DecompressedLength
+		bool m_IsCompressed // align
 
 # ACL clip after the dense clip (its data is unsigned ints), the clip's ACL data and bindings after the muscle clip,
 # 16 bit index arrays from 1.4.
