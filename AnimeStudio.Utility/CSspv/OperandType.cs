@@ -170,7 +170,7 @@ namespace SpirV
 							object[] resultItems = new object[p.OperandTypes.Count];
 							for (int j = 0; j < p.OperandTypes.Count; ++j)
 							{
-								p.OperandTypes[j].ReadValue(words, 1 + wordsUsedForParameters, out object pValue, out int pWordsUsed);
+								p.OperandTypes[j].ReadValue(words, index + 1 + wordsUsedForParameters, out object pValue, out int pWordsUsed);
 								wordsUsedForParameters += pWordsUsed;
 								resultItems[j] = pValue;
 							}
@@ -193,7 +193,7 @@ namespace SpirV
 					resultItems = new object[p.OperandTypes.Count];
 					for (int j = 0; j < p.OperandTypes.Count; ++j)
 					{
-						p.OperandTypes[j].ReadValue(words, 1 + wordsUsedForParameters, out object pValue, out int pWordsUsed);
+						p.OperandTypes[j].ReadValue(words, index + 1 + wordsUsedForParameters, out object pValue, out int pWordsUsed);
 						wordsUsedForParameters += pWordsUsed;
 						resultItems[j] = pValue;
 					}
@@ -210,24 +210,13 @@ namespace SpirV
 		private U parameterFactory_ = new U();
 	}
 
-	public class IdScope : OperandType
+	// Both are the id of a constant.
+	public class IdScope : IdRef
 	{
-		public override bool ReadValue(IReadOnlyList<uint> words, int index, out object value, out int wordsUsed)
-		{
-			value = (Scope)words[index];
-			wordsUsed = 1;
-			return true;
-		}
 	}
 
-	public class IdMemorySemantics : OperandType
+	public class IdMemorySemantics : IdRef
 	{
-		public override bool ReadValue(IReadOnlyList<uint> words, int index, out object value, out int wordsUsed)
-		{
-			value = (MemorySemantics)words[index];
-			wordsUsed = 1;
-			return true;
-		}
 	}
 
 	public class IdType : OperandType

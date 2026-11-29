@@ -148,7 +148,7 @@ namespace SpirV
 
 		public void Resolve(IReadOnlyDictionary<uint, ParsedInstruction> objects)
 		{
-			Reference = objects[Id];
+			Reference = objects.TryGetValue(Id, out ParsedInstruction reference) ? reference : null;
 		}
 
 		public override string ToString()
@@ -170,7 +170,8 @@ namespace SpirV
 		public ParsedInstruction(int opCode, IReadOnlyList<uint> words)
 		{
 			Words = words;
-			Instruction = Instructions.OpcodeToInstruction[opCode];
+			Instruction = Instructions.OpcodeToInstruction.TryGetValue(opCode, out Instruction known) ? known
+				: new Instruction($"Op{opCode}", new[] { new Operand(new LiteralInteger(), "Words", OperandQuantifier.Varying) });
 			ParseOperands();
 		}
 

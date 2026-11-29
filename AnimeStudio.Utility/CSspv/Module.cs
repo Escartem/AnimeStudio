@@ -105,8 +105,10 @@ namespace SpirV
 					case OpName n:
 						{
 							// We skip naming objects we don't know about
-							ParsedInstruction t = objects[instruction.Words[1]];
-							t.Name = (string)instruction.Operands[1].Value;
+							if (objects.TryGetValue(instruction.Words[1], out ParsedInstruction t))
+							{
+								t.Name = (string)instruction.Operands[1].Value;
+							}
 						}
 						break;
 				}
@@ -387,9 +389,13 @@ namespace SpirV
 
 				case FloatingPointType f:
 					{
-						if (f.Width == 32)
+						if (f.Width == 16)
 						{
-							return new FloatUIntUnion { Int = words[0] }.Float;
+							return (float)BitConverter.UInt16BitsToHalf((ushort)words[index]);
+						}
+						else if (f.Width == 32)
+						{
+							return new FloatUIntUnion { Int = words[index] }.Float;
 						}
 						else if (f.Width == 64)
 						{

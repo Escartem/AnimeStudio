@@ -10,6 +10,9 @@ namespace AnimeStudio
     {
         public static string Convert(byte[] m_ProgramCode)
         {
+            // one stage has the code of all of them
+            if (m_ProgramCode.Length == 0)
+                return "// No code, it's with another stage\n";
             var sb = new StringBuilder();
             using (var ms = new MemoryStream(m_ProgramCode))
             {
@@ -37,9 +40,7 @@ namespace AnimeStudio
                             {
                                 minOffset = offset;
                             }
-                            var pos = ms.Position;
-                            sb.Append(ExportSnippet(ms, offset, size));
-                            ms.Position = pos;
+                            sb.Append(ExportSnippet(m_ProgramCode, offset, size));
                         }
                     }
                 }
@@ -47,28 +48,11 @@ namespace AnimeStudio
             return sb.ToString();
         }
 
-        private static string ExportSnippet(Stream stream, int offset, int size)
+        private static string ExportSnippet(byte[] data, int offset, int size)
         {
-            stream.Position = offset;
-            int decodedSize = SmolvDecoder.GetDecodedBufferSize(stream);
-            if (decodedSize == 0)
-            {
-                throw new Exception("Invalid SMOL-V shader header");
-            }
-            using (var decodedStream = new MemoryStream(new byte[decodedSize]))
-            {
-                if (SmolvDecoder.Decode(stream, size, decodedStream))
-                {
-                    decodedStream.Position = 0;
-                    var module = Module.ReadFrom(decodedStream);
-                    var disassembler = new Disassembler();
-                    return disassembler.Disassemble(module, DisassemblyOptions.Default).Replace("\r\n", "\n");
-                }
-                else
-                {
-                    throw new Exception("Unable to decode SMOL-V shader");
-                }
-            }
+            var decoded = SmolvDecoder.Decode(data.AsSpan(offset, size)) ?? throw new InvalidDataException("Unable to decode the SMOL-V shader");
+            var module = Module.ReadFrom(new MemoryStream(decoded));
+            return new Disassembler().Disassemble(module, DisassemblyOptions.Default).Replace("\r\n", "\n");
         }
     }
 }

@@ -192,13 +192,10 @@ namespace SpirV
 			{
 				sb.Append(enumOperandValue.EnumerationType.GetEnumName(key));
 				IReadOnlyList<object> value = enumOperandValue.Values[key];
-				if (value.Count != 0)
+				foreach (object v in value)
 				{
 					sb.Append(' ');
-					foreach (object v in value)
-					{
-						PrintOperandValue(sb, v, options);
-					}
+					PrintOperandValue(sb, v, options);
 				}
 			}
 		}
@@ -206,13 +203,10 @@ namespace SpirV
 		private static void PrintValueEnumValue(StringBuilder sb, IValueEnumOperandValue valueOperandValue, DisassemblyOptions options)
 		{
 			sb.Append(valueOperandValue.Key);
-			if (valueOperandValue.Value is IList<object> valueList && valueList.Count > 0)
+			foreach (object v in valueOperandValue.Value)
 			{
 				sb.Append(' ');
-				foreach (object v in valueList)
-				{
-					PrintOperandValue(sb, v, options);
-				}
+				PrintOperandValue(sb, v, options);
 			}
 		}
 
