@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -164,45 +163,35 @@ namespace AnimeStudio.App
             var width = m_Texture2D.m_Width;
             var height = m_Texture2D.m_Height;
             var rowSize = width * 4;
-            var source = ArrayPool<byte>.Shared.Rent((int)m_Texture2D.image_data.Size);
-            var row = ArrayPool<byte>.Shared.Rent(rowSize);
-            try
+            var source = m_Texture2D.image_data.GetData();
+            var row = new byte[rowSize];
+            using var file = new BufferedStream(File.Create(path), 1 << 16);
+            var header = $"#?RADIANCE\nPRIMARIES=0 0 0 0 0 0 0 0\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n";
+            file.Write(Encoding.ASCII.GetBytes(header));
+
+            // rows are bottom-up, encoding from https://github.com/Opioid/rgbe/blob/master/encode.go
+            for (var y = height - 1; y >= 0; y--)
             {
-                m_Texture2D.image_data.GetData(source);
-
-                using var file = new BufferedStream(File.Create(path), 1 << 16);
-                var header = $"#?RADIANCE\nPRIMARIES=0 0 0 0 0 0 0 0\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n";
-                file.Write(Encoding.ASCII.GetBytes(header));
-
-                // rows are bottom-up, encoding from https://github.com/Opioid/rgbe/blob/master/encode.go
-                for (var y = height - 1; y >= 0; y--)
+                for (var x = 0; x < width; x++)
                 {
-                    for (var x = 0; x < width; x++)
+                    var src = (y * width + x) * 8;
+                    var r = (float)BitConverter.ToHalf(source, src);
+                    var g = (float)BitConverter.ToHalf(source, src + 2);
+                    var b = (float)BitConverter.ToHalf(source, src + 4);
+                    var max = Math.Max(r, Math.Max(g, b));
+                    var dst = x * 4;
+                    if (max < 1e-32f)
                     {
-                        var src = (y * width + x) * 8;
-                        var r = (float)BitConverter.ToHalf(source, src);
-                        var g = (float)BitConverter.ToHalf(source, src + 2);
-                        var b = (float)BitConverter.ToHalf(source, src + 4);
-                        var max = Math.Max(r, Math.Max(g, b));
-                        var dst = x * 4;
-                        if (max < 1e-32f)
-                        {
-                            row[dst] = row[dst + 1] = row[dst + 2] = row[dst + 3] = 0;
-                            continue;
-                        }
-                        var mantissa = (float)Double.Frexp(max, out var exponent) * 256f / max;
-                        row[dst] = (byte)(r * mantissa);
-                        row[dst + 1] = (byte)(g * mantissa);
-                        row[dst + 2] = (byte)(b * mantissa);
-                        row[dst + 3] = (byte)(exponent + 128);
+                        row[dst] = row[dst + 1] = row[dst + 2] = row[dst + 3] = 0;
+                        continue;
                     }
-                    file.Write(row, 0, rowSize);
+                    var mantissa = (float)Double.Frexp(max, out var exponent) * 256f / max;
+                    row[dst] = (byte)(r * mantissa);
+                    row[dst + 1] = (byte)(g * mantissa);
+                    row[dst + 2] = (byte)(b * mantissa);
+                    row[dst + 3] = (byte)(exponent + 128);
                 }
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(source);
-                ArrayPool<byte>.Shared.Return(row);
+                file.Write(row, 0, rowSize);
             }
         }
 

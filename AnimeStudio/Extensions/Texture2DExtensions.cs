@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.IO;
 using K4os.Hash.xxHash;
 using SkiaSharp;
@@ -38,26 +37,19 @@ namespace AnimeStudio
         public static SKBitmap ConvertToImage(this Texture2D m_Texture2D, bool flip)
         {
             var converter = new Texture2DConverter(m_Texture2D);
-            byte[] buff = ArrayPool<byte>.Shared.Rent(m_Texture2D.m_Width * m_Texture2D.m_Height * 4);
-            try
+            var buff = new byte[checked(m_Texture2D.m_Width * m_Texture2D.m_Height * 4)];
+            if (!converter.DecodeTexture2D(buff))
             {
-                if (converter.DecodeTexture2D(buff))
-                {
-                    var image = ImageExtensions.CreateBitmapFromBgra(buff, m_Texture2D.m_Width, m_Texture2D.m_Height);
-                    if (flip)
-                    {
-                        var flippedImage = image.FlipVertical();
-                        image.Dispose();
-                        image = flippedImage;
-                    }
-                    return image;
-                }
                 return null;
             }
-            finally
+            var image = ImageExtensions.CreateBitmapFromBgra(buff, m_Texture2D.m_Width, m_Texture2D.m_Height);
+            if (flip)
             {
-                ArrayPool<byte>.Shared.Return(buff, true);
+                var flippedImage = image.FlipVertical();
+                image.Dispose();
+                image = flippedImage;
             }
+            return image;
         }
 
         public static MemoryStream ConvertToStream(this Texture2D m_Texture2D, ImageFormat imageFormat, bool flip)
