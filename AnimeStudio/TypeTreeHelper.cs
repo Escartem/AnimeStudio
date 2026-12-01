@@ -25,10 +25,10 @@ namespace AnimeStudio
             return sb.ToString();
         }
 
-        private static void ReadStringValue(StringBuilder sb, List<TypeTreeNode> m_Nodes, EndianBinaryReader reader, ref int i)
+        private static void ReadStringValue(StringBuilder sb, List<TypeTreeNode> m_Nodes, EndianBinaryReader reader, ref int i, int levelOffset = 0)
         {
             var m_Node = m_Nodes[i];
-            var level = m_Node.m_Level;
+            var level = m_Node.m_Level + levelOffset;
             var varTypeStr = m_Node.m_Type;
             var varNameStr = m_Node.m_Name;
             object value = null;
@@ -87,6 +87,26 @@ namespace AnimeStudio
                     var toSkip = GetNodes(m_Nodes, i);
                     i += toSkip.Count - 1;
                     break;
+                case "ReferencedObject" when reader is ObjectReader { Game.Type: GameType.Planet } objectReader:
+                    append = false;
+                    var (rid, className, ns, assembly, refType) = ReadManagedReference(objectReader);
+                    var indent = new string('\t', level);
+                    sb.Append($"{indent}{varTypeStr} {varNameStr}\r\n");
+                    sb.Append($"{indent}\tSInt64 rid = {rid}\r\n");
+                    sb.Append($"{indent}\tReferencedManagedType type = {assembly}:{ns}:{className}\r\n");
+                    if (refType != null)
+                    {
+                        sb.Append($"{indent}\t{className} data\r\n");
+                        for (var j = 1; j < refType.m_Nodes.Count; j++)
+                        {
+                            if (!SkipNestedRegistry(refType.m_Nodes, ref j))
+                            {
+                                ReadStringValue(sb, refType.m_Nodes, reader, ref j, level + 1);
+                            }
+                        }
+                    }
+                    i += GetNodes(m_Nodes, i).Count - 1;
+                    break;
                 case "map":
                     {
                         if ((m_Nodes[i + 1].m_MetaFlag & 0x4000) != 0)
@@ -107,8 +127,8 @@ namespace AnimeStudio
                             sb.AppendFormat("{0}{1} {2}\r\n", (new string('\t', level + 2)), "pair", "data");
                             int tmp1 = 0;
                             int tmp2 = 0;
-                            ReadStringValue(sb, first, reader, ref tmp1);
-                            ReadStringValue(sb, second, reader, ref tmp2);
+                            ReadStringValue(sb, first, reader, ref tmp1, levelOffset);
+                            ReadStringValue(sb, second, reader, ref tmp2, levelOffset);
                         }
                         break;
                     }
@@ -139,7 +159,7 @@ namespace AnimeStudio
                             {
                                 sb.AppendFormat("{0}[{1}]\r\n", (new string('\t', level + 2)), j);
                                 int tmp = 3;
-                                ReadStringValue(sb, vector, reader, ref tmp);
+                                ReadStringValue(sb, vector, reader, ref tmp, levelOffset);
                             }
                             break;
                         }
@@ -151,7 +171,7 @@ namespace AnimeStudio
                             i += @class.Count - 1;
                             for (int j = 1; j < @class.Count; j++)
                             {
-                                ReadStringValue(sb, @class, reader, ref j);
+                                ReadStringValue(sb, @class, reader, ref j, levelOffset);
                             }
                             break;
                         }
@@ -166,14 +186,7 @@ namespace AnimeStudio
         public static OrderedDictionary ReadType(TypeTree m_Types, ObjectReader reader)
         {
             reader.Reset();
-            var obj = new OrderedDictionary();
-            var m_Nodes = m_Types.m_Nodes;
-            for (int i = 1; i < m_Nodes.Count; i++)
-            {
-                var m_Node = m_Nodes[i];
-                var varNameStr = m_Node.m_Name;
-                obj[varNameStr] = ReadValue(m_Nodes, reader, ref i);
-            }
+            var obj = ReadFields(m_Types.m_Nodes, reader);
             var readed = reader.Position - reader.byteStart;
             if (readed != reader.byteSize)
             {
@@ -247,6 +260,16 @@ namespace AnimeStudio
                     var toSkip = GetNodes(m_Nodes, i);
                     i += toSkip.Count - 1;
                     break;
+                case "ReferencedObject" when reader is ObjectReader { Game.Type: GameType.Planet } objectReader:
+                    var (rid, className, ns, assembly, refType) = ReadManagedReference(objectReader);
+                    value = new OrderedDictionary
+                    {
+                        ["rid"] = rid,
+                        ["type"] = new OrderedDictionary { ["class"] = className, ["ns"] = ns, ["asm"] = assembly },
+                        ["data"] = refType == null ? null : ReadFields(refType.m_Nodes, reader, managedReferencePayload: true),
+                    };
+                    i += GetNodes(m_Nodes, i).Count - 1;
+                    break;
                 case "map":
                     {
                         if ((m_Nodes[i + 1].m_MetaFlag & 0x4000) != 0)
@@ -316,6 +339,51 @@ namespace AnimeStudio
             if (align)
                 reader.AlignStream();
             return value;
+        }
+
+        private static (long Rid, string ClassName, string Namespace, string Assembly, TypeTree Type) ReadManagedReference(ObjectReader reader)
+        {
+            long rid = reader.ReadInt64();
+            string className = reader.ReadAlignedString();
+            string ns = reader.ReadAlignedString();
+            string assembly = reader.ReadAlignedString();
+            if (className.Length == 0 && ns.Length == 0 && assembly.Length == 0)
+            {
+                return (rid, className, ns, assembly, null);
+            }
+
+            // ReferencedObjectData has no inline schema. Its fields come from the CAB's reference types.
+            var types = reader.assetsFile.m_RefTypes;
+            var type = types?.Find(t => t.m_KlassName == className && t.m_NameSpace == ns && t.m_AsmName == assembly)?.m_Type;
+            if (type == null)
+            {
+                throw new InvalidDataException($"No type tree for managed reference {className} ({ns}, {assembly}).");
+            }
+            return (rid, className, ns, assembly, type);
+        }
+
+        private static OrderedDictionary ReadFields(List<TypeTreeNode> nodes, EndianBinaryReader reader, bool managedReferencePayload = false)
+        {
+            var fields = new OrderedDictionary();
+            for (var i = 1; i < nodes.Count; i++)
+            {
+                if (!managedReferencePayload || !SkipNestedRegistry(nodes, ref i))
+                {
+                    fields[nodes[i].m_Name] = ReadValue(nodes, reader, ref i);
+                }
+            }
+            return fields;
+        }
+
+        private static bool SkipNestedRegistry(List<TypeTreeNode> nodes, ref int index)
+        {
+            // Managed references in a payload share the containing object's registry.
+            if (nodes[index].m_Type != "ManagedReferencesRegistry")
+            {
+                return false;
+            }
+            index += GetNodes(nodes, index).Count - 1;
+            return true;
         }
 
         private static List<TypeTreeNode> GetNodes(List<TypeTreeNode> m_Nodes, int index)

@@ -182,6 +182,12 @@ namespace AnimeStudio
     {
         public static FileReader PreProcessing(this FileReader reader, Game game)
         {
+            if (game.Type == GameType.Planet && reader.FileType == FileType.HygFile)
+            {
+                reader.FileType = FileType.BlockFile;
+                return reader;
+            }
+
             Logger.Verbose($"Applying preprocessing to file {reader.FileName}");
             if (reader.FileType == FileType.ResourceFile || !game.Type.IsNormal())
             {

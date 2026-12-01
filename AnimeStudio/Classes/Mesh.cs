@@ -628,7 +628,7 @@ namespace AnimeStudio
                         m_CollisionMeshBaked = reader.ReadBoolean();
                         var m_CollisionMeshConvex = reader.ReadBoolean();
                     }
-                    if (reader.Game.Type.IsHYGCB1())
+                    if (reader.Game.Type.IsHygGroup())
                     {
                         var m_FullPrecisionVertexPosition = reader.ReadBoolean();
                     }
@@ -649,7 +649,7 @@ namespace AnimeStudio
                     var m_PackSkinDataToUV2UV3 = reader.ReadBoolean();
                     reader.AlignStream();
                 }
-                if (reader.Game.Type.IsHYGCB1())
+                if (reader.Game.Type.IsHygGroup())
                 {
                     var m_UseForSoftBody = reader.ReadBoolean();
                     reader.AlignStream();

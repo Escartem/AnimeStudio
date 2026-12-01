@@ -118,7 +118,7 @@ namespace AnimeStudio
                     {
                         var m_RayTraceProcedural = reader.ReadByte();
                     }
-                    if (reader.Game.Type.IsHYGCB1())
+                    if (reader.Game.Type.IsHygGroup())
                     {
                         var m_UseOverrideAABBForCulling = reader.ReadByte();
                     }
@@ -173,6 +173,10 @@ namespace AnimeStudio
                 {
                     var m_RendererPriority = reader.ReadInt32();
                 }
+                if (reader.Game.Type == GameType.Planet)
+                {
+                    reader.ReadUInt32(); // Extra field before the lightmap indices in Planet 1.0.0.
+                }
 
                 var m_LightmapIndex = reader.ReadUInt16();
                 var m_LightmapIndexDynamic = reader.ReadUInt16();
@@ -197,7 +201,7 @@ namespace AnimeStudio
                 var m_ViewDistanceRatio = reader.ReadSingle();
                 var m_ShaderLODDistanceRatio = reader.ReadSingle();
             }
-            if (reader.Game.Type.IsHYGCB1())
+            if (reader.Game.Type.IsHygGroup())
             {
                 var m_ViewDistanceRatio = reader.ReadSingle();
             }

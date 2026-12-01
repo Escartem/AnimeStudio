@@ -1229,6 +1229,7 @@ namespace AnimeStudio
         public uint[][] compressedLengths;
         public uint[][] decompressedLengths;
         public byte[] compressedBlob;
+        public byte[][] programDictionaries;
         public uint[] stageCounts;
         public ShaderPlatformInfos[] platformInfos;
 
@@ -1318,6 +1319,23 @@ namespace AnimeStudio
                         var codeDecompressedLengths = reader.ReadUInt32ArrayArray();
                         var codeCompressedBlob = reader.ReadUInt8Array();
                         reader.AlignStream();
+                    }
+
+                    if (reader.Game.Type == GameType.Planet)
+                    {
+                        // Planet stores the optional Zstandard dictionary for each compiler platform here.
+                        var count = reader.ReadInt32();
+                        if (count != 0 && count != platforms.Length)
+                        {
+                            throw new System.IO.InvalidDataException($"Unexpected Planet shader dictionary count {count} for {platforms.Length} platforms.");
+                        }
+                        programDictionaries = new byte[count][];
+                        for (var i = 0; i < count; i++)
+                        {
+                            programDictionaries[i] = reader.ReadUInt8Array();
+                            reader.AlignStream();
+                        }
+                        return;
                     }
 
                     if ((version[0] == 2021 && version[1] > 3) ||

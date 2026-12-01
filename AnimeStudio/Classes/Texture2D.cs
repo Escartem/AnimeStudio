@@ -58,7 +58,7 @@ namespace AnimeStudio
             {
                 var m_TextureGroup = reader.ReadUInt32();
             }
-            if (reader.Game.Type.IsHYGCB1())
+            if (reader.Game.Type.IsHygGroup())
             {
                 var m_UseGlobalTrilinearSetting = reader.ReadInt32();
                 reader.AlignStream();
@@ -143,7 +143,7 @@ namespace AnimeStudio
             }
             if (version[0] > 2018 || (version[0] == 2018 && version[1] >= 2)) //2018.2 and up
             {
-                if (reader.Game.Type.IsHYGCB1())
+                if (reader.Game.Type.IsHygGroup())
                 {
                     reader.AlignStream();
                 }
@@ -163,7 +163,7 @@ namespace AnimeStudio
                 var m_IsCompressed = reader.ReadBoolean();
                 reader.AlignStream();
             }
-            if (reader.Game.Type.IsHYGCB1())
+            if (reader.Game.Type.IsHygGroup())
             {
                 reader.AlignStream();
             }

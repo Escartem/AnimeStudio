@@ -20,7 +20,7 @@ namespace AnimeStudio.GUI
             new[] { GameType.SR, GameType.SR_CB2 },
             new[] { GameType.ZZZ, GameType.ZZZ_CB1, GameType.ZZZ_CB2 },
             new[] { GameType.HNA_CB1 },
-            new[] { GameType.HYG_CB1 },
+            new[] { GameType.Planet, GameType.HYG_CB1 },
             new[] { GameType.TOT },
         };
 

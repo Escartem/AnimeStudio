@@ -18,11 +18,11 @@ namespace AnimeStudio
         {
             int m_Quality = reader.ReadInt32();
             var m_UpdateWhenOffscreen = reader.ReadBoolean();
-            if (!reader.Game.Type.IsHYGCB1())
+            if (!reader.Game.Type.IsHygGroup())
             {
                 var m_SkinNormals = reader.ReadBoolean(); //3.1.0 and below
             }
-            if (reader.Game.Type.IsHYGCB1())
+            if (reader.Game.Type.IsHygGroup())
             {
                 var m_UpdateBoundsWhenOffscreen = reader.ReadBoolean();
                 var m_SkinnedMotionVectors = reader.ReadBoolean();
@@ -54,7 +54,7 @@ namespace AnimeStudio
                 m_BlendShapeWeights = reader.ReadSingleArray();
             }
 
-            if (reader.Game.Type.IsGIGroup() || reader.Game.Type.IsZZZ() || reader.Game.Type.IsHYGCB1() || reader.Game.Type.IsArknightsEndfieldCB3() || reader.Game.Type.IsArknightsEndfield())
+            if (reader.Game.Type.IsGIGroup() || reader.Game.Type.IsZZZ() || reader.Game.Type.IsHygGroup() || reader.Game.Type.IsArknightsEndfieldCB3() || reader.Game.Type.IsArknightsEndfield())
             {
                 m_RootBone = new PPtr<Transform>(reader);
                 m_AABB = new AABB(reader);

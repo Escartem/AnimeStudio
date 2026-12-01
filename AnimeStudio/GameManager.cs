@@ -90,6 +90,7 @@ namespace AnimeStudio
 
             Games.Add(index++, new UnityCNGame(GameType.UnityCNCustomKey, new("UnityCN Custom Key", ""), GameCategory.Unity));
             Games.Add(index++, new Game(GameType.AFKJourney, "AFK Journey"));
+            Games.Add(index++, new Game(GameType.Planet, "1.0.0", GameCategory.Hoyo));
         }
         public static Game GetGameByType(GameType gameType) => Games.FirstOrDefault(x => x.Value.Type == gameType).Value;
         public static Game GetGame(GameType gameType) => GetGameByType(gameType);
@@ -264,6 +265,7 @@ namespace AnimeStudio
         RewindingCadence,
         AzurPromiliaCBT2,
         AFKJourney,
+        Planet,
     }
 
 
@@ -295,6 +297,7 @@ namespace AnimeStudio
         public static bool IsSR(this GameType type) => type == GameType.SR;
         public static bool IsHNACB1(this GameType type) => type == GameType.HNA_CB1;
         public static bool IsHYGCB1(this GameType type) => type == GameType.HYG_CB1;
+        public static bool IsHygGroup(this GameType type) => type is GameType.HYG_CB1 or GameType.Planet;
         public static bool IsTOT(this GameType type) => type == GameType.TOT;
         public static bool IsNaraka(this GameType type) => type == GameType.Naraka;
         public static bool IsOPFP(this GameType type) => type == GameType.OPFP;
@@ -347,7 +350,7 @@ namespace AnimeStudio
 
         public static bool IsMhyGroup(this GameType type) => type switch
         {
-            GameType.GI or GameType.GI_Pack or GameType.GI_CB1 or GameType.GI_CB2 or GameType.GI_CB3 or GameType.GI_CB3Pre or GameType.BH3 or GameType.BH3Pre or GameType.BH3PrePre or GameType.SR_CB2 or GameType.SR or GameType.ZZZ_CB1 or GameType.ZZZ_CB2 or GameType.ZZZ or GameType.HYG_CB1 or GameType.TOT => true,
+            GameType.GI or GameType.GI_Pack or GameType.GI_CB1 or GameType.GI_CB2 or GameType.GI_CB3 or GameType.GI_CB3Pre or GameType.BH3 or GameType.BH3Pre or GameType.BH3PrePre or GameType.SR_CB2 or GameType.SR or GameType.ZZZ_CB1 or GameType.ZZZ_CB2 or GameType.ZZZ or GameType.HYG_CB1 or GameType.Planet or GameType.TOT => true,
             _ => false,
         };
 
