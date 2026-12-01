@@ -1460,6 +1460,11 @@ namespace AnimeStudio
             {
                 m_ConstantClip = new ConstantClip(reader);
             }
+            if (reader.Game.Type == GameType.Planet)
+            {
+                // Planet serializes three additional 32-bit fields before the muscle clip timing.
+                reader.Position += 3 * sizeof(uint);
+            }
             if (reader.Game.Type.IsArknightsEndfieldCB3() || reader.Game.Type.IsArknightsEndfield())
             {
                 var m_CompressedCurveCount = reader.ReadUInt32();
@@ -1643,7 +1648,7 @@ namespace AnimeStudio
             // a wrong guess rewinds to tailStart and retries the other width. When the first guess is right (every
             // case that worked before) nothing changes
             var tailStart = reader.Position;
-            var preferShort = reader.Game.Type.IsZZZ() || (reader.Game.Type.IsSR() && HasShortIndexArray(reader.serializedType));
+            var preferShort = reader.Game.Type == GameType.Planet || reader.Game.Type.IsZZZ() || (reader.Game.Type.IsSR() && HasShortIndexArray(reader.serializedType));
             if (!TryReadTail(reader, preferShort))
             {
                 reader.Position = tailStart;

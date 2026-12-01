@@ -1405,7 +1405,7 @@ namespace AnimeStudio.GUI
                 return;
             }
 
-            var str = m_Shader.Convert();
+            var str = m_Shader.ConvertForPreview();
             PreviewText(str == null ? "Serialized Shader can't be read" : str.Replace("\n", "\r\n"));
         }
 

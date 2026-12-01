@@ -2,6 +2,7 @@
 using SharpGen.Runtime;
 using SpirV;
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -10,12 +11,17 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using Vortice.D3DCompiler;
+using ZstdSharp;
 
 namespace AnimeStudio
 {
     public static class ShaderConverter
     {
-        public static string Convert(this Shader shader)
+        public static string Convert(this Shader shader) => Convert(shader, preview: false);
+
+        public static string ConvertForPreview(this Shader shader) => Convert(shader, preview: true);
+
+        private static string Convert(Shader shader, bool preview)
         {
             if (shader.platformInfos != null)
             {
@@ -39,18 +45,41 @@ namespace AnimeStudio
 
             if (shader.compressedBlob != null) //5.5 and up
             {
-                return header + ConvertSerializedShader(shader);
+                return ConvertSerializedShader(shader, preview);
             }
 
             return header + Encoding.UTF8.GetString(shader.m_Script);
         }
 
-        private static string ConvertSerializedShader(Shader shader)
+        private static string ConvertSerializedShader(Shader shader, bool preview)
         {
             var length = shader.platforms.Length;
             var shaderPrograms = new ShaderProgram[length];
+            var isPlanet = shader.assetsFile.game.Type == GameType.Planet;
+            // Large Planet shaders can contain thousands of variants per stage.
+            const int previewVariantsPerStage = 4;
+            var playerProgramLimit = isPlanet ? (preview ? previewVariantsPerStage : int.MaxValue) : 0;
+            // Player binaries interleave GPU programs and parameter blobs. The
+            // serialized references identify which entries the shader can display.
+            var referencedPrograms = isPlanet
+                ? shader.m_ParsedForm.m_SubShaders.SelectMany(subShader => subShader.m_Passes)
+                    .Where(pass => pass.m_Type == PassType.Normal)
+                    .SelectMany(GetPassPrograms)
+                    .SelectMany(stage => GetReferencedPrograms(stage.Program))
+                    .ToArray()
+                : null;
             for (var i = 0; i < length; i++)
             {
+                using var decompressor = isPlanet ? new Decompressor() : null;
+                var dictionary = shader.programDictionaries?.ElementAtOrDefault(i);
+                if (dictionary?.Length > 0)
+                {
+                    decompressor.LoadDictionary(dictionary);
+                }
+                var programIndices = referencedPrograms?
+                    .Where(program => CheckGpuProgramUsable(shader.platforms[i], program.m_GpuProgramType))
+                    .Select(program => program.m_BlobIndex)
+                    .ToHashSet();
                 for (var j = 0; j < shader.offsets[i].Length; j++)
                 {
                     var offset = shader.offsets[i][j];
@@ -63,10 +92,20 @@ namespace AnimeStudio
                     }
                     else
                     {
-                        var numWrite = LZ4.Instance.Decompress(shader.compressedBlob.AsSpan().Slice((int)offset, (int)compressedLength), decompressedBytes.AsSpan().Slice(0, (int)decompressedLength));
+                        var compressed = shader.compressedBlob.AsSpan((int)offset, (int)compressedLength);
+                        int numWrite;
+                        if (isPlanet && compressed.Length >= sizeof(uint)
+                            && BinaryPrimitives.ReadUInt32LittleEndian(compressed) == 0xFD2FB528)
+                        {
+                            numWrite = decompressor.Unwrap(compressed, decompressedBytes);
+                        }
+                        else
+                        {
+                            numWrite = LZ4.Instance.Decompress(compressed, decompressedBytes);
+                        }
                         if (numWrite != decompressedLength)
                         {
-                            throw new IOException($"Lz4 decompression error, write {numWrite} bytes but expected {decompressedLength} bytes");
+                            throw new IOException($"Shader program decompression wrote {numWrite} bytes, expected {decompressedLength} bytes");
                         }
                     }
                     using (var blobReader = new EndianBinaryReader(new MemoryStream(decompressedBytes), EndianType.LittleEndian))
@@ -75,24 +114,24 @@ namespace AnimeStudio
                         {
                             shaderPrograms[i] = new ShaderProgram(blobReader, shader);
                         }
-                        shaderPrograms[i].Read(blobReader, j);
+                        shaderPrograms[i].Read(blobReader, j, programIndices);
                     }
                 }
             }
 
-            return ConvertSerializedShader(shader.m_ParsedForm, shader.platforms, shaderPrograms);
+            return ConvertSerializedShader(shader.m_ParsedForm, shader.platforms, shaderPrograms, playerProgramLimit);
         }
 
-        private static string ConvertSerializedShader(SerializedShader m_ParsedForm, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms)
+        private static string ConvertSerializedShader(SerializedShader m_ParsedForm, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms, int playerProgramLimit)
         {
-            var sb = new StringBuilder();
+            var sb = new StringBuilder(header);
             sb.Append($"Shader \"{m_ParsedForm.m_Name}\" {{\n");
 
             sb.Append(ConvertSerializedProperties(m_ParsedForm.m_PropInfo));
 
             foreach (var m_SubShader in m_ParsedForm.m_SubShaders)
             {
-                sb.Append(ConvertSerializedSubShader(m_SubShader, platforms, shaderPrograms));
+                AppendSerializedSubShader(sb, m_SubShader, platforms, shaderPrograms, playerProgramLimit);
             }
 
             if (!string.IsNullOrEmpty(m_ParsedForm.m_FallbackName))
@@ -109,9 +148,8 @@ namespace AnimeStudio
             return sb.ToString();
         }
 
-        private static string ConvertSerializedSubShader(SerializedSubShader m_SubShader, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms)
+        private static void AppendSerializedSubShader(StringBuilder sb, SerializedSubShader m_SubShader, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms, int playerProgramLimit)
         {
-            var sb = new StringBuilder();
             sb.Append("SubShader {\n");
             if (m_SubShader.m_LOD != 0)
             {
@@ -122,15 +160,13 @@ namespace AnimeStudio
 
             foreach (var m_Passe in m_SubShader.m_Passes)
             {
-                sb.Append(ConvertSerializedPass(m_Passe, platforms, shaderPrograms));
+                AppendSerializedPass(sb, m_Passe, platforms, shaderPrograms, playerProgramLimit);
             }
             sb.Append("}\n");
-            return sb.ToString();
         }
 
-        private static string ConvertSerializedPass(SerializedPass m_Passe, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms)
+        private static void AppendSerializedPass(StringBuilder sb, SerializedPass m_Passe, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms, int playerProgramLimit)
         {
-            var sb = new StringBuilder();
             switch (m_Passe.m_Type)
             {
                 case PassType.Normal:
@@ -162,51 +198,82 @@ namespace AnimeStudio
                 {
                     sb.Append(ConvertSerializedShaderState(m_Passe.m_State));
 
-                    if (m_Passe.progVertex.m_SubPrograms.Count > 0)
+                    foreach (var (stage, program) in GetPassPrograms(m_Passe))
                     {
-                        sb.Append("Program \"vp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progVertex.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-
-                    if (m_Passe.progFragment.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"fp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progFragment.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-
-                    if (m_Passe.progGeometry.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"gp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progGeometry.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-
-                    if (m_Passe.progHull.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"hp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progHull.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-
-                    if (m_Passe.progDomain.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"dp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progDomain.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
-                    }
-
-                    if (m_Passe.progRayTracing?.m_SubPrograms.Count > 0)
-                    {
-                        sb.Append("Program \"rtp\" {\n");
-                        sb.Append(ConvertSerializedSubPrograms(m_Passe.progRayTracing.m_SubPrograms, platforms, shaderPrograms));
-                        sb.Append("}\n");
+                        if (program?.m_SubPrograms?.Count > 0)
+                        {
+                            sb.Append($"Program \"{stage}\" {{\n");
+                            sb.Append(ConvertSerializedSubPrograms(program.m_SubPrograms, platforms, shaderPrograms));
+                            sb.Append("}\n");
+                        }
+                        else if (playerProgramLimit > 0)
+                        {
+                            AppendPlayerSubPrograms(sb, stage, program, platforms, shaderPrograms, playerProgramLimit);
+                        }
                     }
                 }
                 sb.Append("}\n");
             }
-            return sb.ToString();
+        }
+
+        private static IEnumerable<(string Stage, SerializedProgram Program)> GetPassPrograms(SerializedPass pass)
+        {
+            yield return ("vp", pass.progVertex);
+            yield return ("fp", pass.progFragment);
+            yield return ("gp", pass.progGeometry);
+            yield return ("hp", pass.progHull);
+            yield return ("dp", pass.progDomain);
+            yield return ("rtp", pass.progRayTracing);
+        }
+
+        private static IEnumerable<(ShaderGpuProgramType m_GpuProgramType, uint m_BlobIndex)> GetReferencedPrograms(SerializedProgram program)
+        {
+            if (program?.m_SubPrograms?.Count > 0)
+            {
+                return program.m_SubPrograms.Select(subProgram => (subProgram.m_GpuProgramType, subProgram.m_BlobIndex));
+            }
+            return GetPlayerSubPrograms(program).Select(subProgram => (subProgram.m_GpuProgramType, subProgram.m_BlobIndex));
+        }
+
+        private static IEnumerable<SerializedPlayerSubProgram> GetPlayerSubPrograms(SerializedProgram program)
+        {
+            return program?.m_PlayerSubPrograms?.SelectMany(programs => programs) ?? Enumerable.Empty<SerializedPlayerSubProgram>();
+        }
+
+        private static void AppendPlayerSubPrograms(StringBuilder sb, string stage, SerializedProgram program, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms, int limit)
+        {
+            var shown = 0;
+            var omitted = 0;
+            foreach (var subProgram in GetPlayerSubPrograms(program))
+            {
+                for (var i = 0; i < platforms.Length; i++)
+                {
+                    if (CheckGpuProgramUsable(platforms[i], subProgram.m_GpuProgramType))
+                    {
+                        if (shown == limit)
+                        {
+                            omitted++;
+                            break;
+                        }
+                        if (shown++ == 0)
+                        {
+                            sb.Append($"Program \"{stage}\" {{\n");
+                        }
+                        sb.Append($"SubProgram \"{GetPlatformString(platforms[i])}\" {{\n");
+                        sb.Append(shaderPrograms[i].m_SubPrograms[subProgram.m_BlobIndex].Export());
+                        sb.Append("\n}\n");
+                        break;
+                    }
+                }
+            }
+            if (omitted > 0)
+            {
+                sb.Append($"// {omitted} more shader variants omitted from preview.\n");
+            }
+            if (shown > 0)
+            {
+                sb.Append("}\n");
+            }
         }
 
         private static string ConvertSerializedSubPrograms(List<SerializedSubProgram> m_SubPrograms, ShaderCompilerPlatform[] platforms, ShaderProgram[] shaderPrograms)
@@ -710,6 +777,9 @@ namespace AnimeStudio
                 case SerializedPropertyType.Float:
                     sb.Append("Float");
                     break;
+                case SerializedPropertyType.Int:
+                    sb.Append("Integer");
+                    break;
                 case SerializedPropertyType.Range:
                     sb.Append($"Range({m_Prop.m_DefValue[1]}, {m_Prop.m_DefValue[2]})");
                     break;
@@ -747,6 +817,9 @@ namespace AnimeStudio
                 case SerializedPropertyType.Float:
                 case SerializedPropertyType.Range:
                     sb.Append(m_Prop.m_DefValue[0]);
+                    break;
+                case SerializedPropertyType.Int:
+                    sb.Append(BitConverter.SingleToInt32Bits(m_Prop.m_DefValue[0]));
                     break;
                 case SerializedPropertyType.Texture:
                     sb.Append($"\"{m_Prop.m_DefTexture.m_DefaultName}\" {{ }}");
@@ -931,12 +1004,12 @@ namespace AnimeStudio
             }
         }
 
-        public void Read(EndianBinaryReader reader, int segment)
+        public void Read(EndianBinaryReader reader, int segment, ISet<uint> programIndices = null)
         {
             for (int i = 0; i < entries.Length; i++)
             {
                 var entry = entries[i];
-                if (entry.Segment == segment)
+                if (entry.Segment == segment && (programIndices == null || programIndices.Contains((uint)i)))
                 {
                     reader.BaseStream.Position = entry.Offset;
                     m_SubPrograms[i] = new ShaderSubProgram(reader, hasUpdatedGpuProgram);

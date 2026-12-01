@@ -387,9 +387,13 @@ namespace SpirV
 
 				case FloatingPointType f:
 					{
-						if (f.Width == 32)
+						if (f.Width == 16)
 						{
-							return new FloatUIntUnion { Int = words[0] }.Float;
+							return BitConverter.UInt16BitsToHalf(unchecked((ushort)words[index]));
+						}
+						else if (f.Width == 32)
+						{
+							return new FloatUIntUnion { Int = words[index] }.Float;
 						}
 						else if (f.Width == 64)
 						{
