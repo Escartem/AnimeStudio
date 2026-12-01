@@ -28,7 +28,7 @@ namespace AnimeStudio
             for (int i = 0; i < Count; i++)
             {
                 string name = "";
-                if (reader.Game.Type.IsHYGCB1())
+                if (reader.Game.Type.IsHygGroup())
                 {
                     name = reader.ReadUInt32().ToString("x8");
                 }

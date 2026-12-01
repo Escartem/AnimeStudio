@@ -1320,6 +1320,12 @@ namespace AnimeStudio
                         reader.AlignStream();
                     }
 
+                    if (reader.Game.Type == GameType.Planet)
+                    {
+                        // Planet appends game-specific metadata after the program blob.
+                        return;
+                    }
+
                     if ((version[0] == 2021 && version[1] > 3) ||
                         version[0] == 2021 && version[1] == 3 && version[2] >= 12 || //2021.3.12f1 and up
                         (version[0] == 2022 && version[1] > 1) ||
