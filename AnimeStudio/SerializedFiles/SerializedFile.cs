@@ -295,7 +295,13 @@ namespace AnimeStudio
                 {
                     var buildSplit = Regex.Replace(value, @"\d", "").Split(new[] { "." }, StringSplitOptions.RemoveEmptyEntries);
                     var versionSplit = Regex.Replace(value, @"\D", ".").Split(new[] { "." }, StringSplitOptions.RemoveEmptyEntries);
-                    return (versionSplit.Select(int.Parse).ToArray(), new BuildType(buildSplit[0]));
+                    var numbers = versionSplit.Select(x => int.TryParse(x, out var number) ? number : 0).ToList();
+                    if (numbers.Count == 0)
+                        throw new InvalidDataException($"\"{value}\" isn't a Unity version, it should look like 2019.4.39f1");
+                    // "2019.4" is enough when it's typed by the user
+                    while (numbers.Count < 4)
+                        numbers.Add(0);
+                    return (numbers.ToArray(), new BuildType(buildSplit.Length > 0 ? buildSplit[0] : "f"));
                 });
             }
         }
