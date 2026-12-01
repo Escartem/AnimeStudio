@@ -165,9 +165,27 @@ namespace AnimeStudio.GUI.Core
             return $"{bytes:0.##} {suffixes[i]}";
         }
 
-        public async Task<LoadResult> LoadAsync(string[] paths, List<AssetFilterDataItem> filter = null, CancellationToken token = default)
+        public Task<LoadResult> LoadAsync(string[] paths, List<AssetFilterDataItem> filter = null, CancellationToken token = default)
+            => ResetUnlessDone(() => LoadCoreAsync(paths, filter, token));
+
+        private async Task<LoadResult> ResetUnlessDone(Func<Task<LoadResult>> load)
         {
             await ResetAsync();
+            try
+            {
+                return await load();
+            }
+            catch (Exception e)
+            {
+                await ResetAsync();
+                if (e is not OperationCanceledException)
+                    throw;
+                return new LoadResult(null, 0, 0, "Loading cancelled");
+            }
+        }
+
+        private async Task<LoadResult> LoadCoreAsync(string[] paths, List<AssetFilterDataItem> filter, CancellationToken token)
+        {
             MemoryPolicy.Apply(Settings.MemoryStrategy);
             Logger.Info($"Loading with memory usage {MemoryPolicy.Strategy}");
             if (Settings.ResolveDependencies && !CabMap.IsLoaded)
@@ -188,6 +206,7 @@ namespace AnimeStudio.GUI.Core
                     AssetsManager.LoadFiles(paths);
                 LoadAssemblies(paths[0]);
             }, token);
+            token.ThrowIfCancellationRequested();
 
             return await BuildCatalogAsync(paths, token);
         }
@@ -225,23 +244,14 @@ namespace AnimeStudio.GUI.Core
                 return new LoadResult(null, 0, 0, "No Unity file can be loaded.");
             }
 
-            AssetCatalog catalog;
-            try
+            var builder = new CatalogBuilder(Context, Settings.ToCatalogOptions(), Status.SetStatus);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, AssetsManager.tokenSource.Token);
+            var catalog = await Task.Run(() =>
             {
-                var builder = new CatalogBuilder(Context, Settings.ToCatalogOptions(), Status.SetStatus);
-                using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, AssetsManager.tokenSource.Token);
-                catalog = await Task.Run(() =>
-                {
-                    var built = builder.Build(linked.Token);
-                    _ = built.Names;
-                    return built;
-                }, linked.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                Logger.Info("Building asset list has been cancelled !!");
-                return new LoadResult(null, files.Count, 0, "Loading cancelled");
-            }
+                var built = builder.Build(linked.Token);
+                _ = built.Names;
+                return built;
+            }, linked.Token);
 
             if (Game?.Hooks.HasLooseAssets == true)
                 catalog.Rows.AddRange(CatalogBuilder.CollectLooseFiles(Game.Hooks, sourcePaths, catalog.Rows));
@@ -306,34 +316,28 @@ namespace AnimeStudio.GUI.Core
         private static Game FindGame(SessionState.Header header) =>
             GameManager.GetGame(header.Game);
 
-        public async Task<LoadResult> RestoreStateAsync(string path, SessionState.Header header, CancellationToken token = default)
+        public Task<LoadResult> RestoreStateAsync(string path, SessionState.Header header, CancellationToken token = default)
         {
             var game = FindGame(header);
             if (game != Game)
                 SetGame(game);
-            await ResetAsync();
+            return ResetUnlessDone(() => RestoreCoreAsync(path, header, token));
+        }
+
+        private async Task<LoadResult> RestoreCoreAsync(string path, SessionState.Header header, CancellationToken token)
+        {
             MemoryPolicy.Apply(Settings.MemoryStrategy);
             AssetsManager.Game = Game;
             AssetsManager.SpecifyUnityVersion = UnityVersion;
             AssetsManager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
 
-            AssetCatalog catalog;
-            try
+            var catalog = await Task.Run(() =>
             {
-                catalog = await Task.Run(() =>
-                {
-                    var restored = SessionState.Restore(path, Context, token);
-                    LoadAssemblies(header.Sources.FirstOrDefault()?.Path);
-                    _ = restored.Names;
-                    return restored;
-                }, token);
-            }
-            catch (OperationCanceledException)
-            {
-                // Nothing half restored.
-                await ResetAsync();
-                return new LoadResult(null, 0, 0, "Loading cancelled");
-            }
+                var restored = SessionState.Restore(path, Context, token);
+                LoadAssemblies(header.Sources.FirstOrDefault()?.Path);
+                _ = restored.Names;
+                return restored;
+            }, token);
             AssetsManager.ReleaseParkedObjectTables();
             Catalog = catalog;
             Title = header.Title.Length > 0 ? header.Title : null;
