@@ -82,6 +82,10 @@ namespace AnimeStudio
         /// <summary>
         /// 2020.1 to x
         /// </summary>
-        LargeFilesSupport = 22
+        LargeFilesSupport = 22,
+        /// <summary>
+        /// 6000.6
+        /// </summary>
+        TypeTreeWithHeader = 23
     }
 }

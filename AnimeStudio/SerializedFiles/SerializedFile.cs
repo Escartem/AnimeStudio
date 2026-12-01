@@ -339,7 +339,11 @@ namespace AnimeStudio
             if (m_EnableTypeTree)
             {
                 Logger.Verbose($"File has type tree enabled !!");
-                if (header.m_Version >= SerializedFileFormatVersion.Unknown_12 || header.m_Version == SerializedFileFormatVersion.Unknown_10)
+                if (header.m_Version >= SerializedFileFormatVersion.TypeTreeWithHeader)
+                {
+                    type.m_Type = ReadTypeTreeWithHeader(reader);
+                }
+                else if (header.m_Version >= SerializedFileFormatVersion.Unknown_12 || header.m_Version == SerializedFileFormatVersion.Unknown_10)
                 {
                     type.m_Type = TypeTreeBlobRead(reader);
                 }
@@ -399,6 +403,24 @@ namespace AnimeStudio
 
             Logger.Verbose($"Type Tree Info: {m_Type}");
         }
+
+        private TypeTree ReadTypeTreeWithHeader(FileReader reader)
+        {
+            reader.ReadBytes(16); // hash of the tree
+            var size = reader.ReadInt32();
+            if (size == 0)
+                return null;
+            var end = reader.Position + size;
+            var magic = reader.ReadUInt32();
+            if (magic != TypeTreeMagic)
+                throw new InvalidDataException($"Unknown type tree header 0x{magic:X8}");
+            reader.ReadUInt32(); // file version
+            var tree = TypeTreeBlobRead(reader);
+            reader.Position = end;
+            return tree;
+        }
+
+        private const uint TypeTreeMagic = 0x7474686D; // mhtt
 
         // every CAB repeats the type trees of its scripts
         private TypeTree TypeTreeBlobRead(FileReader reader)
