@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using AnimeStudio.GUI.Services;
 using AnimeStudio.GUI.ViewModels;
 
 namespace AnimeStudio.GUI.Views
@@ -52,8 +53,8 @@ namespace AnimeStudio.GUI.Views
 
         private async void OnCopyImage(object sender, RoutedEventArgs e)
         {
-            if (ViewModel?.Image is { } image && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-                await clipboard.SetBitmapAsync(image);
+            if (ViewModel?.Image is { } image)
+                await this.CopyAsync(x => x.SetBitmapAsync(image));
         }
     }
 }

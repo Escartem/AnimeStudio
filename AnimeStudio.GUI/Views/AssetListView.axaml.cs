@@ -6,8 +6,9 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using AnimeStudio.App;
-using AnimeStudio.GUI.ViewModels;
 using AnimeStudio.GUI.Core;
+using AnimeStudio.GUI.Services;
+using AnimeStudio.GUI.ViewModels;
 
 namespace AnimeStudio.GUI.Views
 {
@@ -33,8 +34,8 @@ namespace AnimeStudio.GUI.Views
             RowMenu.Opening += OnMenuOpening;
             CopyItem.Click += async (_, _) =>
             {
-                if (!string.IsNullOrEmpty(clickedText) && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-                    await clipboard.SetTextAsync(clickedText);
+                if (!string.IsNullOrEmpty(clickedText))
+                    await this.CopyAsync(x => x.SetTextAsync(clickedText));
             };
         }
 
@@ -43,7 +44,7 @@ namespace AnimeStudio.GUI.Views
         private void OnSort(string header)
         {
             if (ViewModel != null && Enum.TryParse<AssetColumn>(header, out var column))
-                _ = ViewModel.SortAsync(column);
+                ViewModel.SortAsync(column).Forget();
         }
 
         private void OnPointerPressed(object sender, PointerPressedEventArgs e)

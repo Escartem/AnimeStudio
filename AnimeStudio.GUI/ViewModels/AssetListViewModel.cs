@@ -57,7 +57,7 @@ namespace AnimeStudio.GUI.ViewModels
             searchDebounce = new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, (_, _) =>
             {
                 searchDebounce.Stop();
-                _ = ApplyQueryAsync();
+                ApplyQueryAsync().Forget();
             });
             searchDebounce.Stop();
         }
@@ -107,7 +107,7 @@ namespace AnimeStudio.GUI.ViewModels
             if (session.Settings.ModelsOnly)
             {
                 Rows = IndexedRowList.Empty;
-                _ = ApplyQueryAsync();
+                ApplyQueryAsync().Forget();
             }
             else
             {
@@ -125,7 +125,7 @@ namespace AnimeStudio.GUI.ViewModels
             foreach (var type in types)
                 TypeFilters.Add(CreateTypeFilter(type, picked.Contains(type)));
             updatingTypes = false;
-            _ = ApplyQueryAsync();
+            ApplyQueryAsync().Forget();
         }
 
         private TypeFilterItem CreateTypeFilter(ClassIDType? type, bool isChecked)
@@ -151,7 +151,7 @@ namespace AnimeStudio.GUI.ViewModels
                     other.IsChecked = false;
             }
             updatingTypes = false;
-            _ = ApplyQueryAsync();
+            ApplyQueryAsync().Forget();
         }
 
         private void Show(IndexedRowList list)

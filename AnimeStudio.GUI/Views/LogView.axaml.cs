@@ -95,8 +95,8 @@ namespace AnimeStudio.GUI.Views
         private async void Copy(IEnumerable<LogLine> lines)
         {
             var text = string.Join(System.Environment.NewLine, lines.Select(x => $"{x.Time} [{x.Level}] {x.Message}"));
-            if (text.Length > 0 && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-                await clipboard.SetTextAsync(text);
+            if (text.Length > 0)
+                await this.CopyAsync(x => x.SetTextAsync(text));
         }
     }
 }

@@ -187,7 +187,7 @@ namespace AnimeStudio.GUI.ViewModels
             session.ApplySettings();
             Load();
             if (typesChanged)
-                _ = Shell.RefreshAssetListAsync();
+                Shell.RefreshAssetListAsync().Forget();
         }
     }
 }

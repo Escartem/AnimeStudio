@@ -82,8 +82,9 @@ namespace AnimeStudio
                 }
                 return UnitySerializationLogic.WillUnitySerialize(fieldDefinition, TypeResolver);
             }
-            catch (Exception ex)
+            catch (Exception e)
             {
+                Logger.Verbose($"Field {fieldDefinition.FullName} is left out: {e.Message}");
                 return false;
             }
         }

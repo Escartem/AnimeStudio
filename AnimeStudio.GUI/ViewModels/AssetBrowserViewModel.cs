@@ -112,7 +112,7 @@ namespace AnimeStudio.GUI.ViewModels
             await RebuildAsync();
         }
 
-        partial void OnDiffModeChanged(int value) => _ = RebuildAsync();
+        partial void OnDiffModeChanged(int value) => RebuildAsync().Forget();
 
         private async Task RebuildAsync()
         {

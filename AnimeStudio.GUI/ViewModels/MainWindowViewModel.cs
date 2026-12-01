@@ -82,6 +82,10 @@ namespace AnimeStudio.GUI.ViewModels
             var task = Tasks.Queue.Enqueue(kind, title, work);
             Tasks.Refresh();
             await task.Completion;
+            if (task.State == TaskState.Failed)
+                Session.Status.SetStatus($"{title} failed, see the Log");
+            else if (task.State == TaskState.Cancelled && Session.Status.Status == task.Status && !task.Status.Contains("cancelled"))
+                Session.Status.SetStatus($"{title} cancelled");
         }
 
         public static string BaseTitle => $"AnimeStudio v{AnimeStudio.App.AppInfo.Version}";

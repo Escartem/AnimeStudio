@@ -331,7 +331,7 @@ namespace AnimeStudio.GUI.ViewModels
         public async Task OnGameChangedAsync()
         {
             await RunTaskAsync(TaskKind.Unload, "Unloading for the new game", _ => ResetViewAsync());
-            _ = RestoreGameStateAsync();
+            RestoreGameStateAsync().Forget();
         }
 
         public async void GoToSceneHierarchy(AssetRow row)

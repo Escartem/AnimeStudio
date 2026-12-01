@@ -33,11 +33,7 @@ namespace AnimeStudio.GUI.Services
             ScrollViewer.SetVerticalScrollBarVisibility(body, global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            buttons.Children.Add(Button("Copy", async () =>
-            {
-                if (Clipboard is { } clipboard)
-                    await clipboard.SetTextAsync(text);
-            }));
+            buttons.Children.Add(Button("Copy", async () => await this.CopyAsync(x => x.SetTextAsync(text))));
             if (path != null)
             {
                 buttons.Children.Add(Button("Open folder", async () =>
