@@ -2,6 +2,13 @@ using System.Collections.Generic;
 
 namespace AnimeStudio
 {
+    internal static class ShaderBinding
+    {
+        // a plain number before 6000.6
+        public static int Slot(ref FieldReader f, string number, string binding) =>
+            f.Has(number) ? f.Int32(number) : f.Struct(binding, static (ref FieldReader e) => (int)e.UInt32("m_Slot"));
+    }
+
     public class StructParameter
     {
         public int m_NameIndex;
@@ -14,7 +21,7 @@ namespace AnimeStudio
         public StructParameter(ref FieldReader f)
         {
             m_NameIndex = f.Int32("m_NameIndex");
-            m_Index = f.Int32("m_Index");
+            m_Index = f.Int32(f.Has("m_Index") ? "m_Index" : "m_OffsetInConstantBuffer");
             m_ArraySize = f.Int32("m_ArraySize");
             m_StructSize = f.Int32("m_StructSize");
             m_VectorParams = f.List("m_VectorMembers", static (ref FieldReader e) => new VectorParameter(ref e));
@@ -30,7 +37,7 @@ namespace AnimeStudio
         public SamplerParameter(ref FieldReader f)
         {
             sampler = f.UInt32("sampler");
-            bindPoint = f.Int32("bindPoint");
+            bindPoint = ShaderBinding.Slot(ref f, "bindPoint", "m_Binding");
         }
     }
 
@@ -79,7 +86,7 @@ namespace AnimeStudio
         public VectorParameter(ref FieldReader f)
         {
             m_NameIndex = f.Int32("m_NameIndex");
-            m_Index = f.Int32("m_Index");
+            m_Index = f.Int32(f.Has("m_Index") ? "m_Index" : "m_OffsetInConstantBuffer");
             m_ArraySize = f.Int32("m_ArraySize");
             m_Type = f.SByte("m_Type");
             m_Dim = f.SByte("m_Dim");
@@ -97,7 +104,7 @@ namespace AnimeStudio
         public MatrixParameter(ref FieldReader f)
         {
             m_NameIndex = f.Int32("m_NameIndex");
-            m_Index = f.Int32("m_Index");
+            m_Index = f.Int32(f.Has("m_Index") ? "m_Index" : "m_OffsetInConstantBuffer");
             m_ArraySize = f.Int32("m_ArraySize");
             m_Type = f.SByte("m_Type");
             m_RowCount = f.SByte("m_RowCount");
@@ -115,8 +122,8 @@ namespace AnimeStudio
         public TextureParameter(ref FieldReader f)
         {
             m_NameIndex = f.Int32("m_NameIndex");
-            m_Index = f.Int32("m_Index");
-            m_SamplerIndex = f.Int32("m_SamplerIndex");
+            m_Index = ShaderBinding.Slot(ref f, "m_Index", "m_Binding");
+            m_SamplerIndex = ShaderBinding.Slot(ref f, "m_SamplerIndex", "m_SamplerBinding");
             if (f.Has("m_SamplerSpace"))
                 m_SamplerSpace = f.Int32("m_SamplerSpace");
             m_Dim = f.SByte("m_Dim");
@@ -132,7 +139,7 @@ namespace AnimeStudio
         public BufferBinding(ref FieldReader f)
         {
             m_NameIndex = f.Int32("m_NameIndex");
-            m_Index = f.Int32("m_Index");
+            m_Index = ShaderBinding.Slot(ref f, "m_Index", "m_Binding");
             if (f.Has("m_ArraySize"))
                 m_ArraySize = f.Int32("m_ArraySize");
         }
@@ -169,8 +176,8 @@ namespace AnimeStudio
         public UAVParameter(ref FieldReader f)
         {
             m_NameIndex = f.Int32("m_NameIndex");
-            m_Index = f.Int32("m_Index");
-            m_OriginalIndex = f.Int32("m_OriginalIndex");
+            m_Index = ShaderBinding.Slot(ref f, "m_Index", "m_Binding");
+            m_OriginalIndex = ShaderBinding.Slot(ref f, "m_OriginalIndex", "m_OriginalBinding");
         }
     }
 
