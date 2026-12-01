@@ -10,16 +10,13 @@ public static class OodleHelper
 
     public static int Decompress(Span<byte> compressed, Span<byte> decompressed)
     {
-        int numWrite = -1;
         try
         {
-            numWrite = Ooz_Decompress(ref compressed[0], compressed.Length, ref decompressed[0], decompressed.Length, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3);
+            return Ooz_Decompress(ref compressed[0], compressed.Length, ref decompressed[0], decompressed.Length, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3);
         }
-        catch (Exception e)
+        catch (Exception e) when (e is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
         {
-            throw new IOException($"Oodle decompression error, write {numWrite} bytes but expected {decompressed.Length} bytes", e);
+            throw new IOException($"The Oodle library can't be loaded: {e.Message}", e);
         }
-
-        return numWrite;
     }
 }

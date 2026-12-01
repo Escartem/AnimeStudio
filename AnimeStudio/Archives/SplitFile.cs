@@ -31,8 +31,10 @@ namespace AnimeStudio
             var path = Path.Combine(directory, name);
             if (Exists(path))
                 return path;
+            if (!Directory.Exists(directory))
+                return null;
             string split = null;
-            foreach (var file in Directory.EnumerateFiles(directory, name + "*", SearchOption.AllDirectories))
+            foreach (var file in FileSearch.All(directory, name + "*"))
             {
                 var found = Path.GetFileName(file);
                 if (found.Equals(name, StringComparison.OrdinalIgnoreCase))

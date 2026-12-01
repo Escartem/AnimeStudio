@@ -10,7 +10,7 @@ namespace AnimeStudio
     {
         public static string MapsDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Maps");
 
-        public sealed record Entry(string Path, long Offset, List<string> Dependencies);
+        public sealed record Entry(string Path, long Offset, string[] Dependencies);
 
         private static string baseFolder = "";
         private static Dictionary<string, Entry> entries = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
@@ -59,24 +59,21 @@ namespace AnimeStudio
 
             Logger.Info("Resolving Dependencies...");
             var paths = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
+            var relativePaths = paths.Select(x => Path.GetRelativePath(baseFolder, x)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var cabs = entries.Where(x => relativePaths.Contains(x.Value.Path)).ToLookup(x => x.Value.Path, x => x.Key, StringComparer.OrdinalIgnoreCase);
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var file in paths)
             {
                 offsets.TryAdd(file, new HashSet<long>());
-                AddOffsets(paths, CabsOf(file));
+                AddOffsets(paths, cabs[Path.GetRelativePath(baseFolder, file)], visited);
             }
             Logger.Verbose($"{paths.Count} files are loaded entirely, {offsets.Count - paths.Count} dependencies from their offsets");
             return offsets.Keys.ToArray();
         }
 
-        private static HashSet<string> CabsOf(string path)
+        private static void AddOffsets(HashSet<string> paths, IEnumerable<string> cabs, HashSet<string> visited)
         {
-            var relativePath = Path.GetRelativePath(baseFolder, path);
-            return entries.AsParallel().Where(x => x.Value.Path.Equals(relativePath, StringComparison.OrdinalIgnoreCase)).Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        }
-
-        private static void AddOffsets(HashSet<string> paths, HashSet<string> cabs)
-        {
-            var work = new Queue<string>(cabs);
+            var work = new Queue<string>(cabs.Where(visited.Add));
             while (work.Count > 0)
             {
                 if (!entries.TryGetValue(work.Dequeue(), out var entry))
@@ -90,7 +87,7 @@ namespace AnimeStudio
                 }
                 foreach (var dependency in entry.Dependencies)
                 {
-                    if (cabs.Add(dependency))
+                    if (visited.Add(dependency))
                         work.Enqueue(dependency);
                 }
             }
@@ -103,7 +100,7 @@ namespace AnimeStudio
             Logger.Info($"Loading {name}...");
             try
             {
-                using var reader = new BinaryReader(File.OpenRead(path));
+                using var reader = new BinaryReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 64));
                 Read(reader, token);
                 Logger.Info($"Loaded {name} !!");
                 return true;
@@ -120,20 +117,30 @@ namespace AnimeStudio
             var folder = reader.ReadString();
             var count = reader.ReadInt32();
             var map = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
+            var strings = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < count; i++)
             {
                 if ((i & 0xFFF) == 0)
                     token.ThrowIfCancellationRequested();
-                var cab = reader.ReadString();
-                var path = reader.ReadString();
+                var cab = Share(reader.ReadString());
+                var path = Share(reader.ReadString());
                 var offset = reader.ReadInt64();
+                var dependencyCount = reader.ReadInt32();
                 var dependencies = new List<string>();
-                for (int j = reader.ReadInt32(); j > 0; j--)
-                    dependencies.Add(reader.ReadString());
-                map.Add(cab, new Entry(path, offset, dependencies));
+                for (int j = 0; j < dependencyCount; j++)
+                    dependencies.Add(Share(reader.ReadString()));
+                map.Add(cab, new Entry(path, offset, dependencies.ToArray()));
             }
             baseFolder = folder;
             entries = map;
+
+            string Share(string value)
+            {
+                if (strings.TryGetValue(value, out var known))
+                    return known;
+                strings.Add(value);
+                return value;
+            }
         }
 
         internal static void Save(string outputFile, string folder, Dictionary<string, Entry> map)
@@ -142,18 +149,21 @@ namespace AnimeStudio
             entries = map.OrderBy(x => x.Key).ToDictionary(x => x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase);
 
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputFile)));
-            using var writer = new BinaryWriter(File.Create(outputFile));
-            writer.Write(baseFolder);
-            writer.Write(entries.Count);
-            foreach (var (cab, entry) in entries)
+            using (var writer = new BinaryWriter(new FileStream(outputFile + ".tmp", FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 64)))
             {
-                writer.Write(cab);
-                writer.Write(entry.Path);
-                writer.Write(entry.Offset);
-                writer.Write(entry.Dependencies.Count);
-                foreach (var dependency in entry.Dependencies)
-                    writer.Write(dependency);
+                writer.Write(baseFolder);
+                writer.Write(entries.Count);
+                foreach (var (cab, entry) in entries)
+                {
+                    writer.Write(cab);
+                    writer.Write(entry.Path);
+                    writer.Write(entry.Offset);
+                    writer.Write(entry.Dependencies.Length);
+                    foreach (var dependency in entry.Dependencies)
+                        writer.Write(dependency);
+                }
             }
+            File.Move(outputFile + ".tmp", outputFile, true);
         }
     }
 }

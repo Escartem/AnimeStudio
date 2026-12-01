@@ -144,14 +144,14 @@ namespace AnimeStudio
         private void WriteXml(AssetEntry entry)
         {
             xml.WriteStartElement("Asset");
-            xml.WriteElementString("Name", entry.Name);
-            xml.WriteElementString("Container", entry.Container);
+            xml.WriteElementString("Name", XmlText.Clean(entry.Name));
+            xml.WriteElementString("Container", XmlText.Clean(entry.Container));
             xml.WriteStartElement("Type");
             xml.WriteAttributeString("id", ((int)entry.Type).ToString());
             xml.WriteValue(entry.Type.ToString());
             xml.WriteEndElement();
             xml.WriteElementString("PathID", entry.PathID.ToString());
-            xml.WriteElementString("Source", entry.Source);
+            xml.WriteElementString("Source", XmlText.Clean(entry.Source));
             xml.WriteEndElement();
         }
 

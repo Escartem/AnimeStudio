@@ -84,7 +84,7 @@ namespace AnimeStudio
         public void LoadFiles(params string[] files) => Load(files, ResolveDependencies);
 
         // dependencies are expected to be in the folder
-        public void LoadFolder(string path) => Load(Directory.GetFiles(path, "*.*", SearchOption.AllDirectories), false);
+        public void LoadFolder(string path) => Load(FileSearch.All(path).ToArray(), false);
 
         private void Load(string[] files, bool addDependencies)
         {
@@ -386,9 +386,14 @@ namespace AnimeStudio
 
         public void Clear()
         {
+            BlockCache.Clear();
+            Release();
+        }
+
+        internal void Release()
+        {
             Logger.Verbose("Cleaning up...");
 
-            BlockCache.Clear();
             ReleaseObjectTables = false;
             SpilledFiles.Clear();
             ClearLoadedAssets();
@@ -475,8 +480,8 @@ namespace AnimeStudio
                                     }
                                     else
                                     {
-                                        m_Sprite.m_SpriteAtlas.TryGet(out var m_SpriteAtlaOld);
-                                        if (m_SpriteAtlaOld.m_IsVariant)
+                                        // the old one can be in a file that isn't loaded
+                                        if (!m_Sprite.m_SpriteAtlas.TryGet(out var m_SpriteAtlaOld) || m_SpriteAtlaOld.m_IsVariant)
                                         {
                                             Logger.Verbose($"Fetched Sprite with {m_Sprite.m_PathID} in file {m_Sprite.assetsFile.fileName} has a variant of the origianl SpriteAtlas, disposing of the variant and assinging to the parent SpriteAtlas...");
                                             m_Sprite.m_SpriteAtlas.Set(m_SpriteAtlas);

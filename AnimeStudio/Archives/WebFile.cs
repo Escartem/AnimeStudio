@@ -18,7 +18,7 @@ namespace AnimeStudio
             {
                 var sb = new StringBuilder();
                 sb.Append($"dataOffset: 0x{dataOffset:X8} | ");
-                sb.Append($"dataOffset: 0x{dataLength:X8} | ");
+                sb.Append($"dataLength: 0x{dataLength:X8} | ");
                 sb.Append($"path: {path}");
                 return sb.ToString();
             }

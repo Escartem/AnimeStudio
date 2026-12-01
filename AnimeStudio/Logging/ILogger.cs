@@ -36,7 +36,7 @@ namespace AnimeStudio
         }
     }
 
-    public sealed class FileLogger : ILogger
+    public sealed class FileLogger : ILogger, IDisposable
     {
         private const string LogFileName = "log.txt";
         private const string PrevLogFileName = "log_prev.txt";
@@ -54,21 +54,33 @@ namespace AnimeStudio
             }
             Writer = new StreamWriter(logPath, true) { AutoFlush = true };
         }
-        ~FileLogger()
-        {
-            Dispose();
-        }
         public void Log(LoggerEvent loggerEvent, string message)
         {
             lock (LockWriter)
             {
-                Writer.WriteLine($"[{DateTime.Now}][{loggerEvent}] {message}");
+                try
+                {
+                    Writer?.WriteLine($"[{DateTime.Now}][{loggerEvent}] {message}");
+                }
+                catch (IOException)
+                {
+                    // disk full, what is logged must not fail because of it
+                    Dispose();
+                }
             }
         }
 
         public void Dispose()
         {
-            Writer?.Dispose();
+            lock (LockWriter)
+            {
+                try
+                {
+                    Writer?.Dispose();
+                }
+                catch (IOException) { }
+                Writer = null;
+            }
         }
     }
 }

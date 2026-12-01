@@ -2,22 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime;
 using System.Threading;
 
 namespace AnimeStudio
 {
-    public sealed class MapBuilder
+    public static class MapBuilder
     {
-        private readonly MapBuildRequest request;
-        private readonly CancellationToken token;
-        private readonly AssetsManager manager;
-
-        private MapBuilder(MapBuildRequest request, CancellationToken token)
-        {
-            this.request = request;
-            this.token = token;
-            manager = new AssetsManager { Silent = true, SkipProcess = true, Game = request.Game, SpecifyUnityVersion = request.UnityVersion };
-        }
+        private const int MaxShownErrors = 10;
 
         public static bool Build(MapBuildRequest request, CancellationToken token = default)
         {
@@ -29,10 +21,10 @@ namespace AnimeStudio
             }
 
             Logger.Info(cabMap && request.BuildAssetMap ? "Building CABMap and AssetMap..." : cabMap ? "Building CABMap..." : "Building AssetMap...");
-            var builder = new MapBuilder(request, token);
+            var latencyMode = GCSettings.LatencyMode;
             try
             {
-                builder.Run(cabMap);
+                Run(request, cabMap, token);
                 return true;
             }
             catch (OperationCanceledException)
@@ -47,98 +39,47 @@ namespace AnimeStudio
             }
             finally
             {
-                builder.manager.Clear();
+                GCSettings.LatencyMode = latencyMode;
+                BlockCache.Clear();
                 StringCache.Clear();
             }
         }
 
-        private void Run(bool cabMap)
+        private static void Run(MapBuildRequest request, bool cabMap, CancellationToken token)
         {
             Progress.Reset();
-            var collisions = 0;
+            var files = SplitFile.Join(request.Files);
             var cabs = new Dictionary<string, CabMap.Entry>(StringComparer.OrdinalIgnoreCase);
-            var folder = request.BaseFolder ?? string.Empty;
+            var collisions = 0;
+            var index = 0;
+            var withErrors = 0;
 
             using var assetMap = request.BuildAssetMap ? new AssetMapWriter(request) : null;
-            var scanner = new AssetMapScanner(manager, request, token);
-            ForEachBundle(file =>
+            foreach (var file in MapFileReader.ReadAll(request, files, token))
             {
-                if (cabMap)
-                    collisions += AddCabs(cabs, folder, file);
-                assetMap?.Add(scanner.Scan(file));
                 token.ThrowIfCancellationRequested();
-            });
+                foreach (var (cab, entry) in file.Cabs)
+                {
+                    if (!cabs.TryAdd(cab, entry))
+                        collisions++;
+                }
+                assetMap?.Add(file.Assets);
+
+                var name = Path.GetFileName(files[index++]);
+                if (file.Errors > 0 && ++withErrors <= MaxShownErrors)
+                    Logger.Warning($"{(file.Errors == 1 ? "1 error" : $"{file.Errors} errors")} in {name}: {string.Join(" ", file.FirstError.Split('\n').Take(2).Select(x => x.Trim()))}");
+                Logger.Info($"[{index}/{files.Length}] {(file.HasAssets ? $"Processed {name}" : $"Removed {name}, no assets found")}");
+                Progress.Report(index, files.Length);
+            }
 
             if (cabMap)
             {
-                CabMap.Save(request.CabMapPath, folder, cabs);
+                CabMap.Save(request.CabMapPath, request.BaseFolder ?? string.Empty, cabs);
                 Logger.Info($"CABMap build successfully !! {collisions} collisions found");
             }
             assetMap?.Complete();
-        }
-
-        private int AddCabs(Dictionary<string, CabMap.Entry> cabs, string folder, string file)
-        {
-            var collisions = 0;
-            var relativePath = Path.GetRelativePath(folder, file);
-            foreach (var assetsFile in manager.assetsFileList)
-            {
-                if (!cabs.TryAdd(assetsFile.fileName, new CabMap.Entry(relativePath, assetsFile.offset, assetsFile.m_Externals.Select(x => x.fileName).ToList())))
-                    collisions++;
-            }
-            return collisions;
-        }
-
-        // a HSR .block has over a hundred bundles
-        private void ForEachBundle(Action<string> process)
-        {
-            using var stop = token.Register(manager.Abort);
-            var files = SplitFile.Join(request.Files);
-            for (int i = 0; i < files.Length; i++)
-            {
-                token.ThrowIfCancellationRequested();
-                var file = files[i];
-                var processed = false;
-
-                manager.AfterBundleLoaded = () =>
-                {
-                    // bundles with only resources have to be released too
-                    if (manager.assetsFileList.Count == 0 && manager.ResourceFileCount == 0)
-                        return;
-                    processed = true;
-                    if (manager.assetsFileList.Count > 0 && !token.IsCancellationRequested)
-                        process(file);
-                    manager.ClearLoadedAssets();
-                    StringCache.Clear();
-                    // decompressed blocks are large objects, they stay until a gen 2 collection
-                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false, compacting: false);
-                };
-
-                try
-                {
-                    manager.LoadFiles(file);
-                }
-                finally
-                {
-                    manager.AfterBundleLoaded = null;
-                }
-                token.ThrowIfCancellationRequested();
-
-                // not called for files outside bundles
-                if (!processed && manager.assetsFileList.Count > 0)
-                {
-                    process(file);
-                    processed = true;
-                }
-
-                Logger.Info($"[{i + 1}/{files.Length}] {(processed ? $"Processed {Path.GetFileName(file)}" : $"Removed {Path.GetFileName(file)}, no assets found")}");
-                Progress.Report(i + 1, files.Length);
-                manager.Clear();
-                StringCache.Clear();
-
-                if ((i + 1) % 32 == 0)
-                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false, compacting: false);
-            }
+            if (withErrors > 0)
+                Logger.Warning($"{withErrors} of {files.Length} files had errors, some of their assets can be missing from the maps");
         }
     }
 }

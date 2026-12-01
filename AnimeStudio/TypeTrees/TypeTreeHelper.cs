@@ -245,6 +245,8 @@ namespace AnimeStudio
                             align |= Aligns(nodes[i + 1]);
                             var count = reader.ReadInt32();
                             var pairs = new List<KeyValuePair<object, object>>();
+                            if (count > reader.Remaining)
+                                count = 0;
                             for (int j = 0; j < count; j++)
                                 pairs.Add(new(Read(i + Element + 1), Read(ends[i + Element + 1])));
                             value = pairs;

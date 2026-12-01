@@ -91,8 +91,8 @@ namespace AnimeStudio
                 if (!Directory.Exists(CacheDirectory))
                     return 0;
                 long total = 0;
-                foreach (var file in new DirectoryInfo(CacheDirectory).EnumerateFiles("*", SearchOption.AllDirectories))
-                    total += file.Length;
+                foreach (var file in FileSearch.All(CacheDirectory))
+                    total += new FileInfo(file).Length;
                 return total;
             }
             catch (Exception)

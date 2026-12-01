@@ -12,7 +12,6 @@ namespace AnimeStudio
         public static IProgress<(int Current, int Total)> Overall = new Progress<(int, int)>();
         private static int preValue;
 
-        // each GUI task has its own progress
         private sealed class Route
         {
             public IProgress<int> Step;
@@ -32,7 +31,7 @@ namespace AnimeStudio
             if (route.Value is { } current)
             {
                 current.PreValue = 0;
-                current.Step.Report(0);
+                current.Step?.Report(0);
                 return;
             }
             preValue = 0;
@@ -50,7 +49,7 @@ namespace AnimeStudio
             if (Silent)
                 return;
             if (route.Value is { } scoped)
-                scoped.Overall.Report((current, total));
+                scoped.Overall?.Report((current, total));
             else
                 Overall.Report((current, total));
         }
@@ -64,7 +63,7 @@ namespace AnimeStudio
                 if (value > current.PreValue)
                 {
                     current.PreValue = value;
-                    current.Step.Report(value);
+                    current.Step?.Report(value);
                 }
                 return;
             }

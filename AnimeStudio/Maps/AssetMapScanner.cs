@@ -19,8 +19,8 @@ namespace AnimeStudio
         private readonly List<(PPtr<Object> Target, string Container)> containers = new();
         private readonly List<(PPtr<Object> Target, string Name)> binDataNames = new();
         private readonly List<(PPtr<Object> GameObject, AssetEntry Entry)> animators = new();
-        private readonly Dictionary<(SerializedFile, long), AssetEntry> entries = new();
-        private readonly Dictionary<(SerializedFile, long), string> gameObjectNames = new();
+        private Dictionary<(SerializedFile, long), AssetEntry> entries;
+        private Dictionary<(SerializedFile, long), string> gameObjectNames;
 
         public AssetMapScanner(AssetsManager manager, MapBuildRequest request, CancellationToken token)
         {
@@ -34,8 +34,9 @@ namespace AnimeStudio
             containers.Clear();
             binDataNames.Clear();
             animators.Clear();
-            entries.Clear();
-            gameObjectNames.Clear();
+            // clearing them is slow after a big bundle
+            entries = new();
+            gameObjectNames = new();
 
             var listed = new List<AssetEntry>();
             foreach (var assetsFile in manager.assetsFileList)

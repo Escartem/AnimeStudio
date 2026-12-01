@@ -9,6 +9,7 @@ namespace AnimeStudio
     public class OffsetStream : Stream
     {
         private readonly Stream _baseStream;
+        private readonly long _baseLength;
         private long _offset;
 
         public override bool CanRead => _baseStream.CanRead;
@@ -20,7 +21,7 @@ namespace AnimeStudio
             get => _offset;
             set
             {
-                if (value < 0 || value > _baseStream.Length)
+                if (value < 0 || value > _baseLength)
                 {
                     throw new IOException($"{nameof(Offset)} is out of stream bound");
                 }
@@ -32,7 +33,7 @@ namespace AnimeStudio
         public Stream BaseStream => _baseStream;
         public long Remaining => Length - Position;
 
-        public override long Length => _baseStream.Length - _offset;
+        public override long Length => _baseLength - _offset;
         public override long Position
         {
             get => _baseStream.Position - _offset;
@@ -42,13 +43,14 @@ namespace AnimeStudio
         public OffsetStream(Stream stream, long offset)
         {
             _baseStream = stream;
+            _baseLength = stream.Length;
 
             Offset = offset;
         }
 
         public override long Seek(long offset, SeekOrigin origin)
         {
-            if (offset > _baseStream.Length)
+            if (offset > _baseLength)
             {
                 throw new IOException("Unable to seek beyond stream bound");
             }
@@ -57,7 +59,7 @@ namespace AnimeStudio
             {
                 SeekOrigin.Begin => offset + _offset,
                 SeekOrigin.Current => offset + Position,
-                SeekOrigin.End => offset + _baseStream.Length,
+                SeekOrigin.End => offset + _baseLength,
                 _ => throw new NotSupportedException()
             };
 

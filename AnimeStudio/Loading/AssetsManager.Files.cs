@@ -69,6 +69,9 @@ namespace AnimeStudio
                 case > FileType.VFSFile when GameManager.GetFormat(reader.FileType) != null:
                     LoadGameBlockFile(reader);
                     break;
+                default:
+                    reader.Dispose();
+                    break;
             }
         }
 
@@ -281,8 +284,7 @@ namespace AnimeStudio
                         var stream = new MemoryStream();
                         for (var part = 0; FindEntry(archive, $"{basePath}.split{part}") is { } entry; part++)
                             CopyEntry(entry, stream);
-                        stream.Position = 0;
-                        LoadFile(new FileReader(basePath, stream).PreProcessing(Game));
+                        LoadEntry(Path.GetFileName(basePath), basePath, stream);
                     }
                     catch (Exception e)
                     {
@@ -300,16 +302,7 @@ namespace AnimeStudio
                     {
                         var stream = new MemoryStream();
                         CopyEntry(entry, stream);
-                        stream.Position = 0;
-                        var entryReader = new FileReader(Path.Combine(Path.GetDirectoryName(reader.FullPath), reader.FileName, entry.FullName), stream).PreProcessing(Game);
-                        if (entryReader.FileType != FileType.ResourceFile)
-                        {
-                            LoadFile(entryReader);
-                            continue;
-                        }
-                        entryReader.Position = 0;
-                        if (!AddResourceReader(entry.Name, entryReader))
-                            entryReader.Dispose();
+                        LoadEntry(entry.Name, Path.Combine(Path.GetDirectoryName(reader.FullPath), reader.FileName, entry.FullName), stream);
                     }
                     catch (Exception e)
                     {
@@ -327,6 +320,20 @@ namespace AnimeStudio
             }
         }
 
+        private void LoadEntry(string name, string path, MemoryStream stream)
+        {
+            stream.Position = 0;
+            var reader = new FileReader(path, stream).PreProcessing(Game);
+            if (reader.FileType != FileType.ResourceFile)
+            {
+                LoadFile(reader);
+                return;
+            }
+            reader.Position = 0;
+            if (!AddResourceReader(name, reader))
+                reader.Dispose();
+        }
+
         private static ZipArchiveEntry FindEntry(ZipArchive archive, string path) => archive.GetEntry(path.Replace('\\', '/'));
 
         private static void CopyEntry(ZipArchiveEntry entry, Stream destination)
@@ -340,6 +347,7 @@ namespace AnimeStudio
             Logger.Info("Loading " + reader.FullPath);
             try
             {
+                using var source = reader.BaseStream is FileStream file ? FileSource.Open(file.Name) : null;
                 OffsetStream stream = GameManager.GetFormat(reader.FileType)?.OpenBlocks(reader, Game)
                     ?? new OffsetStream(reader.BaseStream, 0);
 

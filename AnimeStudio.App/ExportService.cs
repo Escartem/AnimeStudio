@@ -164,8 +164,8 @@ namespace AnimeStudio.App
                     token.ThrowIfCancellationRequested();
                     var asset = assets[i];
                     writer.WriteStartElement("Asset");
-                    writer.WriteElementString("Name", asset.Name);
-                    writer.WriteElementString("Container", asset.Container);
+                    writer.WriteElementString("Name", XmlText.Clean(asset.Name));
+                    writer.WriteElementString("Container", XmlText.Clean(asset.Container));
                     writer.WriteStartElement("Type");
                     writer.WriteAttributeString("id", ((int)asset.Type).ToString());
                     writer.WriteValue(asset.TypeString);
