@@ -26,8 +26,8 @@ namespace AnimeStudio.GUI.Core
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning($"Settings file is invalid, using defaults. A copy was kept as {path}.bak : {e.Message}");
-                    File.Copy(path, path + ".bak", true);
+                    Logger.Warning($"Settings file is invalid, using defaults. A copy is kept as {path}.bak : {e.Message}");
+                    KeepCopy(path);
                     return new StudioSettings();
                 }
             }
@@ -39,6 +39,18 @@ namespace AnimeStudio.GUI.Core
                 return imported;
             }
             return new StudioSettings();
+        }
+
+        private static void KeepCopy(string path)
+        {
+            try
+            {
+                File.Copy(path, path + ".bak", true);
+            }
+            catch (Exception e)
+            {
+                Logger.Warning($"Unable to copy the settings file : {e.Message}");
+            }
         }
 
         public static void Save(StudioSettings settings)
