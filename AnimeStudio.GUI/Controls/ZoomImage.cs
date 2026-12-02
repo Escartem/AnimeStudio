@@ -124,7 +124,8 @@ namespace AnimeStudio.GUI.Controls
         protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
         {
             base.OnPointerWheelChanged(e);
-            ZoomAt(e.GetPosition(this), e.Delta.Y > 0 ? 1.25 : 0.8);
+            if (e.Delta.Y != 0)
+                ZoomAt(e.GetPosition(this), e.Delta.Y > 0 ? 1.25 : 0.8);
             e.Handled = true;
         }
 

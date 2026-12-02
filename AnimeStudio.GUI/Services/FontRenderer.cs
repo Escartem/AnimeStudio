@@ -12,7 +12,7 @@ namespace AnimeStudio.GUI.Services
         private const string Pangram = "The quick brown fox jumps over the lazy dog. 1234567890";
         private static readonly (string Text, float Size)[] lines =
         {
-            ("abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWYZ", 16),
+            ("abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ", 16),
             ("1234567890.:,;'\\\"(!?)+-*/=", 16),
             (Pangram, 12),
             (Pangram, 18),

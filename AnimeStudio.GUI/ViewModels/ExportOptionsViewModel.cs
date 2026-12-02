@@ -50,6 +50,7 @@ namespace AnimeStudio.GUI.ViewModels
             OnPropertyChanged(nameof(FormatBmp));
             OnPropertyChanged(nameof(FormatTga));
             OnPropertyChanged(nameof(GroupOption));
+            OnPropertyChanged(nameof(Key));
         }
 
         public int GroupOption

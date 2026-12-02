@@ -76,7 +76,7 @@ namespace AnimeStudio.GUI.ViewModels
             session.Status.SetStatus(string.Empty);
 
             var task = session.Previews.GetPreviewAsync(row, token);
-            if (await Task.WhenAny(task, Task.Delay(200)) != task)
+            if (await Task.WhenAny(task, Task.Delay(200)) != task && !token.IsCancellationRequested)
                 session.Status.SetStatus($"Loading preview of {row.Name}...");
 
             PreviewResult result;
