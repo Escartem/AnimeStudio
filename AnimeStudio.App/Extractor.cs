@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 
 namespace AnimeStudio.App
@@ -18,13 +19,13 @@ namespace AnimeStudio.App
 
         public int ExtractFolder(string path, string savePath, CancellationToken token = default)
         {
-            var files = Directory.GetFiles(path, "*.*", SearchOption.AllDirectories);
+            var files = FileSearch.All(path).ToArray();
             var extractedCount = 0;
             Progress.Reset();
             for (int i = 0; i < files.Length; i++)
             {
                 token.ThrowIfCancellationRequested();
-                var fileSavePath = Path.GetDirectoryName(files[i]).Replace(path, savePath);
+                var fileSavePath = Path.Combine(savePath, Path.GetRelativePath(path, Path.GetDirectoryName(files[i])));
                 extractedCount += ExtractFile(files[i], fileSavePath);
                 Progress.Report(i + 1, files.Length);
             }
