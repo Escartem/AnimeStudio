@@ -61,30 +61,25 @@ namespace AnimeStudio
             }
         }
 
-        public bool HasModel() => HasMesh(m_Transform, new List<bool>());
-        private static bool HasMesh(Transform m_Transform, List<bool> meshes)
+        public bool HasModel() => HasMesh(m_Transform);
+
+        private static bool HasMesh(Transform m_Transform)
         {
             try
             {
                 m_Transform.m_GameObject.TryGet(out var m_GameObject);
 
-                if (m_GameObject.m_MeshRenderer != null)
-                {
-                    meshes.Add(RendererHasMesh(m_GameObject.m_MeshRenderer));
-                }
-
-                if (m_GameObject.m_SkinnedMeshRenderer != null)
-                {
-                    meshes.Add(RendererHasMesh(m_GameObject.m_SkinnedMeshRenderer));
-                }
+                if (m_GameObject.m_MeshRenderer != null && RendererHasMesh(m_GameObject.m_MeshRenderer))
+                    return true;
+                if (m_GameObject.m_SkinnedMeshRenderer != null && RendererHasMesh(m_GameObject.m_SkinnedMeshRenderer))
+                    return true;
 
                 foreach (var pptr in m_Transform.m_Children)
                 {
-                    if (pptr.TryGet(out var child))
-                        meshes.Add(HasMesh(child, meshes));
+                    if (pptr.TryGet(out var child) && HasMesh(child))
+                        return true;
                 }
-
-                return meshes.Any(x => x == true);
+                return false;
             }
             catch (Exception e)
             {

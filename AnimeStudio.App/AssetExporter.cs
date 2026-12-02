@@ -521,8 +521,8 @@ namespace AnimeStudio.App
 
         private string RestoredExtension(AssetRow item, string fallback)
         {
-            if (config.RestoreExtensionName && !string.IsNullOrEmpty(item.Container))
-                return Path.GetExtension(item.Container);
+            if (config.RestoreExtensionName && Path.GetExtension(item.Container) is { Length: > 0 } extension)
+                return extension;
             return fallback;
         }
 

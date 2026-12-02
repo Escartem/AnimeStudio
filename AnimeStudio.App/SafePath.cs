@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.IO;
 using System.Linq;
 
@@ -6,6 +7,8 @@ namespace AnimeStudio.App
 {
     public static class SafePath
     {
+        private static readonly SearchValues<char> invalid = SearchValues.Create(Path.GetInvalidFileNameChars());
+
         public static string Combine(string root, string path)
             => (path ?? string.Empty).Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries)
                 .Where(x => x != ".")
@@ -18,7 +21,9 @@ namespace AnimeStudio.App
             // ".." and the like would leave the folder
             if (name.Length > 0 && name.All(x => x is '.' or ' '))
                 return new string('_', name.Length);
-            return Path.GetInvalidFileNameChars().Aggregate(name, (current, c) => current.Replace(c, '_'));
+            if (!name.AsSpan().ContainsAny(invalid))
+                return name;
+            return string.Create(name.Length, name, static (result, source) => source.AsSpan().ReplaceAny(result, invalid, '_'));
         }
     }
 }

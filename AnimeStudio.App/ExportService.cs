@@ -21,6 +21,8 @@ namespace AnimeStudio.App
 
         private int scriptsWithoutFields;
 
+        public int Errors { get; private set; }
+
         // once at the end, the CLI exports each file on its own
         public void WarnAboutScripts()
         {
@@ -53,6 +55,7 @@ namespace AnimeStudio.App
             var total = assets.Count;
             var exported = 0;
             var processed = 0;
+            var errors = 0;
             Progress.Reset();
 
             // assets with the same file name go to one worker in list order, so duplicates always get the same number
@@ -95,6 +98,7 @@ namespace AnimeStudio.App
                     }
                     catch (Exception ex)
                     {
+                        Interlocked.Increment(ref errors);
                         Logger.Error($"Export {asset.Type}:{asset.Name} error\r\n{ex.Message}\r\n{ex.StackTrace}");
                     }
                     Progress.Report(Interlocked.Increment(ref processed), total);
@@ -113,14 +117,17 @@ namespace AnimeStudio.App
             }
             finally
             {
+                Errors += errors;
                 if (Scraper == null)
                     exporter.Scraper?.Save(CabMap.MapsDirectory);
             }
 
             scriptsWithoutFields += exporter.ScriptsWithoutFields;
             var statusText = exported == 0 ? "Nothing exported." : $"Finished exporting {exported} assets.";
-            if (total > exported)
-                statusText += $" {total - exported} assets skipped (not extractable or files already exist)";
+            if (total - errors > exported)
+                statusText += $" {total - errors - exported} assets skipped (not extractable or files already exist)";
+            if (errors > 0)
+                statusText += $" {errors} assets failed, see the log";
             status(statusText);
 
             if (openAfterExport && cfg.OpenAfterExport && exported > 0)
@@ -171,7 +178,7 @@ namespace AnimeStudio.App
                     writer.WriteValue(asset.TypeString);
                     writer.WriteEndElement();
                     writer.WriteElementString("PathID", asset.PathID.ToString());
-                    writer.WriteElementString("Source", asset.SourceFile?.fullName ?? asset.ExternalPath);
+                    writer.WriteElementString("Source", XmlText.Clean(asset.SourceFile?.fullName ?? asset.ExternalPath));
                     writer.WriteElementString("Size", asset.FullSize.ToString());
                     writer.WriteEndElement();
                     Progress.Report(i + 1, assets.Count);
@@ -202,7 +209,7 @@ namespace AnimeStudio.App
                     }
 
                     var gameObjects = new List<GameObject>();
-                    scene.CollectSubtree(child, gameObjects);
+                    AssetIo.Run(() => scene.CollectSubtree(child, gameObjects), token);
                     if (gameObjects.All(x => x.m_SkinnedMeshRenderer == null && x.m_MeshFilter == null))
                     {
                         Progress.Report(++k, count);
@@ -313,7 +320,8 @@ namespace AnimeStudio.App
                 token.ThrowIfCancellationRequested();
                 var name = scene.GetName(roots[i]);
                 status($"Exporting {name}");
-                var gameObjects = scene.CollectCheckedGameObjects(scene.GetChildren(roots[i]));
+                var root = roots[i];
+                var gameObjects = AssetIo.Run(() => scene.CollectCheckedGameObjects(scene.GetChildren(root)), token);
                 if (gameObjects.Count == 0)
                 {
                     status("Empty node selected for export.");
@@ -360,7 +368,7 @@ namespace AnimeStudio.App
         {
             var json = AssetIo.Run(() => JsonConvert.SerializeObject(scene.BuildHierarchyDump(token), Newtonsoft.Json.Formatting.Indented), token);
             File.WriteAllText(path, json);
-            Logger.Info("Scene Hierarchy dumped sucessfully !!");
+            Logger.Info("Scene Hierarchy dumped successfully !!");
         });
 
         private void OpenAfter(string path, bool any)
