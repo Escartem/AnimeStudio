@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
 using AnimeStudio.App;
 
 namespace AnimeStudio.GUI.Core
@@ -33,37 +35,57 @@ namespace AnimeStudio.GUI.Core
 
         public static int[] Run(IReadOnlyList<AssetRow> rows, AssetFilter filter, AssetSort? sort, CancellationToken token)
         {
-            var regex = CreateRegex(filter.Search);
             var types = filter.Types;
-            var result = new List<int>(rows.Count);
-            for (var i = 0; i < rows.Count; i++)
+            var indices = Filter(rows.Count, () =>
             {
-                if ((i & 0xFFF) == 0)
-                    token.ThrowIfCancellationRequested();
-                var row = rows[i];
-                if (types != null && !types.Contains(row.Type))
-                    continue;
-                if (filter.ModelsOnly && !IsModel(row))
-                    continue;
-                if (regex != null && !(regex.IsMatch(row.Name) || regex.IsMatch(row.Container) || regex.IsMatch(row.PathID.ToString(CultureInfo.InvariantCulture))))
-                    continue;
-                result.Add(i);
-            }
-
-            var indices = result.ToArray();
-            if (sort is { } s)
-                Sort(rows, indices, s, token);
-            return indices;
+                var regex = CreateRegex(filter.Search);
+                return i =>
+                {
+                    var row = rows[i];
+                    return (types == null || types.Contains(row.Type))
+                        && (regex == null || regex.IsMatch(row.Name) || regex.IsMatch(row.Container) || MatchesId(regex, row.PathID))
+                        && (!filter.ModelsOnly || IsModel(row, token));
+                };
+            }, token);
+            return sort is { } s ? Sort(rows, indices, s, token) : indices;
         }
 
-        private static bool IsModel(AssetRow row) => row.Type is not (ClassIDType.GameObject or ClassIDType.Animator) || row.Asset switch
+        // each part gets its own match, a regex shared by several threads allocates for each call
+        public static int[] Filter(int count, Func<Func<int, bool>> createMatch, CancellationToken token)
         {
-            GameObject m_GameObject => m_GameObject.HasModel(),
-            Animator m_Animator => m_Animator.m_GameObject.TryGet(out var gameObject) && gameObject.HasModel(),
-            _ => true,
-        };
+            const int partSize = 8192;
+            var parts = new int[(count + partSize - 1) / partSize][];
+            Parallel.For(0, parts.Length, new ParallelOptions { CancellationToken = token }, createMatch, (part, _, match) =>
+            {
+                var found = new List<int>();
+                var end = Math.Min(count, (part + 1) * partSize);
+                for (var i = part * partSize; i < end; i++)
+                {
+                    if (match(i))
+                        found.Add(i);
+                }
+                parts[part] = found.ToArray();
+                return match;
+            }, _ => { });
+            return parts.SelectMany(x => x).ToArray();
+        }
 
-        public static void Sort(IReadOnlyList<AssetRow> rows, int[] indices, AssetSort sort, CancellationToken token)
+        public static bool MatchesId(Regex regex, long pathID)
+        {
+            Span<char> text = stackalloc char[20];
+            pathID.TryFormat(text, out var length, default, CultureInfo.InvariantCulture);
+            return regex.IsMatch(text[..length]);
+        }
+
+        private static bool IsModel(AssetRow row, CancellationToken token) => row.Type is not (ClassIDType.GameObject or ClassIDType.Animator)
+            || AssetIo.Run(() => row.Asset switch
+            {
+                GameObject m_GameObject => m_GameObject.HasModel(),
+                Animator m_Animator => m_Animator.m_GameObject.TryGet(out var gameObject) && gameObject.HasModel(),
+                _ => true,
+            }, token);
+
+        public static int[] Sort(IReadOnlyList<AssetRow> rows, int[] indices, AssetSort sort, CancellationToken token)
         {
             Comparison<int> compare = sort.Column switch
             {
@@ -74,12 +96,7 @@ namespace AnimeStudio.GUI.Core
                 AssetColumn.Hash => (a, b) => string.CompareOrdinal(rows[a].CachedHash, rows[b].CachedHash),
                 _ => (a, b) => string.Compare(rows[a].Name, rows[b].Name, StringComparison.OrdinalIgnoreCase),
             };
-            token.ThrowIfCancellationRequested();
-            // keeps the sort stable
-            if (sort.Descending)
-                Array.Sort(indices, (a, b) => { var c = compare(b, a); return c != 0 ? c : a.CompareTo(b); });
-            else
-                Array.Sort(indices, (a, b) => { var c = compare(a, b); return c != 0 ? c : a.CompareTo(b); });
+            return IndexSort.Sort(indices, compare, sort.Descending, token);
         }
     }
 }

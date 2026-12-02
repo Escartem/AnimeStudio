@@ -189,14 +189,15 @@ namespace AnimeStudio.GUI.ViewModels
         [RelayCommand]
         private async Task SearchAsync()
         {
-            var filters = new List<(Func<AssetEntry, string> Field, Regex Regex)>();
+            var filters = new List<(Func<AssetEntry, string> Field, string Pattern)>();
             bool Add(Func<AssetEntry, string> field, string pattern)
             {
                 if (string.IsNullOrEmpty(pattern))
                     return true;
                 try
                 {
-                    filters.Add((field, new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)));
+                    AssetQuery.CreateRegex(pattern);
+                    filters.Add((field, pattern));
                     return true;
                 }
                 catch (ArgumentException)
@@ -224,27 +225,22 @@ namespace AnimeStudio.GUI.ViewModels
             {
                 var query = Task.Run(() =>
                 {
-                    var matches = new List<int>(source.Count);
-                    for (var i = 0; i < source.Count; i++)
+                    var indices = AssetQuery.Filter(source.Count, () =>
                     {
-                        if ((i & 0xFFF) == 0)
-                            cts.Token.ThrowIfCancellationRequested();
-                        var entry = source[i];
-                        if (types != null && !types.Contains(entry.Type))
-                            continue;
-                        var match = true;
-                        foreach (var (field, regex) in filters)
+                        var parts = filters.Select(x => (x.Field, Regex: AssetQuery.CreateRegex(x.Pattern))).ToArray();
+                        return i =>
                         {
-                            if (!regex.IsMatch(field(entry) ?? string.Empty))
+                            var entry = source[i];
+                            if (types != null && !types.Contains(entry.Type))
+                                return false;
+                            foreach (var (field, regex) in parts)
                             {
-                                match = false;
-                                break;
+                                if (!regex.IsMatch(field(entry) ?? string.Empty))
+                                    return false;
                             }
-                        }
-                        if (match)
-                            matches.Add(i);
-                    }
-                    var indices = matches.ToArray();
+                            return true;
+                        };
+                    }, cts.Token);
                     if (currentSort is { } s)
                     {
                         Func<AssetEntry, string> key = s.Column switch
@@ -258,7 +254,7 @@ namespace AnimeStudio.GUI.ViewModels
                         Comparison<int> compare = s.Column == nameof(AssetEntry.PathID)
                             ? (x, y) => source[x].PathID.CompareTo(source[y].PathID)
                             : (x, y) => string.CompareOrdinal(key(source[x]), key(source[y]));
-                        Array.Sort(indices, s.Descending ? (x, y) => compare(y, x) : compare);
+                        indices = IndexSort.Sort(indices, compare, s.Descending, cts.Token);
                     }
                     return new IndexedList<AssetEntry>(source, indices, positions);
                 }, cts.Token);
