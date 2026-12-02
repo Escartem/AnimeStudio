@@ -22,9 +22,17 @@ namespace AnimeStudio.App
         public void LoadZ3Paths()
         {
             var path = AppPaths.FindMapFile(Z3AssetIndexFile);
-            Z3Paths = File.Exists(path)
-                ? JsonConvert.DeserializeObject<Dictionary<ulong, string>>(File.ReadAllText(path))
-                : new Dictionary<ulong, string>();
+            Z3Paths = new Dictionary<ulong, string>();
+            if (!File.Exists(path))
+                return;
+            try
+            {
+                Z3Paths = JsonConvert.DeserializeObject<Dictionary<ulong, string>>(File.ReadAllText(path)) ?? Z3Paths;
+            }
+            catch (JsonException e)
+            {
+                Logger.Warning($"{path} can't be read, its container paths aren't used: {e.Message}");
+            }
         }
 
         public bool MissesFields(Object obj) =>

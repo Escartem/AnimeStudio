@@ -14,7 +14,9 @@ namespace AnimeStudio.CLI
         {
             var rootCommand = RegisterOptions();
             var parseResult = CommandLineParser.Parse(rootCommand, args, new ParserConfiguration());
-            parseResult.Invoke(new InvocationConfiguration());
+            var exitCode = parseResult.Invoke(new InvocationConfiguration());
+            if (exitCode != 0)
+                Environment.ExitCode = exitCode;
         }
         public static RootCommand RegisterOptions()
         {
@@ -340,8 +342,10 @@ namespace AnimeStudio.CLI
             var values = result.Tokens.Select(x => x.Value).ToArray();
             if (values.Length == 1 && File.Exists(values[0]))
             {
+                var number = 0;
                 foreach (var line in File.ReadLines(values[0]))
                 {
+                    number++;
                     if (string.IsNullOrWhiteSpace(line))
                     {
                         continue;
@@ -351,8 +355,9 @@ namespace AnimeStudio.CLI
                     {
                         items.Add(new Regex(line, RegexOptions.IgnoreCase));
                     }
-                    catch (ArgumentException)
+                    catch (ArgumentException e)
                     {
+                        Console.Error.WriteLine($"Line {number} of {values[0]} is skipped: {e.Message}");
                     }
                 }
             }

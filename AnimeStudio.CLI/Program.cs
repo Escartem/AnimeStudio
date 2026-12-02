@@ -58,6 +58,13 @@ namespace AnimeStudio.CLI
                     Logger.Info($"[UnityCN] Selected Key is {unityCNGame.Key.Name} - {unityCNGame.Key.Key}");
                 }
 
+                if (!File.Exists(o.Input.FullName) && !Directory.Exists(o.Input.FullName))
+                {
+                    Logger.Error($"Input not found: {o.Input.FullName}");
+                    Environment.ExitCode = 1;
+                    return;
+                }
+
                 context.Game = game;
                 Logger.Flags = o.LoggerFlags.Aggregate((e, x) => e |= x);
                 Logger.FileLogging = Settings.Default.enableFileLogging;
@@ -95,7 +102,7 @@ namespace AnimeStudio.CLI
                 }
 
                 Logger.Info("Scanning for files...");
-                var files = o.Input.Attributes.HasFlag(FileAttributes.Directory) ? Directory.GetFiles(o.Input.FullName, "*.*", SearchOption.AllDirectories).OrderBy(x => x.Length).ToArray() : new string[] { o.Input.FullName };
+                var files = o.Input.Attributes.HasFlag(FileAttributes.Directory) ? FileSearch.All(o.Input.FullName).OrderBy(x => x.Length).ToArray() : new string[] { o.Input.FullName };
                 Logger.Info($"Found {files.Length} files");
 
                 MapBuildRequest MapRequest(bool cabMap, bool assetMap) => new MapBuildRequest
@@ -168,6 +175,7 @@ namespace AnimeStudio.CLI
             var exportService = new ExportService(context, () => config) { ContainerFallbackToType = true, Scraper = scraper };
             var catalogOptions = new CatalogOptions { IncludeExportableTypes = true, IncludeModelGameObjects = true, BuildScene = false };
             var index = 0;
+            var exported = 0;
 
             foreach (var file in SplitFile.Join(files))
             {
@@ -181,12 +189,13 @@ namespace AnimeStudio.CLI
                         && (o.NameFilter.IsNullOrEmpty() || o.NameFilter.Any(y => y.IsMatch(x.Name)))
                         && (classTypeFilter.IsNullOrEmpty() || classTypeFilter.Contains(x.Type))
                         && (o.ContainerFilter.IsNullOrEmpty() || o.ContainerFilter.Any(y => y.IsMatch(x.Container)))).ToList();
-                    exportService.ExportAssets(o.Output.FullName, rows, o.AssetExportType, openAfterExport: false);
+                    exported += exportService.ExportAssets(o.Output.FullName, rows, o.AssetExportType, openAfterExport: false);
                 }
                 context.AssetsManager.Clear();
             }
 
             exportService.WarnAboutScripts();
+            Logger.Info($"Exported {exported} assets from {files.Length} files" + (exportService.Errors > 0 ? $", {exportService.Errors} failed" : string.Empty));
             scraper?.Save(CabMap.MapsDirectory);
         }
 

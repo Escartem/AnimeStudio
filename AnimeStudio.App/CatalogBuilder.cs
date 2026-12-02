@@ -605,7 +605,7 @@ namespace AnimeStudio.App
                 if (Directory.Exists(sourcePath))
                 {
                     var root = Path.GetFullPath(sourcePath);
-                    foreach (var file in Directory.EnumerateFiles(sourcePath, "*.*", SearchOption.AllDirectories))
+                    foreach (var file in FileSearch.All(sourcePath))
                     {
                         var kind = hooks.GetLooseAssetKind(file);
                         if (kind == LooseAssetKind.None)

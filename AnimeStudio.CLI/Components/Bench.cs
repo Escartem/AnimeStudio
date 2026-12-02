@@ -221,7 +221,7 @@ namespace AnimeStudio.CLI
 
             var (paths, root) = ResolveInput(o.Input);
             var inputFiles = paths.Length == 1 && Directory.Exists(paths[0])
-                ? Directory.GetFiles(paths[0], "*.*", SearchOption.AllDirectories)
+                ? FileSearch.All(paths[0]).ToArray()
                 : paths.Where(File.Exists).ToArray();
             var report = new BenchReport
             {
