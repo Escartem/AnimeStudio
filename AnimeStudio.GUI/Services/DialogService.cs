@@ -3,12 +3,24 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 
 namespace AnimeStudio.GUI.Services
 {
     public sealed record FileFilter(string Name, params string[] Patterns);
+
+    public static class DialogExtensions
+    {
+        public static void CloseOnEscape(this Window window) => window.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape)
+                return;
+            e.Handled = true;
+            window.Close();
+        };
+    }
 
     public sealed class DialogService
     {
@@ -64,9 +76,14 @@ namespace AnimeStudio.GUI.Services
 
         public async Task<bool> ConfirmAsync(string title, string message) => await ShowAsync(title, message, "Yes", "No") == "Yes";
 
+        // Enter answers No
+        public async Task<bool> ConfirmDeleteAsync(string title, string message) => await ShowAsync(title, message, 1, "Yes", "No") == "Yes";
+
         public Task<string> ChooseAsync(string title, string message, params string[] buttons) => ShowAsync(title, message, buttons);
 
-        private async Task<string> ShowAsync(string title, string message, params string[] buttons)
+        private Task<string> ShowAsync(string title, string message, params string[] buttons) => ShowAsync(title, message, 0, buttons);
+
+        private async Task<string> ShowAsync(string title, string message, int defaultButton, params string[] buttons)
         {
             string result = null;
             var dialog = new Window
@@ -81,7 +98,7 @@ namespace AnimeStudio.GUI.Services
             var panel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
             foreach (var text in buttons)
             {
-                var button = new Button { Content = text, MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
+                var button = new Button { Content = text, MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = panel.Children.Count == defaultButton };
                 button.Click += (_, _) => { result = text; dialog.Close(); };
                 panel.Children.Add(button);
             }
@@ -95,6 +112,8 @@ namespace AnimeStudio.GUI.Services
                     panel,
                 },
             };
+            dialog.CloseOnEscape();
+            dialog.Opened += (_, _) => panel.Children[defaultButton].Focus(NavigationMethod.Tab);
             await dialog.ShowDialog(owner);
             return result;
         }

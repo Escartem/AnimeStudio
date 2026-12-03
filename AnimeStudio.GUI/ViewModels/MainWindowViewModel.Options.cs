@@ -218,7 +218,7 @@ namespace AnimeStudio.GUI.ViewModels
             var selected = Settings.SelectedCABMap;
             if (string.IsNullOrEmpty(selected))
                 return;
-            if (await Dialogs.ConfirmAsync("Warning", $"{MapsService.DisplayName(selected)} will be deleted, this can't be undone, continue ?"))
+            if (await Dialogs.ConfirmDeleteAsync("Warning", $"{MapsService.DisplayName(selected)} will be deleted, this can't be undone, continue ?"))
                 Session.Maps.DeleteCABMap(selected);
         }
 

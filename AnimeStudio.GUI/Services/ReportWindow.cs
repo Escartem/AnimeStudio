@@ -75,6 +75,8 @@ namespace AnimeStudio.GUI.Services
             root.Children.Add(footer);
             root.Children.Add(body);
             Content = root;
+            if (!quit)
+                this.CloseOnEscape();
         }
 
         private static Button Button(string text, Action click)
