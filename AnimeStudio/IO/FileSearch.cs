@@ -13,6 +13,8 @@ namespace AnimeStudio
             MatchCasing = MatchCasing.CaseInsensitive,
         };
 
+        public static IEnumerable<FileInfo> Infos(string folder) => new DirectoryInfo(folder).EnumerateFiles("*", options);
+
         public static IEnumerable<string> All(string folder, string pattern = "*") => Directory.EnumerateFiles(folder, pattern, options);
     }
 }

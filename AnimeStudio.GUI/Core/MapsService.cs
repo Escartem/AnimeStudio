@@ -102,7 +102,7 @@ namespace AnimeStudio.GUI.Core
             var folder = Path.GetDirectoryName(Path.GetFullPath(outputFile));
             var name = Path.GetFileNameWithoutExtension(outputFile);
             Logger.Info("Scanning for files...");
-            var files = await Task.Run(() => Directory.EnumerateFiles(gameFolder, "*.*", SearchOption.AllDirectories).TakeWhile(_ => !token.IsCancellationRequested).ToArray(), token);
+            var files = await Task.Run(() => FileSearch.All(gameFolder).TakeWhile(_ => !token.IsCancellationRequested).ToArray(), token);
             token.ThrowIfCancellationRequested();
             Logger.Info($"Found {files.Length} files");
             if (files.Length == 0)

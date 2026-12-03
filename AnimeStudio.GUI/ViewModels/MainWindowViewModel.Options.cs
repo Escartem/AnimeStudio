@@ -191,7 +191,10 @@ namespace AnimeStudio.GUI.ViewModels
         [RelayCommand]
         private async Task SelectCabMap(MapEntry entry)
         {
-            await RunTaskAsync(TaskKind.Unload, "Unloading for the new CAB map", _ => ResetViewAsync());
+            if (entry.IsSelected && (CabMap.IsLoaded || string.IsNullOrEmpty(entry.Value)))
+                return;
+            if (!await RunTaskAsync(TaskKind.Unload, "Unloading for the new CAB map", _ => ResetViewAsync()))
+                return;
             if (string.IsNullOrEmpty(entry.Value))
             {
                 CabMap.Clear();
@@ -240,7 +243,7 @@ namespace AnimeStudio.GUI.ViewModels
 
             Directory.CreateDirectory(MapsService.MapsDirectory);
             var file = await Dialogs.PickSaveFileAsync("Select the name and location of the maps", Session.Game?.Name ?? "map",
-                Settings.BuildCabMap ? MapsService.MapsDirectory : saveDirectory, new FileFilter("Map files", "*.bin", "*.map", "*.xml", "*.json"));
+                Settings.BuildCabMap ? MapsService.MapsDirectory : saveDirectory, false, new FileFilter("Map files", "*.bin", "*.map", "*.xml", "*.json"));
             if (file == null)
                 return;
 
@@ -251,11 +254,12 @@ namespace AnimeStudio.GUI.ViewModels
                 Logger.Warning(error);
                 return;
             }
-            if (Settings.BuildCabMap && File.Exists(output + ".bin")
-                && !await Dialogs.ConfirmAsync("Warning", "Map already exist, Do you want to override it ?"))
+            var existing = new[]
             {
+                (Settings.BuildCabMap, ".bin"), (AssetMapMessagePack, ".map"), (AssetMapXml, ".xml"), (AssetMapJson, ".json"),
+            }.Where(x => x.Item1 && File.Exists(output + x.Item2)).Select(x => Path.GetFileName(output) + x.Item2).ToList();
+            if (existing.Count > 0 && !await Dialogs.ConfirmAsync("Warning", $"{string.Join(", ", existing)} already exist, replace them ?"))
                 return;
-            }
 
             var buildCab = Settings.BuildCabMap;
             await RunTaskAsync(TaskKind.BuildMaps, $"Building maps {Path.GetFileName(output)}",

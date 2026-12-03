@@ -63,13 +63,13 @@ namespace AnimeStudio.GUI.ViewModels
 
         public bool IsWorking => Tasks.HasModal;
 
-        // work started inside a task is part of it, completes when the task ends, failed or not
-        public async Task RunTaskAsync(TaskKind kind, string title, Func<StudioTask, Task> work)
+        // work started inside a task is part of it, false when it was refused, cancelled or failed
+        public async Task<bool> RunTaskAsync(TaskKind kind, string title, Func<StudioTask, Task> work)
         {
             if (StudioTask.Current is { } current)
             {
                 await work(current);
-                return;
+                return !current.IsCancellationRequested;
             }
             // asks before stopping an export, not before replacing a load
             var stopping = Tasks.Queue.WouldCancel(kind).Where(x => !x.Kind.Modal).ToList();
@@ -77,7 +77,7 @@ namespace AnimeStudio.GUI.ViewModels
             {
                 var list = string.Join(Environment.NewLine, stopping.Select(x => $"- {x.Title}{(x.State == TaskState.Queued ? " (queued)" : "")}"));
                 if (!await Dialogs.ConfirmAsync("Stop running tasks ?", $"{title} replaces what is loaded, these tasks will be cancelled:{Environment.NewLine}{Environment.NewLine}{list}{Environment.NewLine}{Environment.NewLine}Continue ?"))
-                    return;
+                    return false;
             }
             var task = Tasks.Queue.Enqueue(kind, title, work);
             Tasks.Refresh();
@@ -86,6 +86,7 @@ namespace AnimeStudio.GUI.ViewModels
                 Session.Status.SetStatus($"{title} failed, see the Log");
             else if (task.State == TaskState.Cancelled && Session.Status.Status == task.Status && !task.Status.Contains("cancelled"))
                 Session.Status.SetStatus($"{title} cancelled");
+            return task.State == TaskState.Completed;
         }
 
         public static string BaseTitle => $"AnimeStudio v{AnimeStudio.App.AppInfo.Version}";

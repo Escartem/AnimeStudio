@@ -18,7 +18,6 @@ namespace AnimeStudio.GUI.ViewModels
         Filtered
     }
 
-
     public partial class MainWindowViewModel
     {
         [ObservableProperty] private bool modelsIncludeAnimationClips;
@@ -53,10 +52,15 @@ namespace AnimeStudio.GUI.ViewModels
                 Session.Status.SetStatus("No exportable assets loaded");
                 return;
             }
+            var assets = GetAssets(scope);
+            if (assets.Count == 0)
+            {
+                Session.Status.SetStatus(scope == ExportScope.Selected ? "No asset is selected in the Asset List" : "No asset matches the filters of the Asset List");
+                return;
+            }
             var folder = await PickSaveFolderAsync();
             if (folder == null)
                 return;
-            var assets = GetAssets(scope);
             if (type is { } exportType)
                 await RunTaskAsync(TaskKind.Export, $"Exporting {Plural(assets.Count, "asset")} ({exportType})", task => Session.Exports.ExportAssetsAsync(folder, assets, exportType, task.Token));
             else
@@ -72,7 +76,10 @@ namespace AnimeStudio.GUI.ViewModels
             var selected = AssetList.SelectedRows;
             var animator = selected.LastOrDefault(x => x.Type == ClassIDType.Animator);
             if (animator == null)
+            {
+                Session.Status.SetStatus("No Animator is selected in the Asset List");
                 return;
+            }
             var folder = await PickSaveFolderAsync();
             if (folder == null)
                 return;
@@ -105,7 +112,12 @@ namespace AnimeStudio.GUI.ViewModels
                 return;
             }
             var clips = SelectedClips(ModelsIncludeAnimationClips);
-            var gameObjects = scene.CollectCheckedGameObjects();
+            var gameObjects = await AssetIo.RunAsync(scene.CollectCheckedGameObjects);
+            if (gameObjects.Count == 0)
+            {
+                Session.Status.SetStatus("No Object selected for export, check some in the Scene Hierarchy.");
+                return;
+            }
 
             if (!ModelsMerge)
             {
@@ -116,12 +128,7 @@ namespace AnimeStudio.GUI.ViewModels
                 return;
             }
 
-            if (gameObjects.Count == 0)
-            {
-                Session.Status.SetStatus("No Object selected for export.");
-                return;
-            }
-            var file = await Dialogs.PickSaveFileAsync("Export merged FBX", gameObjects[0].m_Name + " (merge).fbx", saveDirectory, new FileFilter("Fbx file", "*.fbx"));
+            var file = await Dialogs.PickSaveFileAsync("Export merged FBX", gameObjects[0].m_Name + " (merge).fbx", saveDirectory, true, new FileFilter("Fbx file", "*.fbx"));
             if (file == null)
                 return;
             saveDirectory = Path.GetDirectoryName(file);
@@ -132,17 +139,15 @@ namespace AnimeStudio.GUI.ViewModels
         private async Task ExportSelectedNodes()
         {
             var scene = Session.Catalog.Scene;
-            if (scene.Roots.Count == 0)
-                return;
-            var folder = await PickSaveFolderAsync();
-            if (folder == null)
-                return;
             var roots = scene.Roots.Where(scene.IsChecked).ToList();
             if (roots.Count == 0)
             {
-                Logger.Info("No root nodes found selected.");
+                Session.Status.SetStatus("No root node is checked in the Scene Hierarchy.");
                 return;
             }
+            var folder = await PickSaveFolderAsync();
+            if (folder == null)
+                return;
             var nodeClips = SelectedClips(ModelsIncludeAnimationClips);
             await RunTaskAsync(TaskKind.Export, $"Exporting {Plural(roots.Count, "node")}",
                 task => Session.Exports.ExportNodesAsync(Path.Combine(folder, "GameObject") + Path.DirectorySeparatorChar, scene, roots, nodeClips, task.Token));
@@ -151,9 +156,15 @@ namespace AnimeStudio.GUI.ViewModels
         [RelayCommand]
         private async Task ExportSceneHierarchy()
         {
-            var file = await Dialogs.PickSaveFileAsync("Scene hierarchy", "scene.json", saveDirectory, new FileFilter("Scene Hierarchy dump", "*.json"));
+            if (Session.Catalog.Scene.Roots.Count == 0)
+            {
+                Session.Status.SetStatus("No scene is loaded");
+                return;
+            }
+            var file = await Dialogs.PickSaveFileAsync("Scene hierarchy", "scene.json", saveDirectory, true, new FileFilter("Scene Hierarchy dump", "*.json"));
             if (file != null)
             {
+                saveDirectory = Path.GetDirectoryName(file);
                 var scene = Session.Catalog.Scene;
                 await RunTaskAsync(TaskKind.Export, "Exporting the scene hierarchy", task => Session.Exports.ExportSceneHierarchyAsync(file, scene, task.Token));
             }
@@ -163,7 +174,10 @@ namespace AnimeStudio.GUI.ViewModels
         private async Task ExportClassStructures()
         {
             if (Session.Catalog.Classes.Count == 0)
+            {
+                Session.Status.SetStatus("No class structure is loaded");
                 return;
+            }
             var folder = await PickSaveFolderAsync();
             if (folder != null)
             {

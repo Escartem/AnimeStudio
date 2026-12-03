@@ -47,7 +47,7 @@ namespace AnimeStudio.GUI.Services
             return paths.Length > 0 ? paths : null;
         }
 
-        public async Task<string> PickSaveFileAsync(string title, string suggestedName, string initial = null, params FileFilter[] filters)
+        public async Task<string> PickSaveFileAsync(string title, string suggestedName, string initial, bool askToReplace, params FileFilter[] filters)
         {
             var result = await Storage.SaveFilePickerAsync(new FilePickerSaveOptions
             {
@@ -55,7 +55,7 @@ namespace AnimeStudio.GUI.Services
                 SuggestedFileName = suggestedName,
                 SuggestedStartLocation = await FolderOrNull(initial),
                 FileTypeChoices = Types(filters),
-                ShowOverwritePrompt = false,
+                ShowOverwritePrompt = askToReplace,
             });
             return result?.TryGetLocalPath();
         }

@@ -119,6 +119,14 @@ namespace AnimeStudio.GUI.Core
             Context.ApplyUnityCNKey(game is UnityCNGame { AsksForKey: true } ? Settings.LastUnityCNKey : null);
         }
 
+        public static async Task<string[]> ReadListAsync(string[] paths, CancellationToken token = default)
+        {
+            if (paths.Length != 1 || !File.Exists(paths[0]) || !Path.GetExtension(paths[0]).Equals(".txt", StringComparison.OrdinalIgnoreCase))
+                return paths;
+            var lines = await File.ReadAllLinesAsync(paths[0], token);
+            return lines.Select(x => x.Trim().Trim('"')).Where(x => x.Length > 0).ToArray();
+        }
+
         public static Task<long> GetTotalSizeAsync(IEnumerable<string> paths, CancellationToken token = default) => Task.Run(() =>
         {
             long total = 0;
@@ -131,7 +139,7 @@ namespace AnimeStudio.GUI.Core
                 }
                 if (!Directory.Exists(path))
                     continue;
-                foreach (var file in new DirectoryInfo(path).EnumerateFiles("*", SearchOption.AllDirectories))
+                foreach (var file in FileSearch.Infos(path))
                 {
                     token.ThrowIfCancellationRequested();
                     total += file.Length;
@@ -194,9 +202,6 @@ namespace AnimeStudio.GUI.Core
             AssetsManager.SpecifyUnityVersion = UnityVersion;
             AssetsManager.Game = Game;
             AssetsManager.FilterData = new AssetFilterData { Items = filter ?? new List<AssetFilterDataItem>() };
-
-            if (paths.Length == 1 && File.Exists(paths[0]) && Path.GetExtension(paths[0]).Equals(".txt", StringComparison.OrdinalIgnoreCase))
-                paths = await File.ReadAllLinesAsync(paths[0], token);
 
             await Task.Run(() =>
             {
@@ -350,17 +355,7 @@ namespace AnimeStudio.GUI.Core
         public Task<int> ExtractAsync(string[] files, string folder, string savePath, CancellationToken token = default)
         {
             var extractor = new Extractor(Game, Status.SetStatus);
-            return Task.Run(() =>
-            {
-                try
-                {
-                    return folder != null ? extractor.ExtractFolder(folder, savePath, token) : extractor.ExtractFiles(files, savePath, token);
-                }
-                catch (OperationCanceledException)
-                {
-                    return 0;
-                }
-            }, token);
+            return Task.Run(() => folder != null ? extractor.ExtractFolder(folder, savePath, token) : extractor.ExtractFiles(files, savePath, token), token);
         }
 
         public Task<int> UpdateContainersAsync() => Task.Run(() =>

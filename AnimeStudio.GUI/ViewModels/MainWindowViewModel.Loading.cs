@@ -41,7 +41,9 @@ namespace AnimeStudio.GUI.ViewModels
             await LoadPathsAsync(null, folder);
         }
 
-        public async Task LoadPathsAsync(List<AssetFilterDataItem> filter, params string[] paths)
+        public Task LoadPathsAsync(List<AssetFilterDataItem> filter, params string[] paths) => LoadPathsAsync(filter, null, paths);
+
+        public async Task LoadPathsAsync(List<AssetFilterDataItem> filter, Game game, string[] paths)
         {
             if (paths.Length == 1 && paths[0].EndsWith(SessionState.Extension, System.StringComparison.OrdinalIgnoreCase) && File.Exists(paths[0]))
             {
@@ -52,11 +54,19 @@ namespace AnimeStudio.GUI.ViewModels
             var name = paths.Length == 1 ? Path.GetFileName(paths[0].TrimEnd('/', '\\')) : $"{paths.Length} files";
             // before it is queued, so nothing is cancelled if the user says no
             long totalSize = 0;
-            await RunTaskAsync(TaskKind.Measure, $"Measuring {name}", async task =>
+            var measured = await RunTaskAsync(TaskKind.Measure, $"Measuring {name}", async task =>
             {
                 Session.Status.SetStatus("Computing load size...");
+                paths = await StudioSession.ReadListAsync(paths, task.Token);
                 totalSize = await StudioSession.GetTotalSizeAsync(paths, task.Token);
             });
+            if (!measured)
+                return;
+            if (paths.Length == 0)
+            {
+                Session.Status.SetStatus($"{name} doesn't list any file");
+                return;
+            }
             var warning = StudioSession.CheckMemory(totalSize, Settings.MemoryStrategy);
             if (warning != null && !await Dialogs.ConfirmAsync("Warning", warning))
             {
@@ -66,6 +76,11 @@ namespace AnimeStudio.GUI.ViewModels
 
             await RunTaskAsync(TaskKind.Load, $"Loading {name}", async task =>
             {
+                if (game != null && game != Session.Game)
+                {
+                    Session.SetGame(game);
+                    Game.Refresh();
+                }
                 var load = Session.LoadAsync(paths, filter, task.Token);
                 ClearViews();
                 ShowLoaded(await load);
@@ -107,7 +122,7 @@ namespace AnimeStudio.GUI.ViewModels
         {
             var game = Session.Game.Name;
             var name = Path.GetFileName(GameStatePath) ?? string.Join("_", game.Split(Path.GetInvalidFileNameChars())) + SessionState.Extension;
-            return Dialogs.PickSaveFileAsync($"Save {game} state", name, StateFolder, new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
+            return Dialogs.PickSaveFileAsync($"Save {game} state", name, StateFolder, false, new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
         }
 
         private async Task<bool> SaveStateToAsync(string path, CancellationToken token = default)
@@ -281,14 +296,15 @@ namespace AnimeStudio.GUI.ViewModels
         [RelayCommand]
         private async Task Reset()
         {
-            await RunTaskAsync(TaskKind.Reset, "Resetting", async _ =>
+            var reset = await RunTaskAsync(TaskKind.Reset, "Resetting", async _ =>
             {
                 await ResetViewAsync();
                 CabMap.Clear();
                 AssetBrowser.Clear();
                 SetGameStatePath(null);
             });
-            Session.Status.SetStatus("Reset successfully !!");
+            if (reset)
+                Session.Status.SetStatus("Reset successfully !!");
         }
 
         [RelayCommand]
@@ -304,13 +320,8 @@ namespace AnimeStudio.GUI.ViewModels
             var files = await Dialogs.PickFilesAsync("Extract file", true, openDirectory);
             if (files == null)
                 return;
-            var savePath = await Dialogs.PickFolderAsync("Select the save folder", saveDirectory);
-            if (savePath == null)
-                return;
-            var count = 0;
-            await RunTaskAsync(TaskKind.Extract, $"Extracting {(files.Length == 1 ? Path.GetFileName(files[0]) : $"{files.Length} files")}",
-                async task => count = await Session.ExtractAsync(files, null, savePath, task.Token));
-            Session.Status.SetStatus($"Finished extracting {count} files.");
+            openDirectory = Path.GetDirectoryName(files[0]);
+            await ExtractAsync(files.Length == 1 ? Path.GetFileName(files[0]) : $"{files.Length} files", files, null);
         }
 
         [RelayCommand]
@@ -319,19 +330,30 @@ namespace AnimeStudio.GUI.ViewModels
             var folder = await Dialogs.PickFolderAsync("Extract folder", openDirectory);
             if (folder == null)
                 return;
-            var savePath = await Dialogs.PickFolderAsync("Select the save folder", saveDirectory);
+            openDirectory = folder;
+            await ExtractAsync(Path.GetFileName(folder.TrimEnd('/', '\\')), null, folder);
+        }
+
+        private async Task ExtractAsync(string name, string[] files, string folder)
+        {
+            var savePath = await PickSaveFolderAsync();
             if (savePath == null)
                 return;
             var count = 0;
-            await RunTaskAsync(TaskKind.Extract, $"Extracting {Path.GetFileName(folder.TrimEnd('/', '\\'))}",
-                async task => count = await Session.ExtractAsync(null, folder, savePath, task.Token));
-            Session.Status.SetStatus($"Finished extracting {count} files.");
+            if (await RunTaskAsync(TaskKind.Extract, $"Extracting {name}", async task => count = await Session.ExtractAsync(files, folder, savePath, task.Token)))
+                Session.Status.SetStatus($"Finished extracting {count} files.");
         }
 
-        public async Task OnGameChangedAsync()
+        public async Task<bool> ChangeGameAsync(Game game)
         {
-            await RunTaskAsync(TaskKind.Unload, "Unloading for the new game", _ => ResetViewAsync());
-            RestoreGameStateAsync().Forget();
+            var changed = await RunTaskAsync(TaskKind.Unload, "Unloading for the new game", async _ =>
+            {
+                await ResetViewAsync();
+                Session.SetGame(game);
+            });
+            if (changed)
+                RestoreGameStateAsync().Forget();
+            return changed;
         }
 
         public async void GoToSceneHierarchy(AssetRow row)
@@ -347,7 +369,7 @@ namespace AnimeStudio.GUI.ViewModels
 
         public void RevealFile(string path) => Shell.RevealFile(path);
 
-        private async Task<string> PickSaveFolderAsync()
+        internal async Task<string> PickSaveFolderAsync()
         {
             var folder = await Dialogs.PickFolderAsync("Select the save folder", saveDirectory);
             if (folder != null)

@@ -124,6 +124,12 @@ namespace AnimeStudio.GUI.ViewModels
             var game = Selected;
             if (game == null)
                 return;
+            if (game == session.Game && !IsCustomKey && session.AssetsManager.assetsFileList.Count > 0)
+            {
+                ShowNotice($"{Describe(game)} is already selected");
+                Close();
+                return;
+            }
             if (IsCustomKey && game is UnityCNGame unityCNGame)
             {
                 if (!UnityCNKeysViewModel.IsValidKey(CustomKey))
@@ -134,8 +140,8 @@ namespace AnimeStudio.GUI.ViewModels
                 unityCNGame.Key.Key = CustomKey;
                 session.Settings.LastUnityCNKey = CustomKey;
             }
-            session.SetGame(game);
-            await Shell.OnGameChangedAsync();
+            if (!await Shell.ChangeGameAsync(game))
+                return;
             Refresh();
             ShowNotice($"Game set to {Describe(game)}");
             Close();
