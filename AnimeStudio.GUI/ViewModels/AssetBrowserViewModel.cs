@@ -326,42 +326,73 @@ namespace AnimeStudio.GUI.ViewModels
                 return;
             }
 
-            if (GameManager.GetGame(ResourceMap.GetGame()) is not { } game)
-            {
-                session.Status.SetStatus($"The asset map is for {ResourceMap.GetGame()}, which isn't in the game list");
+            if (MapGame() is not { } game)
                 return;
-            }
             Logger.Info("Loading...");
-            // the load resets the session
-            session.SetGame(game);
-            await Shell.LoadPathsAsync(items, paths);
+            await Shell.LoadPathsAsync(items, game, paths);
+        }
+
+        private Game MapGame()
+        {
+            var game = GameManager.GetGame(ResourceMap.GetGame());
+            if (game == null)
+                session.Status.SetStatus($"The asset map is for {ResourceMap.GetGame()}, which isn't in the game list");
+            return game;
         }
 
         [RelayCommand]
         private async Task ExportSelected()
         {
-            var selected = SelectedEntries().ToArray();
-            if (selected.Length == 0)
+            var selected = SelectedEntries();
+            if (selected.Count == 0)
+            {
+                session.Status.SetStatus("No asset is selected in the Asset Browser");
                 return;
-            var folder = await Shell.Dialogs.PickFolderAsync("Select the save folder");
+            }
+            if (MapGame() is not { } game)
+                return;
+            var folder = await Shell.PickSaveFolderAsync();
             if (folder == null)
                 return;
 
-            var (wanted, files) = await Task.Run(() => (
-                selected.Select(x => (x.Container, x.Name, x.Type, x.PathID)).ToHashSet(),
-                selected.Select(x => x.Source).Distinct().ToList()));
-            await Shell.RunTaskAsync(TaskKind.BrowserExport, $"Exporting {selected.Length} assets from the asset map", async task =>
+            var (wanted, files) = await Task.Run(() =>
             {
-                await Shell.ResetFromBrowserAsync();
+                var sources = selected.Select(x => x.Source).Where(x => !string.IsNullOrEmpty(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToLookup(SplitFile.Exists);
+                foreach (var missing in sources[false])
+                    Logger.Warning($"Unable to find file {missing}, skipping...");
+                return (selected.Select(x => (x.Name, x.Type, x.PathID, x.Offset)).ToHashSet(), sources[true].ToList());
+            });
+            if (files.Count == 0)
+            {
+                session.Status.SetStatus("None of the selected source files exist on disk, see the Log");
+                return;
+            }
+            await Shell.RunTaskAsync(TaskKind.BrowserExport, $"Exporting {selected.Count} assets from the asset map", async task =>
+            {
+                await Shell.ResetViewAsync();
+                if (game != session.Game)
+                {
+                    session.SetGame(game);
+                    Shell.Game.Refresh();
+                }
                 var manager = session.AssetsManager;
-                manager.Game = session.Game;
+                manager.Game = game;
+                manager.SpecifyUnityVersion = session.UnityVersion;
                 manager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
-                var options = new CatalogOptions { IncludeModelGameObjects = true, BuildScene = false };
+                var options = new CatalogOptions
+                {
+                    IncludeModelGameObjects = true,
+                    BuildScene = false,
+                    SkipContainer = session.Settings.SkipContainer,
+                    UseBundleContainerName = session.Settings.UseBundleContainerName,
+                };
+                var exported = 0;
                 var token = task.Token;
                 using var stop = token.Register(manager.Abort);
                 await Task.Run(() =>
                 {
-                    session.LoadAssemblies(files.FirstOrDefault());
+                    session.LoadAssemblies(files[0]);
+                    var index = 0;
                     for (int i = 0; i < files.Count; i++)
                     {
                         token.ThrowIfCancellationRequested();
@@ -370,15 +401,18 @@ namespace AnimeStudio.GUI.ViewModels
                         manager.LoadFiles(files[i]);
                         if (manager.assetsFileList.Count > 0)
                         {
-                            var rows = new CatalogBuilder(session.Context, options).Build(token).Rows
-                                .Where(x => wanted.Contains((x.Container, x.Name, x.Type, x.PathID)))
-                                .ToList();
-                            session.Exports.ExportAssets(folder, rows, ExportType.Convert, token, openAfterExport: i == files.Count - 1);
+                            var catalog = new CatalogBuilder(session.Context, options).Build(token, index);
+                            index = catalog.Rows.Select(x => x.Index + 1).Append(index).Max();
+                            var rows = catalog.Rows.Where(x => wanted.Contains((x.Name, x.Type, x.PathID, x.SourceFile?.offset ?? 0))).ToList();
+                            exported += session.Exports.ExportAssets(folder, rows, ExportType.Convert, token, openAfterExport: false);
                         }
                         manager.Clear();
                     }
                     session.Exports.WarnAboutScripts();
                 }, token);
+                session.Status.SetStatus($"Exported {exported} of {selected.Count} assets from {files.Count} files");
+                if (exported > 0 && session.Settings.OpenAfterExport)
+                    AnimeStudio.App.Shell.OpenFolder(folder);
             });
         }
 
@@ -395,7 +429,7 @@ namespace AnimeStudio.GUI.ViewModels
                 var missing = await Task.Run(() =>
                 {
                     var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                    foreach (var file in FileSearch.All(folder))
                     {
                         task.Token.ThrowIfCancellationRequested();
                         files[Path.GetFileName(file)] = file;

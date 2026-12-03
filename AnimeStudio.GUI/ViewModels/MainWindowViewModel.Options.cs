@@ -168,8 +168,6 @@ namespace AnimeStudio.GUI.ViewModels
                 Console.Clear();
         }
 
-        public Task ResetFromBrowserAsync() => ResetViewAsync();
-
         #region Maps
         public bool BuildCabMap { get => Settings.BuildCabMap; set => Set(() => Settings.BuildCabMap = value); }
         public bool AssetMapMessagePack { get => Settings.AssetMapType.HasFlag(ExportListType.MessagePack); set => SetMapType(ExportListType.MessagePack, value); }
