@@ -7,10 +7,18 @@
              x:DataType="vm:LogViewModel">
     <DockPanel>
         <Border DockPanel.Dock="Top" Classes="toolbar">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <Button Content="Clear" Command="{Binding ClearCommand}" Theme="{StaticResource ToolButton}" />
-                <CheckBox Content="Auto scroll" IsChecked="{Binding AutoScroll}" />
-            </StackPanel>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" Margin="0,0,6,0">
+                    <Button Content="Clear" Command="{Binding ClearCommand}" Theme="{StaticResource ToolButton}" />
+                    <CheckBox Content="Auto scroll" IsChecked="{Binding AutoScroll}" />
+                    <ComboBox ItemsSource="{x:Static vm:LogViewModel.Levels}" SelectedIndex="{Binding Level}" MinWidth="130" />
+                </StackPanel>
+                <TextBox x:Name="Search" PlaceholderText="Filter" Text="{Binding SearchText}">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Escape" Command="{Binding ClearSearchCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+            </DockPanel>
         </Border>
         <ListBox x:Name="LogList" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" SelectionMode="Multiple" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="12"
                  Background="{DynamicResource AppEditorBrush}" DoubleTapped="OnLineDoubleTapped">

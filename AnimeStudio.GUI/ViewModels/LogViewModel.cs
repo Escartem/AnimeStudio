@@ -1,5 +1,7 @@
 using System;
-using System.Collections.ObjectModel;
+using System.Collections.Generic;
+using System.Linq;
+using AnimeStudio.GUI.Collections;
 using AnimeStudio.GUI.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -40,7 +42,13 @@ namespace AnimeStudio.GUI.ViewModels
         private const int MaxLines = 10000;
         private const int MaxPerTick = 2000;
 
-        public ObservableCollection<LogLine> Lines { get; } = new();
+        private readonly List<LogLine> all = new();
+        public RangeCollection<LogLine> Lines { get; } = new();
+
+        public static IReadOnlyList<string> Levels { get; } = new[] { "All", "Warnings and errors", "Errors" };
+
+        [ObservableProperty] private int level;
+        [ObservableProperty] private string searchText = string.Empty;
 
         [ObservableProperty] private bool autoScroll = true;
         [ObservableProperty] private LogLine selectedLine;
@@ -51,29 +59,44 @@ namespace AnimeStudio.GUI.ViewModels
 
         public int Drain(StatusHub hub)
         {
-            var errors = 0;
-            for (var i = 0; i < MaxPerTick && hub.TryDequeueLog(out var entry); i++)
+            var added = new List<LogLine>();
+            while (added.Count < MaxPerTick && hub.TryDequeueLog(out var entry))
+                added.Add(new LogLine(entry.Time.ToString("HH:mm:ss"), entry.Level, entry.Message));
+            if (added.Count == 0)
+                return 0;
+            all.AddRange(added);
+            Lines.InsertRange(Lines.Count, added.Where(IsShown).ToList());
+            var extra = all.Count - MaxLines;
+            if (extra > 0)
             {
-                Lines.Add(new LogLine(entry.Time.ToString("HH:mm:ss"), entry.Level, entry.Message));
-                if (entry.Level == LoggerEvent.Error)
-                    errors++;
-                if (Lines.Count > MaxLines)
-                    Lines.RemoveAt(0);
+                Lines.RemoveRange(0, all.Take(extra).Count(IsShown));
+                all.RemoveRange(0, extra);
             }
-            return errors;
+            return added.Count(x => x.IsError);
         }
+
+        private bool IsShown(LogLine line) =>
+            (Level == 0 || line.IsError || Level == 1 && line.IsWarning) && line.Message.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
+
+        partial void OnLevelChanged(int value) => Lines.Reset(all.Where(IsShown));
+        partial void OnSearchTextChanged(string value) => Lines.Reset(all.Where(IsShown));
+
+        [RelayCommand]
+        private void ClearSearch() => SearchText = string.Empty;
 
         public event Action Cleared;
 
         [RelayCommand]
         private void Clear()
         {
+            all.Clear();
             Lines.Clear();
             Cleared?.Invoke();
         }
 
         public void ShowLastError()
         {
+            SearchText = string.Empty;
             for (var i = Lines.Count - 1; i >= 0; i--)
             {
                 if (!Lines[i].IsError)
