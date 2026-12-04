@@ -26,6 +26,9 @@ namespace AnimeStudio.GUI.Core
         public bool FloatingPanelsOnTop { get; set; } = true;
         public DockLayoutState DockLayout { get; set; }
         public WindowState Window { get; set; } = new();
+        public Controls.PreviewBackground PreviewBackdrop { get; set; }
+        public double AudioVolume { get; set; } = 8;
+        public bool AudioLoop { get; set; }
 
         // Debug
         public bool EnableConsole { get; set; }

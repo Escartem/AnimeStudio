@@ -59,6 +59,10 @@ namespace AnimeStudio.GUI.ViewModels
         {
             this.session = session;
             Audio.Error += message => session.Status.SetStatus(message);
+            backdrop = Settings.PreviewBackdrop;
+            Audio.Volume = Settings.AudioVolume;
+            Audio.Loop = Settings.AudioLoop;
+            Audio.PropertyChanged += (_, _) => (Settings.AudioVolume, Settings.AudioLoop) = (Audio.Volume, Audio.Loop);
         }
 
         private StudioSettings Settings => session.Settings;
@@ -206,6 +210,8 @@ namespace AnimeStudio.GUI.ViewModels
                 }
             }
         }
+
+        partial void OnBackdropChanged(PreviewBackground value) => Settings.PreviewBackdrop = value;
 
         private void OnChannelChanged(int channel, bool value)
         {
