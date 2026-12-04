@@ -32,6 +32,7 @@ namespace AnimeStudio.GUI.ViewModels
         [ObservableProperty] private bool isCustomKey;
         [ObservableProperty] private string customKey = string.Empty;
         [ObservableProperty] private string currentGame;
+        [ObservableProperty] private string shortName;
 
         public GameViewModel(StudioSession session) : base(ToolIds.Game, "Game")
         {
@@ -41,7 +42,8 @@ namespace AnimeStudio.GUI.ViewModels
         public void Refresh()
         {
             var game = session.Game;
-            CurrentGame = $"Current: {Describe(game)}";
+            ShortName = Describe(game);
+            CurrentGame = $"Current: {ShortName}";
             if (game == null)
                 return;
             for (var i = 0; i < hoyoGames.Length; i++)
