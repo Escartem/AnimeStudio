@@ -44,6 +44,13 @@
             </DropDownButton>
             <Button Grid.Column="6" Content="Search" Command="{Binding SearchCommand}" />
         </Grid>
+        <Border DockPanel.Dock="Bottom" Classes="footer">
+            <Panel>
+                <TextBlock Text="{Binding CountText}" IsVisible="{Binding SearchError, Converter={x:Static ObjectConverters.IsNull}}" />
+                <TextBlock Classes="failed" Text="{Binding SearchError}" IsVisible="{Binding SearchError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </Panel>
+        </Border>
+
         <Panel>
         <v:SortedGrid x:Name="Grid" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
                   SortColumn="{Binding SortColumn}" SortDescending="{Binding SortDescending}"

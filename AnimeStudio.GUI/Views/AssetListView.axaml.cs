@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AnimeStudio.App;
 using AnimeStudio.GUI.Core;
@@ -12,7 +13,7 @@ using AnimeStudio.GUI.ViewModels;
 
 namespace AnimeStudio.GUI.Views
 {
-    public partial class AssetListView : UserControl
+    public partial class AssetListView : BoundView<AssetListViewModel>
     {
         private string clickedText;
 
@@ -39,7 +40,24 @@ namespace AnimeStudio.GUI.Views
             };
         }
 
-        private AssetListViewModel ViewModel => DataContext as AssetListViewModel;
+        protected override void Attach(AssetListViewModel vm)
+        {
+            vm.SearchRequested += FocusSearch;
+            if (vm.TakeSearchRequest())
+                FocusSearch();
+        }
+
+        protected override void Detach(AssetListViewModel vm) => vm.SearchRequested -= FocusSearch;
+
+        private void FocusSearch()
+        {
+            ViewModel.TakeSearchRequest();
+            Dispatcher.UIThread.Post(() =>
+            {
+                Search.Focus();
+                Search.SelectAll();
+            }, DispatcherPriority.Loaded);
+        }
 
         private void OnSort(string header)
         {
@@ -65,6 +83,7 @@ namespace AnimeStudio.GUI.Views
             }
             var single = selected.Count == 1 && !selected[0].IsVirtual;
             GoToItem.IsVisible = single;
+            GoToItem.IsEnabled = selected[0].SceneNode >= 0;
             OriginalItem.IsVisible = single;
             AnimatorItem.IsVisible = selected.Any(x => x.Type == ClassIDType.Animator) && selected.Any(x => x.Type == ClassIDType.AnimationClip);
             CopyItem.IsEnabled = !string.IsNullOrEmpty(clickedText);

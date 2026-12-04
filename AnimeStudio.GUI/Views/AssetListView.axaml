@@ -1,17 +1,27 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<v:BoundView xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AnimeStudio.GUI.ViewModels"
              xmlns:app="using:AnimeStudio.App"
              xmlns:v="using:AnimeStudio.GUI.Views"
+             x:TypeArguments="vm:AssetListViewModel"
              x:Class="AnimeStudio.GUI.Views.AssetListView"
              x:DataType="vm:AssetListViewModel">
     <DockPanel>
         <Border DockPanel.Dock="Top" Classes="toolbar">
-            <TextBox PlaceholderText="Search (regex on name, container, PathID)" Text="{Binding SearchText}">
+            <TextBox x:Name="Search" PlaceholderText="Search (regex on name, container, PathID)" Text="{Binding SearchText}"
+                     Classes.invalid="{Binding SearchError, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <TextBox.KeyBindings>
                     <KeyBinding Gesture="Enter" Command="{Binding SearchNowCommand}" />
+                    <KeyBinding Gesture="Escape" Command="{Binding ClearSearchCommand}" />
                 </TextBox.KeyBindings>
             </TextBox>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" Classes="footer">
+            <Panel>
+                <TextBlock Text="{Binding CountText}" IsVisible="{Binding SearchError, Converter={x:Static ObjectConverters.IsNull}}" />
+                <TextBlock Classes="failed" Text="{Binding SearchError}" IsVisible="{Binding SearchError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </Panel>
         </Border>
 
         <Panel>
@@ -38,14 +48,20 @@
             <DataGrid.ContextMenu>
                 <ContextMenu x:Name="RowMenu">
                     <MenuItem x:Name="CopyItem" Header="Copy text" />
-                    <MenuItem Header="Export selected assets" Command="{Binding Shell.ExportSelectedConvertCommand}" />
+                    <MenuItem Header="Export selected assets" InputGesture="Ctrl+E" Command="{Binding Shell.ExportSelectedConvertCommand}" />
+                    <MenuItem Header="Export selected assets as">
+                        <MenuItem Header="Raw" Command="{Binding Shell.ExportCommand}" CommandParameter="Selected|Raw" />
+                        <MenuItem Header="Dump" Command="{Binding Shell.ExportCommand}" CommandParameter="Selected|Dump" />
+                        <MenuItem Header="JSON" Command="{Binding Shell.ExportCommand}" CommandParameter="Selected|JSON" />
+                    </MenuItem>
                     <MenuItem x:Name="AnimatorItem" Header="Export Animator + selected AnimationClips" Command="{Binding Shell.ExportAnimatorCommand}" />
                     <MenuItem x:Name="GoToItem" Header="Go to scene hierarchy" Command="{Binding GoToSceneHierarchyCommand}" />
                     <MenuItem x:Name="OriginalItem" Header="Show original file" Command="{Binding ShowOriginalFileCommand}" />
                 </ContextMenu>
             </DataGrid.ContextMenu>
         </v:SortedGrid>
+        <TextBlock Classes="hint" Text="Load a file or a folder from the File menu, or drop it here" IsVisible="{Binding ShowsHint}" IsHitTestVisible="False" />
         <ProgressBar Classes="busy" IsVisible="{Binding IsBusy}" />
         </Panel>
     </DockPanel>
-</UserControl>
+</v:BoundView>

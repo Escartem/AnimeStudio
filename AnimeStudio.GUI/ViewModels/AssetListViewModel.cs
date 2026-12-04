@@ -39,13 +39,20 @@ namespace AnimeStudio.GUI.ViewModels
         private readonly List<AssetRow> hashed = new();
         private bool hashWorkerRunning;
 
-        [ObservableProperty] private IndexedRowList rows = IndexedRowList.Empty;
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(CountText)), NotifyPropertyChangedFor(nameof(ShowsHint))] private IndexedRowList rows = IndexedRowList.Empty;
         [ObservableProperty] private string searchText = string.Empty;
         [ObservableProperty] private AssetRow selectedRow;
         [ObservableProperty] private bool isBusy;
 
         public ObservableCollection<TypeFilterItem> TypeFilters { get; } = new();
-        public IList<AssetRow> SelectedRows { get; set; } = new List<AssetRow>();
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(CountText))] private IList<AssetRow> selectedRows = new List<AssetRow>();
+        [ObservableProperty] private string searchError;
+        public bool ShowsHint => Catalog.Rows.Count == 0;
+        public string CountText => DescribeCount(Rows.Count, Catalog.Rows.Count)
+            + (SelectedRows.Count > 0 ? $", {SelectedRows.Count:N0} selected ({StudioSession.FormatBytes(SelectedRows.Sum(x => x.FullSize))})" : string.Empty);
+
+        internal static string DescribeCount(int shown, int total) =>
+            (shown == total ? $"{total:N0}" : $"{shown:N0} of {total:N0}") + (total == 1 ? " asset" : " assets");
         public string SortColumn => Sort?.Column.ToString();
         public bool SortDescending => Sort?.Descending == true;
 
@@ -71,6 +78,25 @@ namespace AnimeStudio.GUI.ViewModels
             searchDebounce.Stop();
             searchDebounce.Start();
         }
+
+        private bool searchRequested;
+        public event Action SearchRequested;
+
+        public void RequestSearch()
+        {
+            searchRequested = true;
+            SearchRequested?.Invoke();
+        }
+
+        internal bool TakeSearchRequest()
+        {
+            var requested = searchRequested;
+            searchRequested = false;
+            return requested;
+        }
+
+        [RelayCommand]
+        private void ClearSearch() => SearchText = string.Empty;
 
         partial void OnSelectedRowChanged(AssetRow value)
         {
@@ -102,6 +128,7 @@ namespace AnimeStudio.GUI.ViewModels
             updatingTypes = false;
             resettingSearch = true;
             SearchText = string.Empty;
+            SearchError = null;
             resettingSearch = false;
 
             if (session.Settings.ModelsOnly)
@@ -189,10 +216,11 @@ namespace AnimeStudio.GUI.ViewModels
             try
             {
                 AssetQuery.CreateRegex(filter.Search);
+                SearchError = null;
             }
             catch (ArgumentException ex)
             {
-                Logger.Error("Invalid Regex.\n" + ex.Message);
+                SearchError = ex.Message;
                 return;
             }
 

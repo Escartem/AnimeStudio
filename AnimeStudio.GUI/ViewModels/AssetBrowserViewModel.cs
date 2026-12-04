@@ -33,7 +33,7 @@ namespace AnimeStudio.GUI.ViewModels
 
         public static IReadOnlyList<string> DiffModes { get; } = new[] { "Assets Only in First Map", "Assets Only in Second Map", "Assets with Differences" };
 
-        [ObservableProperty] private IndexedList<AssetEntry> rows = new(Array.Empty<AssetEntry>(), Array.Empty<int>());
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(CountText))] private IndexedList<AssetEntry> rows = new(Array.Empty<AssetEntry>(), Array.Empty<int>());
         [ObservableProperty] private string nameFilter = string.Empty;
         [ObservableProperty] private string containerFilter = string.Empty;
         [ObservableProperty] private string sourceFilter = string.Empty;
@@ -44,7 +44,10 @@ namespace AnimeStudio.GUI.ViewModels
         [ObservableProperty] private bool hasSecond;
         [ObservableProperty] private bool isBusy;
         [ObservableProperty] private string sortColumn;
+        [ObservableProperty] private string searchError;
         [ObservableProperty] private bool sortDescending;
+
+        public string CountText => AssetListViewModel.DescribeCount(Rows.Count, entries.Count);
 
         public ObservableCollection<TypeFilterItem> Types { get; } = new();
         // only read when needed, copying a selection of millions of rows is slow
@@ -200,12 +203,13 @@ namespace AnimeStudio.GUI.ViewModels
                     filters.Add((field, pattern));
                     return true;
                 }
-                catch (ArgumentException)
+                catch (ArgumentException e)
                 {
-                    Logger.Error($"Invalid regex {pattern}");
+                    SearchError = e.Message;
                     return false;
                 }
             }
+            SearchError = null;
             if (!Add(x => x.Name, NameFilter) || !Add(x => x.Container, ContainerFilter) || !Add(x => x.Source, SourceFilter)
                 || !Add(x => x.PathID.ToString(), PathFilter) || !Add(x => x.Hash ?? string.Empty, HashFilter))
             {

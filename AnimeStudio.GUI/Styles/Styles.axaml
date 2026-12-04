@@ -125,8 +125,27 @@
     <Style Selector="Border.toolbar Button">
         <Setter Property="Theme" Value="{StaticResource ToolButton}" />
     </Style>
-    <Style Selector="Border.toolbar ToggleButton">
+    <!-- #toggle is the arrow of a combo box. -->
+    <Style Selector="Border.toolbar ToggleButton:not(#toggle)">
         <Setter Property="Theme" Value="{StaticResource ToolToggleButton}" />
+    </Style>
+
+    <Style Selector="TextBox.invalid /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource AppLogErrorBrush}" />
+    </Style>
+
+    <Style Selector="Border.footer">
+        <Setter Property="Background" Value="{DynamicResource AppWorkbenchBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="6,2" />
+    </Style>
+    <Style Selector="Border.footer TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppSubtleForegroundBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.failed, Border.footer TextBlock.failed">
+        <Setter Property="Foreground" Value="{DynamicResource AppLogErrorBrush}" />
     </Style>
 
     <Style Selector="HeaderedContentControl.group">
