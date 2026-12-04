@@ -11,7 +11,14 @@ namespace AnimeStudio.GUI.Views
             InitializeComponent();
             Search.KeyDown += async (_, e) =>
             {
-                if (e.Key != Key.Enter || ViewModel is not { } vm)
+                if (ViewModel is not { } vm)
+                    return;
+                if (e.Key == Key.Escape)
+                {
+                    vm.SearchText = string.Empty;
+                    e.Handled = true;
+                }
+                if (e.Key != Key.Enter)
                     return;
                 e.Handled = true;
                 var modifiers = e.KeyModifiers;

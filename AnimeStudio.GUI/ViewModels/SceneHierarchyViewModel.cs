@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using AnimeStudio.App;
@@ -56,10 +57,15 @@ namespace AnimeStudio.GUI.ViewModels
         private List<int> searchResults = new();
         private int nextResult;
 
+        // opening the parents of each match is slow with thousands of them
+        private const int MaxRevealed = 200;
+
         public RangeCollection<SceneNodeItem> Items { get; } = new();
 
         [ObservableProperty] private string searchText = string.Empty;
         [ObservableProperty] private SceneNodeItem selectedItem;
+        [ObservableProperty] private string searchStatus;
+        [ObservableProperty] private bool searchFailed;
 
         public SceneHierarchyViewModel(StudioSession session, string id, string title, Func<AssetCatalog, ISceneTree> tree) : base(id, title)
         {
@@ -71,8 +77,23 @@ namespace AnimeStudio.GUI.ViewModels
 
         public void OnCatalogChanged()
         {
+            ResetSearch();
+            ShowRoots();
+        }
+
+        private void ResetSearch()
+        {
             searchResults.Clear();
             nextResult = 0;
+            SearchStatus = null;
+            SearchFailed = false;
+        }
+
+        [RelayCommand]
+        private void CollapseAll() => ShowRoots();
+
+        private void ShowRoots()
+        {
             var scene = Scene;
             var roots = new List<SceneNodeItem>(scene.Roots.Count);
             foreach (var root in scene.Roots)
@@ -80,11 +101,7 @@ namespace AnimeStudio.GUI.ViewModels
             Items.Reset(roots);
         }
 
-        partial void OnSearchTextChanged(string value)
-        {
-            searchResults.Clear();
-            nextResult = 0;
-        }
+        partial void OnSearchTextChanged(string value) => ResetSearch();
 
         internal void SetExpanded(SceneNodeItem item, bool expanded)
         {
@@ -182,7 +199,8 @@ namespace AnimeStudio.GUI.ViewModels
                 }
                 catch (ArgumentException ex)
                 {
-                    Logger.Error("Invalid Regex.\n" + ex.Message);
+                    SearchStatus = ex.Message;
+                    SearchFailed = true;
                     return;
                 }
                 var scene = Scene;
@@ -192,14 +210,23 @@ namespace AnimeStudio.GUI.ViewModels
                 searchResults = results;
                 nextResult = 0;
             }
-            if (searchResults.Count == 0)
+            SearchFailed = searchResults.Count == 0;
+            if (SearchFailed)
+            {
+                SearchStatus = "no match";
                 return;
+            }
 
             if (all)
             {
                 foreach (var id in searchResults)
-                    Mark(id, root, check);
+                    Scene.SetChecked(root ? Scene.GetRoot(id) : id, check);
+                foreach (var id in searchResults.Take(MaxRevealed))
+                    Reveal(root ? Scene.GetRoot(id) : id);
+                RefreshAllChecks();
+                ChecksChanged?.Invoke();
                 Select(searchResults[0]);
+                SearchStatus = searchResults.Count == 1 ? "1 match" : $"{searchResults.Count:N0} matches";
             }
             else
             {
@@ -208,6 +235,7 @@ namespace AnimeStudio.GUI.ViewModels
                 var id = searchResults[nextResult++];
                 Mark(id, root, check);
                 Select(id);
+                SearchStatus = $"{nextResult:N0} of {searchResults.Count:N0}";
             }
         }
 

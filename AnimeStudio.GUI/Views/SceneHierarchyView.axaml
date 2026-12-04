@@ -8,16 +8,24 @@
     <DockPanel>
         <Border DockPanel.Dock="Top" Classes="toolbar">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Margin="4,0,0,0" Padding="4" Command="{Binding UncheckAllCommand}" ToolTip.Tip="Uncheck all">
+                <Button DockPanel.Dock="Right" Margin="2,0,0,0" Padding="4" Command="{Binding UncheckAllCommand}" ToolTip.Tip="Uncheck all">
                     <PathIcon Data="{StaticResource CodiconClearAll}" Width="14" Height="14" />
                 </Button>
-                <TextBox x:Name="Search" PlaceholderText="Search (Enter: next, Shift: all, Alt: root, Ctrl: check)" Text="{Binding SearchText}" />
+                <Button DockPanel.Dock="Right" Margin="2,0,0,0" Padding="4" Command="{Binding CollapseAllCommand}" ToolTip.Tip="Collapse all">
+                    <PathIcon Data="{StaticResource CodiconListTree}" Width="14" Height="14" />
+                </Button>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding SearchStatus}" Classes.failed="{Binding SearchFailed}" Margin="6,0,2,0" MaxWidth="200"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding SearchStatus}"
+                           IsVisible="{Binding SearchStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBox x:Name="Search" PlaceholderText="Search (Enter: next, Shift: all, Alt: root, Ctrl: check)" Text="{Binding SearchText}"
+                         Classes.invalid="{Binding SearchFailed}" />
             </DockPanel>
         </Border>
         <ListBox x:Name="Tree" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
             <ListBox.ContextMenu>
                 <ContextMenu>
                     <MenuItem Icon="{StaticResource CodiconClearAll}" Header="Uncheck all" Command="{Binding UncheckAllCommand}" />
+                    <MenuItem Icon="{StaticResource CodiconListTree}" Header="Collapse all" Command="{Binding CollapseAllCommand}" />
                 </ContextMenu>
             </ListBox.ContextMenu>
             <ListBox.Styles>
