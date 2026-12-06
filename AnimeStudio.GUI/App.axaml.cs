@@ -16,7 +16,7 @@ namespace AnimeStudio.GUI
             Services.CrashHandler.InstallDispatcher();
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
-                var window = new MainWindow();
+                var window = new MainWindow { StartPaths = desktop.Args };
                 window.DataContext = new MainWindowViewModel(new StudioSession(), window);
                 desktop.MainWindow = window;
             }

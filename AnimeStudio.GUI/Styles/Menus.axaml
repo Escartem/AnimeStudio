@@ -1,6 +1,9 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:c="using:AnimeStudio.GUI.Controls">
+                    xmlns:c="using:AnimeStudio.GUI.Controls"
+                    xmlns:converters="using:Avalonia.Controls.Converters">
+
+    <converters:PlatformKeyGestureConverter x:Key="KeyGestureConverter" />
 
     <!-- Menus like dnSpy (wpf.styles.templates.xaml). -->
 
@@ -44,6 +47,9 @@
                                               Margin="{TemplateBinding Padding}"
                                               VerticalAlignment="Center"
                                               RecognizesAccessKey="True" />
+                            <TextBlock Name="PART_InputGestureText" Grid.Column="2" Margin="16,0,4,0" VerticalAlignment="Center"
+                                       Text="{TemplateBinding InputGesture, Converter={StaticResource KeyGestureConverter}}"
+                                       Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                             <Path Name="PART_ChevronPath" Grid.Column="3" Data="M 0,0 L 4,4 L 0,8 Z"
                                   Fill="{DynamicResource AppForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -20,6 +21,56 @@ namespace AnimeStudio.GUI.ViewModels
         [ObservableProperty] private string unityVersion = string.Empty;
 
         partial void OnUnityVersionChanged(string value) => Session.UnityVersion = value;
+
+        #region Recent
+        private const int MaxRecentLoads = 10;
+
+        public ObservableCollection<RecentEntry> RecentLoads { get; } = new();
+        public bool HasRecentLoads => RecentLoads.Count > 0;
+
+        public void RefreshRecentLoads()
+        {
+            RecentLoads.Clear();
+            foreach (var recent in Settings.RecentLoads)
+                RecentLoads.Add(new RecentEntry(recent, GameManager.GetGame(recent.Game)?.DisplayName ?? recent.Game));
+            if (RecentLoads.Count > 0)
+                RecentLoads.Add(new RecentEntry(null, null));
+            OnPropertyChanged(nameof(HasRecentLoads));
+        }
+
+        private void AddRecentLoad(string path)
+        {
+            var recent = Settings.RecentLoads;
+            recent.RemoveAll(x => string.Equals(x.Path, path, System.StringComparison.OrdinalIgnoreCase));
+            recent.Insert(0, new RecentLoad(path, Session.Game.Name));
+            if (recent.Count > MaxRecentLoads)
+                recent.RemoveRange(MaxRecentLoads, recent.Count - MaxRecentLoads);
+            Session.SaveSettings();
+            RefreshRecentLoads();
+        }
+
+        [RelayCommand]
+        private async Task OpenRecent(RecentEntry entry)
+        {
+            if (entry.Load == null)
+            {
+                Settings.RecentLoads.Clear();
+                Session.SaveSettings();
+                RefreshRecentLoads();
+                return;
+            }
+            var (path, name) = entry.Load;
+            if (!File.Exists(path) && !Directory.Exists(path))
+            {
+                Session.Status.SetStatus($"{path} doesn't exist anymore");
+                Settings.RecentLoads.Remove(entry.Load);
+                Session.SaveSettings();
+                RefreshRecentLoads();
+                return;
+            }
+            await LoadPathsAsync(null, GameManager.GetGame(name), new[] { path });
+        }
+        #endregion
 
         [RelayCommand]
         private async Task LoadFile()
@@ -51,6 +102,7 @@ namespace AnimeStudio.GUI.ViewModels
                 return;
             }
 
+            var picked = paths;
             var name = paths.Length == 1 ? Path.GetFileName(paths[0].TrimEnd('/', '\\')) : $"{paths.Length} files";
             // before it is queued, so nothing is cancelled if the user says no
             long totalSize = 0;
@@ -83,9 +135,13 @@ namespace AnimeStudio.GUI.ViewModels
                 }
                 var load = Session.LoadAsync(paths, filter, task.Token);
                 ClearViews();
-                ShowLoaded(await load);
-                if (!task.IsCancellationRequested)
-                    await AutoSaveStateAsync();
+                var result = await load;
+                ShowLoaded(result);
+                if (task.IsCancellationRequested)
+                    return;
+                if (filter == null && picked.Length == 1 && result.AssetCount > 0)
+                    AddRecentLoad(Path.GetFullPath(picked[0]));
+                await AutoSaveStateAsync();
             });
         }
 

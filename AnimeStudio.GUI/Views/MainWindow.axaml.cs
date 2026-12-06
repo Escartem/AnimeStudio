@@ -1,4 +1,6 @@
+using System.IO;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -61,9 +63,45 @@ namespace AnimeStudio.GUI.Views
                 await vm.LoadPathsAsync(null, paths);
         }
 
+        private bool RunShortcut(MainWindowViewModel vm, KeyEventArgs e)
+        {
+            var modifiers = e.KeyModifiers & ~KeyModifiers.Shift;
+            if (modifiers != KeyModifiers.Control && modifiers != KeyModifiers.Meta)
+                return false;
+            var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+            switch (e.Key)
+            {
+                case Key.O when shift: vm.LoadFolderCommand.Execute(null); return true;
+                case Key.O: vm.LoadFileCommand.Execute(null); return true;
+                case Key.E: vm.ExportCommand.Execute(shift ? "Filtered|Convert" : "Selected|Convert"); return true;
+                case Key.F when !shift: return FocusSearch(vm, e.Source as Visual);
+                default: return false;
+            }
+        }
+
+        private static bool FocusSearch(MainWindowViewModel vm, Visual focused)
+        {
+            if (focused?.FindAncestorOfType<CodeView>(includeSelf: true) != null)
+                return false;
+            var search = focused?.GetVisualAncestors().OfType<UserControl>().Select(x => x.FindControl<TextBox>("Search")).FirstOrDefault(x => x != null);
+            if (search != null)
+            {
+                search.Focus();
+                search.SelectAll();
+                return true;
+            }
+            vm.Factory.Show(ToolIds.AssetList);
+            vm.AssetList.RequestSearch();
+            return true;
+        }
+
         private void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Source is TextBox || ViewModel is not { IsWorking: false } vm)
+            if (ViewModel is not { IsWorking: false } vm)
+                return;
+            if (RunShortcut(vm, e))
+                e.Handled = true;
+            if (e.Handled || e.Source is TextBox)
                 return;
             if (vm.Preview.HandleKey(e.Key, e.KeyModifiers) && e.Key != Key.A)
                 e.Handled = true;
@@ -82,10 +120,16 @@ namespace AnimeStudio.GUI.Views
             StartAsync(ViewModel);
         }
 
-        private static async void StartAsync(MainWindowViewModel vm)
+        public string[] StartPaths { get; init; }
+
+        private async void StartAsync(MainWindowViewModel vm)
         {
             await vm.WarnAboutPlatformAsync();
-            await vm.RestoreGameStateAsync();
+            var paths = StartPaths?.Where(x => File.Exists(x) || Directory.Exists(x)).Select(Path.GetFullPath).ToArray();
+            if (paths?.Length > 0)
+                await vm.LoadPathsAsync(null, paths);
+            else
+                await vm.RestoreGameStateAsync();
         }
 
         private bool closeConfirmed;

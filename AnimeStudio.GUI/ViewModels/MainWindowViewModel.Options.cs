@@ -33,6 +33,12 @@ namespace AnimeStudio.GUI.ViewModels
         public string Header => Name.Replace("_", "__");
     }
 
+    public sealed record RecentEntry(RecentLoad Load, string Game)
+    {
+        // the last one clears the list
+        public string Header => Load == null ? "Clear this list" : $"{Load.Path}  ({Game})".Replace("_", "__");
+    }
+
     public partial class MainWindowViewModel
     {
         public ObservableCollection<LoggerEventOption> LoggerEvents { get; } = new();

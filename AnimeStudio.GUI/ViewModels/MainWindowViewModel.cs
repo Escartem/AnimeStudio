@@ -145,6 +145,7 @@ namespace AnimeStudio.GUI.ViewModels
             Log.Cleared += () => ErrorCount = 0;
 
             InitializeOptions();
+            RefreshRecentLoads();
             Game.Refresh();
 
             Factory = new DockFactory(Tools);

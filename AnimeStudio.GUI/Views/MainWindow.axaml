@@ -47,6 +47,11 @@
             <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectThemeCommand}" />
             <Setter Property="CommandParameter" Value="{Binding}" />
         </ControlTheme>
+        <ControlTheme x:Key="RecentItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:RecentEntry">
+            <Setter Property="Header" Value="{Binding Header}" />
+            <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenRecentCommand}" />
+            <Setter Property="CommandParameter" Value="{Binding}" />
+        </ControlTheme>
         <ControlTheme x:Key="PluginPanelItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:PluginPanelViewModel">
             <Setter Property="Header" Value="{Binding Title}" />
             <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowToolCommand}" />
@@ -63,8 +68,10 @@
     <DockPanel Margin="{Binding $parent[Window].WindowDecorationMargin}">
         <Menu x:Name="MainMenu" DockPanel.Dock="Top" IsEnabled="{Binding !IsWorking}">
             <MenuItem Header="_File">
-                <MenuItem Icon="{StaticResource CodiconFile}" Header="Load file" Command="{Binding LoadFileCommand}" />
-                <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load folder" Command="{Binding LoadFolderCommand}" />
+                <MenuItem Icon="{StaticResource CodiconFile}" Header="Load file" InputGesture="Ctrl+O" Command="{Binding LoadFileCommand}" />
+                <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load folder" InputGesture="Ctrl+Shift+O" Command="{Binding LoadFolderCommand}" />
+                <MenuItem Icon="{StaticResource CodiconVersions}" Header="Load recent" ItemsSource="{Binding RecentLoads}" ItemContainerTheme="{StaticResource RecentItem}"
+                          IsEnabled="{Binding HasRecentLoads}" />
                 <Separator />
                 <MenuItem Icon="{StaticResource CodiconDatabase}" Header="Save state" Command="{Binding SaveStateCommand}"
                           ToolTip.Tip="Saves what is loaded (asset list, scene, files) to a file that opens again in a moment, without loading the game files" />
@@ -149,8 +156,8 @@
             <MenuItem Header="_Export">
                 <MenuItem Icon="{StaticResource CodiconExport}" Header="General">
                     <MenuItem Icon="{StaticResource CodiconFiles}" Header="All assets" Command="{Binding ExportCommand}" CommandParameter="All|Convert" />
-                    <MenuItem Icon="{StaticResource CodiconListSelection}" Header="Selected assets" Command="{Binding ExportCommand}" CommandParameter="Selected|Convert" />
-                    <MenuItem Icon="{StaticResource CodiconFilter}" Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|Convert" />
+                    <MenuItem Icon="{StaticResource CodiconListSelection}" Header="Selected assets" InputGesture="Ctrl+E" Command="{Binding ExportCommand}" CommandParameter="Selected|Convert" />
+                    <MenuItem Icon="{StaticResource CodiconFilter}" Header="Filtered assets" InputGesture="Ctrl+Shift+E" Command="{Binding ExportCommand}" CommandParameter="Filtered|Convert" />
                 </MenuItem>
                 <MenuItem Icon="{StaticResource CodiconFileCode}" Header="Format specific">
                     <MenuItem Icon="{StaticResource CodiconFileBinary}" Header="Raw">
