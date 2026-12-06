@@ -117,7 +117,7 @@ namespace AnimeStudio
         {
             Logger.Verbose($"Attempting to check if the file is serialized file...");
 
-            var fileSize = BaseStream.Length;
+            var fileSize = Length;
             if (fileSize < 20)
             {
                 Logger.Verbose($"File size 0x{fileSize:X8} is too small, minimal acceptable size is 0x14, aborting...");
@@ -162,7 +162,12 @@ namespace AnimeStudio
         public static FileReader PreProcessing(this FileReader reader, Game game)
         {
             Logger.Verbose($"Applying preprocessing to file {reader.FileName}");
-            reader = game.Hooks.TransformFile(reader, game);
+            var file = reader;
+            reader = game.Hooks.TransformFile(file, game);
+            if (reader != file && reader.BaseStream != file.BaseStream && reader.BaseStream is MemoryStream)
+            {
+                file.Dispose();
+            }
             if (GameManager.GetFormat(reader.FileType)?.MayHoldManyArchives == true || game.Hooks.MayHoldManyArchives(reader))
             {
                 Logger.Verbose("File might have multiple bundles !!");

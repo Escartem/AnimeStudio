@@ -9,20 +9,26 @@ namespace AnimeStudio
         private readonly long length;
         private long position;
 
-        private StreamView(Stream source, long position)
+        private StreamView(Stream source, long length, long position)
         {
             this.source = source;
-            lock (source)
-                length = source.Length;
+            this.length = length;
             this.position = position;
         }
 
-        public static Stream Of(Stream stream, long position) => stream switch
+        public static Stream Of(EndianBinaryReader reader, long position)
         {
-            StreamView view => new StreamView(view.source, position),
-            PlacedBytesStream => stream,
-            _ => new StreamView(stream, position),
-        };
+            switch (reader.BaseStream)
+            {
+                case StreamView view:
+                    return new StreamView(view.source, view.length, position);
+                case PlacedBytesStream bytes:
+                    return bytes;
+                case var stream:
+                    lock (stream)
+                        return new StreamView(stream, reader.Length, position);
+            }
+        }
 
         public override bool CanRead => true;
         public override bool CanSeek => true;

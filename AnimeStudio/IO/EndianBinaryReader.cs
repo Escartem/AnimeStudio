@@ -10,6 +10,8 @@ namespace AnimeStudio
     public class EndianBinaryReader : BinaryReader
     {
         private readonly byte[] buffer;
+        // a system call each time for a file
+        private readonly long fileLength;
 
         public EndianType Endian;
 
@@ -17,6 +19,7 @@ namespace AnimeStudio
         {
             Endian = endian;
             buffer = new byte[8];
+            fileLength = stream is FileStream ? stream.Length : -1;
         }
 
         public long Position
@@ -25,7 +28,7 @@ namespace AnimeStudio
             set => BaseStream.Position = value;
         }
 
-        public long Length => BaseStream.Length;
+        public long Length => fileLength >= 0 ? fileLength : BaseStream.Length;
         public virtual long Remaining => Length - Position;
 
         public override short ReadInt16()
@@ -185,7 +188,7 @@ namespace AnimeStudio
             int count = 0;
             try
             {
-                while (Remaining > 0 && count < maxLength)
+                for (var left = Math.Min(Remaining, maxLength); left > 0; left--)
                 {
                     var b = ReadByte();
                     if (b == 0)

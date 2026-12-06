@@ -21,7 +21,7 @@ namespace AnimeStudio
         public int[] version => assetsFile.version;
         public BuildType buildType => assetsFile.buildType;
 
-        public ObjectReader(EndianBinaryReader reader, SerializedFile assetsFile, ObjectInfo objectInfo, Game game) : base(StreamView.Of(reader.BaseStream, objectInfo.byteStart), reader.Endian)
+        public ObjectReader(EndianBinaryReader reader, SerializedFile assetsFile, ObjectInfo objectInfo, Game game) : base(StreamView.Of(reader, objectInfo.byteStart), reader.Endian)
         {
             this.assetsFile = assetsFile;
             info = objectInfo;
