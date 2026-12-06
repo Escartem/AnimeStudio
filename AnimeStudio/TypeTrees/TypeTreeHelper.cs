@@ -12,7 +12,7 @@ namespace AnimeStudio
         public static bool WriteText(TypeTree type, ObjectReader reader, TextWriter output, long maxLength = long.MaxValue)
         {
             reader.Reset();
-            var writer = new TextDump(type.m_Nodes, reader, output, maxLength);
+            var writer = new TextDump(type, reader, output, maxLength);
             writer.Write(0);
             if (writer.IsFull)
                 return false;
@@ -23,7 +23,7 @@ namespace AnimeStudio
         public static OrderedDictionary ReadType(TypeTree type, ObjectReader reader)
         {
             reader.Reset();
-            var values = new TreeValues(type.m_Nodes, reader).Fields(0);
+            var values = new TreeValues(type, reader).Fields(0);
             CheckEnd(reader);
             return values;
         }
@@ -67,23 +67,61 @@ namespace AnimeStudio
         // an array is a node, its Array node, the size, then the element
         private const int Element = 3;
 
-        private sealed class TextDump
+        // a [SerializeReference] object, the id is in the object since 2021.2
+        private readonly record struct Reference(long? Id, string Class, string Namespace, string Assembly)
         {
-            private readonly List<TypeTreeNode> nodes;
-            private readonly int[] ends;
-            private readonly ObjectReader reader;
+            public bool IsNull => Class.Length == 0;
+            public bool IsEndMarker => Class == "Terminus" && Namespace == "UnityEngine.DMAT" && Assembly == "FAKE_ASM";
+        }
+
+        private abstract class TreeReader
+        {
+            protected readonly TypeTree tree;
+            protected readonly List<TypeTreeNode> nodes;
+            protected readonly int[] ends;
+            protected readonly ObjectReader reader;
+            private readonly bool referenced;
+            protected bool lost;
+
+            protected TreeReader(TypeTree tree, ObjectReader reader, bool referenced)
+            {
+                this.tree = tree;
+                this.reader = reader;
+                this.referenced = referenced;
+                nodes = tree.m_Nodes;
+                ends = EndsOf(nodes);
+            }
+
+            // only the script has the list of its objects, their types show it too
+            protected bool IsMissing(int i) => referenced && nodes[i].m_Type == "ManagedReferencesRegistry";
+
+            protected Reference ReadReference(int i)
+            {
+                var id = nodes[i + 1].m_Type == "SInt64" ? reader.ReadInt64() : (long?)null;
+                return new Reference(id, reader.ReadAlignedString(), reader.ReadAlignedString(), reader.ReadAlignedString());
+            }
+
+            protected TypeTree TreeOf(Reference reference)
+            {
+                var found = tree.FindReference(reader.assetsFile, reference.Class, reference.Namespace, reference.Assembly);
+                lost = found == null;
+                return found;
+            }
+        }
+
+        private sealed class TextDump : TreeReader
+        {
             private readonly TextWriter output;
+            private readonly int baseLevel;
             private long left;
 
             public bool IsFull => left <= 0;
 
-            public TextDump(List<TypeTreeNode> nodes, ObjectReader reader, TextWriter output, long maxLength)
+            public TextDump(TypeTree tree, ObjectReader reader, TextWriter output, long maxLength, int baseLevel = 0) : base(tree, reader, baseLevel > 0)
             {
-                this.nodes = nodes;
-                this.reader = reader;
                 this.output = output;
+                this.baseLevel = baseLevel;
                 left = maxLength;
-                ends = EndsOf(nodes);
             }
 
             public void Write(int i)
@@ -134,20 +172,69 @@ namespace AnimeStudio
                         Line(level, node.m_Type, node.m_Name);
                         Line(level + 1, "Array", "Array");
                         var count = Count(level + 1);
-                        for (int j = 0; j < count && !IsFull; j++)
+                        for (int j = 0; j < count && !IsFull && !lost; j++)
                         {
                             Index(level + 2, j);
                             Write(i + Element);
                         }
                         break;
-                    default:
+                    case "ReferencedObject":
+                        WriteReferenced(level, node.m_Name, ReadReference(i));
+                        break;
+                    case "ManagedReferencesRegistry":
                         Line(level, node.m_Type, node.m_Name);
                         for (int j = i + 1; j < ends[i] && !IsFull; j = ends[j])
-                            Write(j);
+                        {
+                            if (nodes[j].m_Type == "ReferencedObject")
+                                WriteUntilMarker(j);
+                            else
+                                Write(j);
+                        }
+                        break;
+                    default:
+                        Line(level, node.m_Type, node.m_Name);
+                        WriteFields(i);
                         break;
                 }
                 if (align)
                     reader.AlignStream();
+            }
+
+            private void WriteFields(int i)
+            {
+                for (int j = i + 1; j < ends[i] && !IsFull; j = ends[j])
+                {
+                    if (!IsMissing(j))
+                        Write(j);
+                }
+            }
+
+            private void WriteUntilMarker(int i)
+            {
+                for (int id = 0; reader.Remaining > 0 && !IsFull && !lost; id++)
+                {
+                    var reference = ReadReference(i);
+                    if (reference.IsEndMarker)
+                        break;
+                    WriteReferenced(nodes[i].m_Level, id.ToString("X8"), reference);
+                }
+            }
+
+            private void WriteReferenced(int level, string name, Reference reference)
+            {
+                Line(level, "ReferencedObject", name);
+                if (reference.Id is { } id)
+                    Line(level + 1, "SInt64", "rid", id.ToString(CultureInfo.InvariantCulture));
+                Line(level + 1, "ReferencedManagedType", "type");
+                Line(level + 2, "string", "class", $"\"{reference.Class}\"");
+                Line(level + 2, "string", "ns", $"\"{reference.Namespace}\"");
+                Line(level + 2, "string", "asm", $"\"{reference.Assembly}\"");
+                Line(level + 1, "ReferencedObjectData", "data");
+                if (reference.IsNull || TreeOf(reference) is not { } data)
+                    return;
+                var dump = new TextDump(data, reader, output, left, baseLevel + level + 1);
+                dump.WriteFields(0);
+                left = dump.left;
             }
 
             private int Count(int level)
@@ -190,29 +277,24 @@ namespace AnimeStudio
 
             private void Indent(int level)
             {
+                level += baseLevel;
                 for (int i = 0; i < level; i++)
                     output.Write('\t');
             }
         }
 
-        private sealed class TreeValues
+        private sealed class TreeValues : TreeReader
         {
-            private readonly List<TypeTreeNode> nodes;
-            private readonly int[] ends;
-            private readonly ObjectReader reader;
-
-            public TreeValues(List<TypeTreeNode> nodes, ObjectReader reader)
-            {
-                this.nodes = nodes;
-                this.reader = reader;
-                ends = EndsOf(nodes);
-            }
+            public TreeValues(TypeTree tree, ObjectReader reader, bool referenced = false) : base(tree, reader, referenced) { }
 
             public OrderedDictionary Fields(int i)
             {
                 var fields = new OrderedDictionary();
                 for (int j = i + 1; j < ends[i]; j = ends[j])
-                    fields[nodes[j].m_Name] = Read(j);
+                {
+                    if (!IsMissing(j))
+                        fields[nodes[j].m_Name] = Read(j);
+                }
                 return fields;
             }
 
@@ -256,6 +338,12 @@ namespace AnimeStudio
                         align |= Aligns(nodes[i + 1]);
                         value = ReadArray(i + Element);
                         break;
+                    case "ReferencedObject":
+                        value = Referenced(ReadReference(i));
+                        break;
+                    case "ManagedReferencesRegistry":
+                        value = References(i);
+                        break;
                     default:
                         value = Fields(i);
                         break;
@@ -282,8 +370,40 @@ namespace AnimeStudio
                     }
                 }
                 var values = new List<object>();
-                for (int j = 0; j < count; j++)
+                for (int j = 0; j < count && !lost; j++)
                     values.Add(Read(element));
+                return values;
+            }
+
+            private OrderedDictionary References(int i)
+            {
+                var values = new OrderedDictionary();
+                for (int j = i + 1; j < ends[i]; j = ends[j])
+                {
+                    if (nodes[j].m_Type != "ReferencedObject")
+                    {
+                        values[nodes[j].m_Name] = Read(j);
+                        continue;
+                    }
+                    // one after the other before 2021.2, up to an end marker
+                    for (int id = 0; reader.Remaining > 0 && !lost; id++)
+                    {
+                        var reference = ReadReference(j);
+                        if (reference.IsEndMarker)
+                            break;
+                        values[id.ToString("X8")] = Referenced(reference);
+                    }
+                }
+                return values;
+            }
+
+            private OrderedDictionary Referenced(Reference reference)
+            {
+                var values = new OrderedDictionary();
+                if (reference.Id is { } id)
+                    values["rid"] = id;
+                values["type"] = new OrderedDictionary { ["class"] = reference.Class, ["ns"] = reference.Namespace, ["asm"] = reference.Assembly };
+                values["data"] = !reference.IsNull && TreeOf(reference) is { } data ? new TreeValues(data, reader, true).Fields(0) : new OrderedDictionary();
                 return values;
             }
 

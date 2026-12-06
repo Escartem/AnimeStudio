@@ -8,6 +8,8 @@ namespace AnimeStudio
     {
         public List<TypeTreeNode> m_Nodes;
         public byte[] m_StringBuffer;
+
+        public virtual TypeTree FindReference(SerializedFile file, string name, string ns, string assembly) => file.FindRefType(name, ns, assembly);
     }
 
     public readonly struct TypeTreeKey : IEquatable<TypeTreeKey>

@@ -49,6 +49,15 @@ namespace AnimeStudio
             }
         }
 
+        public TypeTree FindRefType(string name, string ns, string assembly)
+        {
+            lock (gate)
+            {
+                EnsureOpen();
+                return m_RefTypes?.Find(x => x.m_KlassName == name && x.m_NameSpace == ns && x.m_AsmName == assembly)?.m_Type;
+            }
+        }
+
         public bool ReleaseObjectTable()
         {
             if ((reopen == null && !tableSpill.HasValue) || !Monitor.TryEnter(gate))
