@@ -39,7 +39,7 @@ namespace AnimeStudio.App
 
         public static bool IsShareable(ClassIDType type) => type switch
         {
-            ClassIDType.GameObject or ClassIDType.Animator or ClassIDType.AnimationClip or ClassIDType.Avatar
+            ClassIDType.GameObject or ClassIDType.Animator or ClassIDType.Avatar
                 or ClassIDType.MonoBehaviour or ClassIDType.MonoScript or ClassIDType.Shader => false,
             _ => true,
         };

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -49,66 +50,32 @@ namespace AnimeStudio
 			return this;
 		}
 
-		public Emitter Write(byte value)
-		{
-			WriteDelayed();
-			m_stream.Write(value);
-			return this;
-		}
+		public Emitter Write(byte value) => WriteNumber(value);
 
-		public Emitter Write(ushort value)
-		{
-			WriteDelayed();
-			m_stream.Write(value);
-			return this;
-		}
+		public Emitter Write(ushort value) => WriteNumber(value);
 
-		public Emitter Write(short value)
-		{
-			WriteDelayed();
-			m_stream.Write(value);
-			return this;
-		}
+		public Emitter Write(short value) => WriteNumber(value);
 
-		public Emitter Write(uint value)
-		{
-			WriteDelayed();
-			m_stream.Write(value);
-			return this;
-		}
+		public Emitter Write(uint value) => WriteNumber(value);
 
-		public Emitter Write(int value)
-		{
-			WriteDelayed();
-			m_stream.Write(value);
-			return this;
-		}
+		public Emitter Write(int value) => WriteNumber(value);
 
-		public Emitter Write(ulong value)
-		{
-			WriteDelayed();
-			m_stream.Write(value);
-			return this;
-		}
+		public Emitter Write(ulong value) => WriteNumber(value);
 
-		public Emitter Write(long value)
-		{
-			WriteDelayed();
-			m_stream.Write(value);
-			return this;
-		}
+		public Emitter Write(long value) => WriteNumber(value);
 
-		public Emitter Write(float value)
-		{
-			WriteDelayed();
-			m_stream.Write(value);
-			return this;
-		}
+		public Emitter Write(float value) => WriteNumber(value);
 
-		public Emitter Write(double value)
+		public Emitter Write(double value) => WriteNumber(value);
+
+		private Emitter WriteNumber<T>(T value) where T : ISpanFormattable
 		{
 			WriteDelayed();
-			m_stream.Write(value);
+			Span<char> text = stackalloc char[32];
+			if (value.TryFormat(text, out var length, default, CultureInfo.InvariantCulture))
+				m_stream.Write(text.Slice(0, length));
+			else
+				m_stream.Write(value.ToString(null, CultureInfo.InvariantCulture));
 			return this;
 		}
 
@@ -217,6 +184,9 @@ namespace AnimeStudio
 			}
 		}
 
+		// only for text in memory, the rest is left out
+		public int MaxLength { get; set; } = int.MaxValue;
+		public bool IsFull => m_stream is StringWriter text && text.GetStringBuilder().Length > MaxLength;
 		public bool IsFormatKeys { get; }
 		public bool IsKey { get; set; }
 

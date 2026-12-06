@@ -109,29 +109,6 @@ namespace AnimeStudio
             }
             return frameList;
         }
-
-        public List<StreamedFrame> ReadData()
-        {
-            var frameList = ReadFrames();
-            for (int frameIndex = 2; frameIndex < frameList.Count - 1; frameIndex++)
-            {
-                var frame = frameList[frameIndex];
-                foreach (var curveKey in frame.keyList)
-                {
-                    for (int i = frameIndex - 1; i >= 0; i--)
-                    {
-                        var preFrame = frameList[i];
-                        var preCurveKey = preFrame.keyList.FirstOrDefault(x => x.index == curveKey.index);
-                        if (preCurveKey != null)
-                        {
-                            curveKey.inSlope = preCurveKey.CalculateNextInSlope(frame.time - preFrame.time, curveKey);
-                            break;
-                        }
-                    }
-                }
-            }
-            return frameList;
-        }
     }
 
     public class DenseClip

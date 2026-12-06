@@ -146,8 +146,11 @@ namespace AnimeStudio.GUI.Core.Preview
                 case Sprite m_Sprite:
                     return Sprite(m_Sprite);
                 case AnimationClip m_AnimationClip:
-                    var clip = m_AnimationClip.Convert();
-                    return new TextPreview(string.IsNullOrEmpty(clip) ? "Legacy animation is not supported" : Cut(clip), CodeLanguage.Yaml);
+                    using (var text = new StringWriter())
+                    {
+                        m_AnimationClip.WriteText(text, MaxText);
+                        return new TextPreview(Cut(text.ToString()), CodeLanguage.Yaml);
+                    }
                 case MiHoYoBinData m_MiHoYoBinData:
                     return TextOf(row.Name, m_MiHoYoBinData.AsString) with { Status = "Can be exported/previewed as JSON if data is a valid JSON (check XOR)." };
                 case NapAssetBundleIndexAsset:

@@ -403,10 +403,7 @@ namespace AnimeStudio.App
         {
             if (!TryExportFile(exportPath, item, ".anim", out var exportFullPath))
                 return false;
-            var str = ((AnimationClip)item.Asset).Convert();
-            if (string.IsNullOrEmpty(str))
-                return false;
-            File.WriteAllText(exportFullPath, str);
+            WriteText(exportFullPath, output => ((AnimationClip)item.Asset).WriteText(output));
             return true;
         }
 

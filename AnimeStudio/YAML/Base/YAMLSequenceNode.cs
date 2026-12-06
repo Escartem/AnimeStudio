@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 
 namespace AnimeStudio
 {
@@ -11,6 +12,14 @@ namespace AnimeStudio
 		public YAMLSequenceNode(SequenceStyle style)
 		{
 			Style = style;
+		}
+
+		// made one at a time when they are written, animations have millions
+		public YAMLSequenceNode(SequenceStyle style, IEnumerable<YAMLNode> children)
+		{
+			Style = style;
+			m_lazyChildren = children;
+			m_hasChildren = children.Any();
 		}
 
 		public void Add(bool value)
@@ -82,6 +91,7 @@ namespace AnimeStudio
 		public void Add(YAMLNode child)
 		{
 			m_children.Add(child);
+			m_hasChildren = true;
 		}
 
 		internal override void Emit(Emitter emitter)
@@ -89,8 +99,12 @@ namespace AnimeStudio
 			base.Emit(emitter);
 
 			StartChildren(emitter);
-			foreach (YAMLNode child in m_children)
+			foreach (YAMLNode child in m_lazyChildren == null ? m_children : m_lazyChildren.Concat(m_children))
 			{
+				if (emitter.IsFull)
+				{
+					break;
+				}
 				StartChild(emitter, child);
 				child.Emit(emitter);
 				EndChild(emitter, child);
@@ -103,14 +117,14 @@ namespace AnimeStudio
 			switch (Style)
 			{
 				case SequenceStyle.Block:
-					if (m_children.Count == 0)
+					if (!m_hasChildren)
 					{
 						emitter.Write('[');
 					}
 					break;
 
 				case SequenceStyle.BlockCurve:
-					if (m_children.Count == 0)
+					if (!m_hasChildren)
 					{
 						emitter.Write('{');
 					}
@@ -121,7 +135,7 @@ namespace AnimeStudio
 					break;
 
 				case SequenceStyle.Raw:
-					if (m_children.Count == 0)
+					if (!m_hasChildren)
 					{
 						emitter.Write('[');
 					}
@@ -134,7 +148,7 @@ namespace AnimeStudio
 			switch (Style)
 			{
 				case SequenceStyle.Block:
-					if (m_children.Count == 0)
+					if (!m_hasChildren)
 					{
 						emitter.Write(']');
 					}
@@ -142,7 +156,7 @@ namespace AnimeStudio
 					break;
 
 				case SequenceStyle.BlockCurve:
-					if (m_children.Count == 0)
+					if (!m_hasChildren)
 					{
 						emitter.WriteClose('}');
 					}
@@ -154,7 +168,7 @@ namespace AnimeStudio
 					break;
 
 				case SequenceStyle.Raw:
-					if (m_children.Count == 0)
+					if (!m_hasChildren)
 					{
 						emitter.Write(']');
 					}
@@ -203,11 +217,13 @@ namespace AnimeStudio
 		public static YAMLSequenceNode Empty { get; } = new YAMLSequenceNode();
 
 		public override YAMLNodeType NodeType => YAMLNodeType.Sequence;
-		public override bool IsMultiline => Style.IsAnyBlock() && m_children.Count > 0;
+		public override bool IsMultiline => Style.IsAnyBlock() && m_hasChildren;
 		public override bool IsIndent => false;
 
 		public SequenceStyle Style { get; }
 
 		private readonly List<YAMLNode> m_children = new List<YAMLNode>();
+		private readonly IEnumerable<YAMLNode> m_lazyChildren;
+		private bool m_hasChildren;
 	}
 }

@@ -46,7 +46,7 @@ namespace AnimeStudio
 
 		public void WriteHead(TextWriter output)
 		{
-			m_emitter = new Emitter(output, IsFormatKeys);
+			m_emitter = new Emitter(output, IsFormatKeys) { MaxLength = MaxLength };
 			m_isWriteSeparator = false;
 
 			if (IsWriteVersion)
@@ -88,6 +88,7 @@ namespace AnimeStudio
 		public bool IsWriteVersion { get; set; } = true;
 		public bool IsWriteDefaultTag { get; set; } = true;
 		public bool IsFormatKeys { get; set; }
+		public int MaxLength { get; set; } = int.MaxValue;
 
 		private readonly HashSet<YAMLDocument> m_documents = new HashSet<YAMLDocument>();
 		private readonly List<YAMLTag> m_tags = new List<YAMLTag>();

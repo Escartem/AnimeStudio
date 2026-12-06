@@ -15,16 +15,22 @@ namespace AnimeStudio
         private const string ScriptPropertyPrefix = "script_";
         private const string TypeTreePropertyPrefix = "typetree_";
 
+        // the names come from game objects, several threads can't read them
+        private static readonly object gate = new object();
+
         private readonly Game game;
         private readonly AnimationClip animationClip;
         private readonly CustomCurveResolver m_customCurveResolver;
 
-        private readonly Dictionary<Vector3Curve, List<Keyframe<Vector3>>> m_translations = new Dictionary<Vector3Curve, List<Keyframe<Vector3>>>();
-        private readonly Dictionary<QuaternionCurve, List<Keyframe<Quaternion>>> m_rotations = new Dictionary<QuaternionCurve, List<Keyframe<Quaternion>>>();
-        private readonly Dictionary<Vector3Curve, List<Keyframe<Vector3>>> m_scales = new Dictionary<Vector3Curve, List<Keyframe<Vector3>>>();
-        private readonly Dictionary<Vector3Curve, List<Keyframe<Vector3>>> m_eulers = new Dictionary<Vector3Curve, List<Keyframe<Vector3>>>();
+        private readonly Dictionary<string, Vector3Curve> m_translations = new Dictionary<string, Vector3Curve>();
+        private readonly Dictionary<string, QuaternionCurve> m_rotations = new Dictionary<string, QuaternionCurve>();
+        private readonly Dictionary<string, Vector3Curve> m_scales = new Dictionary<string, Vector3Curve>();
+        private readonly Dictionary<string, Vector3Curve> m_eulers = new Dictionary<string, Vector3Curve>();
         private readonly Dictionary<FloatCurve, List<Keyframe<Float>>> m_floats = new Dictionary<FloatCurve, List<Keyframe<Float>>>();
         private readonly Dictionary<PPtrCurve, List<PPtrKeyframe>> m_pptrs = new Dictionary<PPtrCurve, List<PPtrKeyframe>>();
+
+        private readonly Dictionary<int, (GenericBinding Binding, string Path)> m_bindings = new Dictionary<int, (GenericBinding, string)>();
+        private readonly Dictionary<GenericBinding, string> m_attributes = new Dictionary<GenericBinding, string>();
 
         public List<Vector3Curve> Translations { get; private set; }
         public List<QuaternionCurve> Rotations { get; private set; }
@@ -32,6 +38,7 @@ namespace AnimeStudio
         public List<Vector3Curve> Eulers { get; private set; }
         public List<FloatCurve> Floats { get; private set; }
         public List<PPtrCurve> PPtrs { get; private set; }
+        public bool HasAcl => animationClip.m_MuscleClip.m_Clip.m_ACLClip.IsSet;
 
         public AnimationClipConverter(AnimationClip clip)
         {
@@ -46,14 +53,17 @@ namespace AnimeStudio
             converter.ProcessInner();
             return converter;
         }
+
         private void ProcessInner()
         {
             var m_Clip = animationClip.m_MuscleClip.m_Clip;
-            var bindings = animationClip.m_ClipBindingConstant;
-            var tos = animationClip.FindTOS();
+            var bindings = animationClip.m_ClipBindingConstant ?? m_Clip.ConvertValueArrayToGenericBinding();
+            Dictionary<uint, string> tos;
+            lock (gate)
+                tos = animationClip.FindTOS(bindings);
 
-            var streamedFrames = m_Clip.m_StreamedClip.ReadData();
-            var lastDenseFrame = m_Clip.m_DenseClip.m_FrameCount / m_Clip.m_DenseClip.m_SampleRate;
+            var streamedFrames = m_Clip.m_StreamedClip.ReadFrames();
+            var lastDenseFrame = m_Clip.m_DenseClip.m_FrameCount > 0 ? m_Clip.m_DenseClip.m_FrameCount / m_Clip.m_DenseClip.m_SampleRate : 0;
             var lastSampleFrame = streamedFrames.Count > 1 ? streamedFrames[streamedFrames.Count - 2].time : 0.0f;
             var lastFrame = Math.Max(lastDenseFrame, lastSampleFrame);
 
@@ -61,15 +71,13 @@ namespace AnimeStudio
             {
                 var lastACLFrame = ProcessACLClip(m_Clip, bindings, tos);
                 lastFrame = Math.Max(lastFrame, lastACLFrame);
-                animationClip.m_Compressed = false;
             }
-            ProcessStreams(streamedFrames, bindings, tos, m_Clip.m_DenseClip.m_SampleRate);
+            ProcessStreams(streamedFrames, bindings, tos);
             ProcessDenses(m_Clip, bindings, tos);
             if (m_Clip.m_ACLClip.IsSet && game.Hooks.AclFormat == AclFormat.StarRail)
             {
                 var lastACLFrame = ProcessACLClip(m_Clip, bindings, tos);
                 lastFrame = Math.Max(lastFrame, lastACLFrame);
-                animationClip.m_Compressed = false;
             }
             if (m_Clip.m_ConstantClip != null)
             {
@@ -80,27 +88,31 @@ namespace AnimeStudio
 
         private void CreateCurves()
         {
-            m_translations.AsEnumerable().ToList().ForEach(x => x.Key.curve.m_Curve.AddRange(x.Value));
-            Translations = m_translations.Keys.ToList();
-            m_rotations.AsEnumerable().ToList().ForEach(x => x.Key.curve.m_Curve.AddRange(x.Value));
-            Rotations = m_rotations.Keys.ToList();
-            m_scales.AsEnumerable().ToList().ForEach(x => x.Key.curve.m_Curve.AddRange(x.Value));
-            Scales = m_scales.Keys.ToList();
-            m_eulers.AsEnumerable().ToList().ForEach(x => x.Key.curve.m_Curve.AddRange(x.Value));
-            Eulers = m_eulers.Keys.ToList();
+            Translations = m_translations.Values.ToList();
+            Rotations = m_rotations.Values.ToList();
+            Scales = m_scales.Values.ToList();
+            Eulers = m_eulers.Values.ToList();
             m_floats.AsEnumerable().ToList().ForEach(x => x.Key.curve.m_Curve.AddRange(x.Value));
             Floats = m_floats.Keys.ToList();
             m_pptrs.AsEnumerable().ToList().ForEach(x => x.Key.curve.AddRange(x.Value));
             PPtrs = m_pptrs.Keys.ToList();
         }
 
-        private void ProcessStreams(List<StreamedClip.StreamedFrame> streamFrames, AnimationClipBindingConstant bindings, Dictionary<uint, string> tos, float sampleRate)
+        private void ProcessStreams(List<StreamedClip.StreamedFrame> streamFrames, AnimationClipBindingConstant bindings, Dictionary<uint, string> tos)
         {
             var curveValues = new float[4];
             var inSlopeValues = new float[4];
             var outSlopeValues = new float[4];
-            var interval = 1.0f / sampleRate;
+            var lastKeys = new Dictionary<int, (int Frame, int Curve)>();
+            void RememberKeys(int frame)
+            {
+                var keys = streamFrames[frame].keyList;
+                for (var i = keys.Count - 1; i >= 0; i--)
+                    lastKeys[keys[i].index] = (frame, i);
+            }
 
+            if (streamFrames.Count > 0)
+                RememberKeys(0);
             // first (index [0]) stream frame is for slope calculation for the first real frame (index [1])
             // last one (index [count - 1]) is +Infinity
             // it is made for slope processing, but we don't need them
@@ -113,12 +125,12 @@ namespace AnimeStudio
                     var index = curve.index;
                     if (game.Hooks.AclFormat != AclFormat.StarRail)
                         index += (int)animationClip.m_MuscleClip.m_Clip.m_ACLClip.CurveCount;
-                    var binding = bindings.FindBinding(index);
-
-                    var path = GetCurvePath(tos, binding.path);
+                    var (binding, path) = FindBinding(bindings, tos, index);
                     if (binding.typeID == ClassIDType.Transform)
                     {
-                        GetPreviousFrame(streamFrames, curve.index, frameIndex, out var prevFrameIndex, out var prevCurveIndex);
+                        if (!lastKeys.TryGetValue(curve.index, out var last))
+                            throw new Exception($"There is no curve with index {curve.index} in any of previous frames");
+                        var (prevFrameIndex, prevCurveIndex) = last;
                         var dimension = binding.GetDimension();
                         for (int key = 0; key < dimension; key++)
                         {
@@ -145,6 +157,7 @@ namespace AnimeStudio
                         curveIndex = GetNextCurve(frame, curveIndex);
                     }
                 }
+                RememberKeys(frameIndex);
             }
         }
 
@@ -162,8 +175,7 @@ namespace AnimeStudio
                     var index = (int)streamCount + curveIndex;
                     if (game.Hooks.AclFormat != AclFormat.StarRail)
                         index += (int)clip.m_ACLClip.CurveCount;
-                    var binding = bindings.FindBinding(index);
-                    var path = GetCurvePath(tos, binding.path);
+                    var (binding, path) = FindBinding(bindings, tos, index);
                     var framePosition = frameOffset + curveIndex;
                     if (binding.typeID == ClassIDType.Transform)
                     {
@@ -199,8 +211,7 @@ namespace AnimeStudio
                     var index = curveIndex;
                     if (game.Hooks.AclFormat == AclFormat.StarRail)
                         index += (int)(clip.m_DenseClip.m_CurveCount + clip.m_StreamedClip.curveCount);
-                    GenericBinding binding = bindings.FindBinding(index);
-                    string path = GetCurvePath(tos, binding.path);
+                    var (binding, path) = FindBinding(bindings, tos, index);
                     int framePosition = frameOffset + curveIndex;
                     if (binding.typeID == ClassIDType.Transform)
                     {
@@ -238,8 +249,7 @@ namespace AnimeStudio
                     var index = (int)(streamCount + denseCount + curveIndex);
                     if (clip.m_ACLClip.IsSet)
                         index += (int)clip.m_ACLClip.CurveCount;
-                    GenericBinding binding = bindings.FindBinding(index);
-                    string path = GetCurvePath(tos, binding.path);
+                    var (binding, path) = FindBinding(bindings, tos, index);
                     if (binding.typeID == ClassIDType.Transform)
                     {
                         AddTransformCurve(time, binding.attribute, constant.data, slopeValues, slopeValues, curveIndex, path);
@@ -267,7 +277,12 @@ namespace AnimeStudio
                     AddAnimatorMuscleCurve(binding, time, value);
                     break;
                 default:
-                    string attribute = m_customCurveResolver.ToAttributeName((BindingCustomType)binding.customType, binding.attribute, path);
+                    if (!m_attributes.TryGetValue(binding, out var attribute))
+                    {
+                        lock (gate)
+                            attribute = m_customCurveResolver.ToAttributeName((BindingCustomType)binding.customType, binding.attribute, path);
+                        m_attributes.Add(binding, attribute);
+                    }
                     if (binding.isPPtrCurve == 0x01)
                     {
                         PPtrCurve curve = new PPtrCurve(path, attribute, binding.typeID, binding.script.Cast<MonoScript>());
@@ -285,126 +300,27 @@ namespace AnimeStudio
         private void AddTransformCurve(float time, uint transType, float[] curveValues,
             float[] inSlopeValues, float[] outSlopeValues, int offset, string path)
         {
-            switch (transType)
+            Vector3 ToVector3(float[] values, int start) => new Vector3(values[start], values[start + 1], values[start + 2]);
+            Quaternion ToQuaternion(float[] values, int start) => new Quaternion(values[start], values[start + 1], values[start + 2], values[start + 3]);
+
+            if (transType == 2)
             {
-                case 1:
-                    {
-                        var curve = new Vector3Curve(path);
-                        if (!m_translations.TryGetValue(curve, out List<Keyframe<Vector3>> transCurve))
-                        {
-                            transCurve = new List<Keyframe<Vector3>>();
-                            m_translations.Add(curve, transCurve);
-                        }
-
-                        float x = curveValues[offset + 0];
-                        float y = curveValues[offset + 1];
-                        float z = curveValues[offset + 2];
-
-                        float inX = inSlopeValues[0];
-                        float inY = inSlopeValues[1];
-                        float inZ = inSlopeValues[2];
-
-                        float outX = outSlopeValues[0];
-                        float outY = outSlopeValues[1];
-                        float outZ = outSlopeValues[2];
-
-                        Vector3 value = new Vector3(x, y, z);
-                        Vector3 inSlope = new Vector3(inX, inY, inZ);
-                        Vector3 outSlope = new Vector3(outX, outY, outZ);
-                        Keyframe<Vector3> transKey = new Keyframe<Vector3>(time, value, inSlope, outSlope, AnimationClipExtensions.DefaultVector3Weight);
-                        transCurve.Add(transKey);
-                    }
-                    break;
-                case 2:
-                    {
-                        var curve = new QuaternionCurve(path);
-                        if (!m_rotations.TryGetValue(curve, out List<Keyframe<Quaternion>> rotCurve))
-                        {
-                            rotCurve = new List<Keyframe<Quaternion>>();
-                            m_rotations.Add(curve, rotCurve);
-                        }
-
-                        float x = curveValues[offset + 0];
-                        float y = curveValues[offset + 1];
-                        float z = curveValues[offset + 2];
-                        float w = curveValues[offset + 3];
-
-                        float inX = inSlopeValues[0];
-                        float inY = inSlopeValues[1];
-                        float inZ = inSlopeValues[2];
-                        float inW = inSlopeValues[3];
-
-                        float outX = outSlopeValues[0];
-                        float outY = outSlopeValues[1];
-                        float outZ = outSlopeValues[2];
-                        float outW = outSlopeValues[3];
-
-                        Quaternion value = new Quaternion(x, y, z, w);
-                        Quaternion inSlope = new Quaternion(inX, inY, inZ, inW);
-                        Quaternion outSlope = new Quaternion(outX, outY, outZ, outW);
-                        Keyframe<Quaternion> rotKey = new Keyframe<Quaternion>(time, value, inSlope, outSlope, AnimationClipExtensions.DefaultQuaternionWeight);
-                        rotCurve.Add(rotKey);
-                    }
-                    break;
-                case 3:
-                    {
-                        var curve = new Vector3Curve(path);
-                        if (!m_scales.TryGetValue(curve, out List<Keyframe<Vector3>> scaleCurve))
-                        {
-                            scaleCurve = new List<Keyframe<Vector3>>();
-                            m_scales.Add(curve, scaleCurve);
-                        }
-
-                        float x = curveValues[offset + 0];
-                        float y = curveValues[offset + 1];
-                        float z = curveValues[offset + 2];
-
-                        float inX = inSlopeValues[0];
-                        float inY = inSlopeValues[1];
-                        float inZ = inSlopeValues[2];
-
-                        float outX = outSlopeValues[0];
-                        float outY = outSlopeValues[1];
-                        float outZ = outSlopeValues[2];
-
-                        Vector3 value = new Vector3(x, y, z);
-                        Vector3 inSlope = new Vector3(inX, inY, inZ);
-                        Vector3 outSlope = new Vector3(outX, outY, outZ);
-                        Keyframe<Vector3> scaleKey = new Keyframe<Vector3>(time, value, inSlope, outSlope, AnimationClipExtensions.DefaultVector3Weight);
-                        scaleCurve.Add(scaleKey);
-                    }
-                    break;
-                case 4:
-                    {
-                        var curve = new Vector3Curve(path);
-                        if (!m_eulers.TryGetValue(curve, out List<Keyframe<Vector3>> eulerCurve))
-                        {
-                            eulerCurve = new List<Keyframe<Vector3>>();
-                            m_eulers.Add(curve, eulerCurve);
-                        }
-
-                        float x = curveValues[offset + 0];
-                        float y = curveValues[offset + 1];
-                        float z = curveValues[offset + 2];
-
-                        float inX = inSlopeValues[0];
-                        float inY = inSlopeValues[1];
-                        float inZ = inSlopeValues[2];
-
-                        float outX = outSlopeValues[0];
-                        float outY = outSlopeValues[1];
-                        float outZ = outSlopeValues[2];
-
-                        Vector3 value = new Vector3(x, y, z);
-                        Vector3 inSlope = new Vector3(inX, inY, inZ);
-                        Vector3 outSlope = new Vector3(outX, outY, outZ);
-                        Keyframe<Vector3> eulerKey = new Keyframe<Vector3>(time, value, inSlope, outSlope, AnimationClipExtensions.DefaultVector3Weight);
-                        eulerCurve.Add(eulerKey);
-                    }
-                    break;
-                default:
-                    throw new NotImplementedException(transType.ToString());
+                if (!m_rotations.TryGetValue(path, out var rotation))
+                    m_rotations.Add(path, rotation = new QuaternionCurve(path));
+                rotation.curve.m_Curve.Add(new Keyframe<Quaternion>(time, ToQuaternion(curveValues, offset), ToQuaternion(inSlopeValues, 0), ToQuaternion(outSlopeValues, 0), AnimationClipExtensions.DefaultQuaternionWeight));
+                return;
             }
+
+            var curves = transType switch
+            {
+                1 => m_translations,
+                3 => m_scales,
+                4 => m_eulers,
+                _ => throw new NotImplementedException(transType.ToString()),
+            };
+            if (!curves.TryGetValue(path, out var curve))
+                curves.Add(path, curve = new Vector3Curve(path));
+            curve.curve.m_Curve.Add(new Keyframe<Vector3>(time, ToVector3(curveValues, offset), ToVector3(inSlopeValues, 0), ToVector3(outSlopeValues, 0), AnimationClipExtensions.DefaultVector3Weight));
         }
 
         private void AddDefaultCurve(GenericBinding binding, string path, float time, float value)
@@ -491,23 +407,6 @@ namespace AnimeStudio
             pptrCurve.Add(pptrKey);
         }
 
-        private void GetPreviousFrame(List<StreamedClip.StreamedFrame> streamFrames, int curveID, int currentFrame, out int frameIndex, out int curveIndex)
-        {
-            for (frameIndex = currentFrame - 1; frameIndex >= 0; frameIndex--)
-            {
-                var frame = streamFrames[frameIndex];
-                for (curveIndex = 0; curveIndex < frame.keyList.Count; curveIndex++)
-                {
-                    var curve = frame.keyList[curveIndex];
-                    if (curve.index == curveID)
-                    {
-                        return;
-                    }
-                }
-            }
-            throw new Exception($"There is no curve with index {curveID} in any of previous frames");
-        }
-
         private int GetNextCurve(StreamedClip.StreamedFrame frame, int currentCurve)
         {
             var curve = frame.keyList[currentCurve];
@@ -520,6 +419,16 @@ namespace AnimeStudio
                 }
             }
             return i;
+        }
+
+        private (GenericBinding, string) FindBinding(AnimationClipBindingConstant bindings, Dictionary<uint, string> tos, int index)
+        {
+            if (!m_bindings.TryGetValue(index, out var found))
+            {
+                var binding = bindings.FindBinding(index);
+                m_bindings.Add(index, found = (binding, GetCurvePath(tos, binding.path)));
+            }
+            return found;
         }
 
         private static string GetCurvePath(Dictionary<uint, string> tos, uint hash)

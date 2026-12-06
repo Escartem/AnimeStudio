@@ -46,7 +46,7 @@ namespace AnimeStudio
 
             yield break;
         }
-        public static Dictionary<uint, string> FindTOS(this AnimationClip clip)
+        public static Dictionary<uint, string> FindTOS(this AnimationClip clip, AnimationClipBindingConstant bindings)
         {
             var tos = new Dictionary<uint, string>() { { 0, string.Empty } };
             foreach (var asset in clip.assetsFile.assetsManager.assetsFileList.SelectMany(x => x.EnumerateObjects(ClassIDType.Avatar, ClassIDType.Animator, ClassIDType.Animation)).OrderBy(x => x.type).ToArray())
@@ -55,7 +55,7 @@ namespace AnimeStudio
                 {
                     case ClassIDType.Avatar:
                         var avatar = asset as Avatar;
-                        if (clip.AddAvatarTOS(avatar, tos))
+                        if (AddAvatarTOS(avatar, bindings, tos))
                         {
                             return tos;
                         }
@@ -64,7 +64,7 @@ namespace AnimeStudio
                         var animator = asset as Animator;
                         if (clip.IsAnimatorContainsClip(animator))
                         {
-                            if (clip.AddAnimatorTOS(animator, tos))
+                            if (AddAnimatorTOS(animator, bindings, tos))
                             {
                                 return tos;
                             }
@@ -74,7 +74,7 @@ namespace AnimeStudio
                         var animation = asset as Animation;
                         if (clip.IsAnimationContainsClip(animation))
                         {
-                            if (clip.AddAnimationTOS(animation, tos))
+                            if (AddAnimationTOS(animation, bindings, tos))
                             {
                                 return tos;
                             }
@@ -84,38 +84,38 @@ namespace AnimeStudio
             }
             return tos;
         }
-        private static bool AddAvatarTOS(this AnimationClip clip, Avatar avatar, Dictionary<uint, string> tos)
+        private static bool AddAvatarTOS(Avatar avatar, AnimationClipBindingConstant bindings, Dictionary<uint, string> tos)
         {
-            return clip.AddTOS(avatar.m_TOS.ToDictionary(x => x.Key, x => x.Value), tos);
+            return AddTOS(bindings, avatar.m_TOS, tos);
         }
-        private static bool AddAnimatorTOS(this AnimationClip clip, Animator animator, Dictionary<uint, string> tos)
+        private static bool AddAnimatorTOS(Animator animator, AnimationClipBindingConstant bindings, Dictionary<uint, string> tos)
         {
             if (animator.m_Avatar.TryGet(out var avatar))
             {
-                if (clip.AddAvatarTOS(avatar, tos))
+                if (AddAvatarTOS(avatar, bindings, tos))
                 {
                     return true;
                 }
             }
 
             Dictionary<uint, string> animatorTOS = animator.BuildTOS();
-            return clip.AddTOS(animatorTOS, tos);
+            return animatorTOS != null && AddTOS(bindings, animatorTOS, tos);
         }
-        private static bool AddAnimationTOS(this AnimationClip clip, Animation animation, Dictionary<uint, string> tos)
+        private static bool AddAnimationTOS(Animation animation, AnimationClipBindingConstant bindings, Dictionary<uint, string> tos)
         {
             if (animation.m_GameObject.TryGet(out var go))
             {
                 Dictionary<uint, string> animationTOS = go.BuildTOS();
-                return clip.AddTOS(animationTOS, tos);
+                return AddTOS(bindings, animationTOS, tos);
             }
             return false;
         }
-        private static bool AddTOS(this AnimationClip clip, Dictionary<uint, string> src, Dictionary<uint, string> dest)
+        private static bool AddTOS(AnimationClipBindingConstant bindings, Dictionary<uint, string> src, Dictionary<uint, string> dest)
         {
-            int tosCount = clip.m_ClipBindingConstant.genericBindings.Count;
+            int tosCount = bindings.genericBindings.Count;
             for (int i = 0; i < tosCount; i++)
             {
-                var binding = clip.m_ClipBindingConstant.genericBindings[i];
+                var binding = bindings.genericBindings[i];
                 if (src.TryGetValue(binding.path, out string path))
                 {
                     dest[binding.path] = path;
@@ -144,61 +144,48 @@ namespace AnimeStudio
         }
         public static string Convert(this AnimationClip clip)
         {
-            if (!clip.m_Legacy || clip.m_MuscleClip != null)
-            {
-                var converter = AnimationClipConverter.Process(clip);
-                clip.m_RotationCurves = converter.Rotations.Union(clip.m_RotationCurves).ToList();
-                clip.m_EulerCurves = converter.Eulers.Union(clip.m_EulerCurves).ToList();
-                clip.m_PositionCurves = converter.Translations.Union(clip.m_PositionCurves).ToList();
-                clip.m_ScaleCurves = converter.Scales.Union(clip.m_ScaleCurves).ToList();
-                clip.m_FloatCurves = converter.Floats.Union(clip.m_FloatCurves).ToList();
-                clip.m_PPtrCurves = converter.PPtrs.Union(clip.m_PPtrCurves).ToList();
-            }
-            return ConvertSerializedAnimationClip(clip);
-        }
-        public static string ConvertSerializedAnimationClip(AnimationClip animationClip)
-        {
-            var sb = new StringBuilder();
-            using (var stringWriter = new StringWriter(sb))
-            {
-                YAMLWriter writer = new YAMLWriter();
-                YAMLDocument doc = ExportYAMLDocument(animationClip);
-                writer.AddDocument(doc);
-                writer.Write(stringWriter);
-                return sb.ToString();
-            }
+            using var output = new StringWriter();
+            clip.WriteText(output);
+            return output.ToString();
         }
 
-        public static YAMLDocument ExportYAMLDocument(AnimationClip animationClip)
+        // maxLength is only for a StringWriter
+        public static void WriteText(this AnimationClip clip, TextWriter output, int maxLength = int.MaxValue)
         {
             var document = new YAMLDocument();
             var root = document.CreateMappingRoot();
             root.Tag = ((int)ClassIDType.AnimationClip).ToString();
             root.Anchor = ((int)ClassIDType.AnimationClip * 100000).ToString();
-            var node = animationClip.ExportYAML(animationClip.version);
-            root.Add(ClassIDType.AnimationClip.ToString(), node);
-            return document;
+            root.Add(ClassIDType.AnimationClip.ToString(), clip.ExportYAML(clip.version));
+            var writer = new YAMLWriter { MaxLength = maxLength };
+            writer.AddDocument(document);
+            writer.Write(output);
         }
+
         public static YAMLMappingNode ExportYAML(this AnimationClip clip, int[] version)
         {
+            var converted = !clip.m_Legacy || clip.m_MuscleClip != null ? AnimationClipConverter.Process(clip) : null;
+            YAMLNode Curves<T>(List<T> curves, List<T> fromMuscles) where T : IYAMLExportable =>
+                (fromMuscles ?? new List<T>()).Union(curves ?? new List<T>()).ToList().ExportYAML(version);
+
             var node = new YAMLMappingNode();
             node.Add(nameof(clip.m_Name), clip.m_Name);
             node.AddSerializedVersion(ToSerializedVersion(version));
             node.Add(nameof(clip.m_Legacy), clip.m_Legacy);
-            node.Add(nameof(clip.m_Compressed), clip.m_Compressed);
+            node.Add(nameof(clip.m_Compressed), clip.m_Compressed && converted?.HasAcl != true);
             node.Add(nameof(clip.m_UseHighQualityCurve), clip.m_UseHighQualityCurve);
-            node.Add(nameof(clip.m_RotationCurves), clip.m_RotationCurves.ExportYAML(version));
+            node.Add(nameof(clip.m_RotationCurves), Curves(clip.m_RotationCurves, converted?.Rotations));
             node.Add(nameof(clip.m_CompressedRotationCurves), clip.m_CompressedRotationCurves.ExportYAML(version));
-            node.Add(nameof(clip.m_EulerCurves), clip.m_EulerCurves.ExportYAML(version));
-            node.Add(nameof(clip.m_PositionCurves), clip.m_PositionCurves.ExportYAML(version));
-            node.Add(nameof(clip.m_ScaleCurves), clip.m_ScaleCurves.ExportYAML(version));
-            node.Add(nameof(clip.m_FloatCurves), clip.m_FloatCurves.ExportYAML(version));
-            node.Add(nameof(clip.m_PPtrCurves), clip.m_PPtrCurves.ExportYAML(version));
+            node.Add(nameof(clip.m_EulerCurves), Curves(clip.m_EulerCurves, converted?.Eulers));
+            node.Add(nameof(clip.m_PositionCurves), Curves(clip.m_PositionCurves, converted?.Translations));
+            node.Add(nameof(clip.m_ScaleCurves), Curves(clip.m_ScaleCurves, converted?.Scales));
+            node.Add(nameof(clip.m_FloatCurves), Curves(clip.m_FloatCurves, converted?.Floats));
+            node.Add(nameof(clip.m_PPtrCurves), Curves(clip.m_PPtrCurves, converted?.PPtrs));
             node.Add(nameof(clip.m_SampleRate), clip.m_SampleRate);
             node.Add(nameof(clip.m_WrapMode), clip.m_WrapMode);
-            node.Add(nameof(clip.m_Bounds), clip.m_Bounds.ExportYAML(version));
-            node.Add(nameof(clip.m_ClipBindingConstant), clip.m_ClipBindingConstant.ExportYAML(version));
-            node.Add("m_AnimationClipSettings", clip.m_MuscleClip != null ? clip.m_MuscleClip.ExportYAML(version) : new YAMLMappingNode());
+            node.Add(nameof(clip.m_Bounds), clip.m_Bounds?.ExportYAML(version) ?? new YAMLMappingNode());
+            node.Add(nameof(clip.m_ClipBindingConstant), clip.m_ClipBindingConstant?.ExportYAML(version) ?? new YAMLMappingNode());
+            node.Add("m_AnimationClipSettings", clip.m_MuscleClip?.ExportYAML(version) ?? new YAMLMappingNode());
             node.Add(nameof(clip.m_Events), clip.m_Events.ExportYAML(version));
             return node;
         }

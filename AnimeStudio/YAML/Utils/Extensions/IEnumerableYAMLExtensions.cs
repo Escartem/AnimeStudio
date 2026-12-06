@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace AnimeStudio
@@ -212,12 +213,7 @@ namespace AnimeStudio
         public static YAMLNode ExportYAML<T>(this IEnumerable<T> _this, int[] version)
             where T : IYAMLExportable
         {
-            YAMLSequenceNode node = new YAMLSequenceNode(SequenceStyle.Block);
-            foreach (T export in _this)
-            {
-                node.Add(export.ExportYAML(version));
-            }
-            return node;
+            return new YAMLSequenceNode(SequenceStyle.Block, _this.Select(x => x.ExportYAML(version)));
         }
 
         public static YAMLNode ExportYAML<T>(this IEnumerable<IEnumerable<T>> _this, int[] version)
