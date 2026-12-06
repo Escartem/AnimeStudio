@@ -39,15 +39,17 @@ namespace AnimeStudio.FbxExport
             writer.Write(Magic);
             writer.Write(version);
 
+            // records start with their length, going back for it in the file itself is slow
+            using var buffer = new BinaryWriter(new MemoryStream());
             foreach (var record in records)
-                WriteRecord(writer, record, wide);
+                WriteRecord(writer, record, wide, 0, buffer);
             WriteNullRecord(writer, wide);
             WriteFooter(writer, version);
 
             if (trailing != null)
             {
                 foreach (var record in trailing)
-                    WriteRecord(writer, record, wide);
+                    WriteRecord(writer, record, wide, 0, buffer);
                 WriteNullRecord(writer, wide);
                 WriteFooter(writer, version);
             }
@@ -66,7 +68,7 @@ namespace AnimeStudio.FbxExport
 
         private static void WriteNullRecord(BinaryWriter writer, bool wide) => writer.Write(new byte[wide ? 25 : 13]);
 
-        private static void WriteRecord(BinaryWriter writer, FbxRecord record, bool wide)
+        private static void WriteRecord(BinaryWriter writer, FbxRecord record, bool wide, long offset, BinaryWriter buffer = null)
         {
             var stream = writer.BaseStream;
             var start = stream.Position;
@@ -84,8 +86,16 @@ namespace AnimeStudio.FbxExport
             {
                 foreach (var child in record.Children)
                 {
-                    if (!child.IsText)
-                        WriteRecord(writer, child, wide);
+                    if (child.IsText)
+                        continue;
+                    if (buffer == null)
+                    {
+                        WriteRecord(writer, child, wide, offset);
+                        continue;
+                    }
+                    buffer.BaseStream.SetLength(0);
+                    WriteRecord(buffer, child, wide, stream.Position);
+                    ((MemoryStream)buffer.BaseStream).WriteTo(stream);
                 }
                 WriteNullRecord(writer, wide);
             }
@@ -94,13 +104,13 @@ namespace AnimeStudio.FbxExport
             stream.Position = start;
             if (wide)
             {
-                writer.Write((ulong)end);
+                writer.Write((ulong)(offset + end));
                 writer.Write((ulong)record.Values.Count);
                 writer.Write((ulong)valuesLength);
             }
             else
             {
-                writer.Write(checked((uint)end));
+                writer.Write(checked((uint)(offset + end)));
                 writer.Write((uint)record.Values.Count);
                 writer.Write(checked((uint)valuesLength));
             }
