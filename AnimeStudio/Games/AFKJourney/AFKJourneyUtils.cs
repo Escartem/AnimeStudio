@@ -402,7 +402,7 @@ namespace AnimeStudio
             return (pixelData, width, height, formatName);
         }
 
-        public static List<AFKJourneyPkgEntry> ScanPkgEntries(string path, bool progress = true)
+        public static List<AFKJourneyPkgEntry> ScanPkgEntries(string path)
         {
             var entries = new List<AFKJourneyPkgEntry>();
             var seenOffsets = new HashSet<long>();
@@ -476,10 +476,6 @@ namespace AnimeStudio
                 }
 
                 offset += Math.Max(1, ScanChunkSize - ScanOverlap);
-                if (progress && offset < fileInfo.Length)
-                {
-                    Progress.Report((int)Math.Min(offset, fileInfo.Length), (int)Math.Min(fileInfo.Length, int.MaxValue));
-                }
             }
 
             return entries;
@@ -487,7 +483,7 @@ namespace AnimeStudio
 
         public static int ExtractPkgEntries(string path, string outputDirectory, string filterPattern = null)
         {
-            var entries = ScanPkgEntries(path, progress: false);
+            var entries = ScanPkgEntries(path);
             if (!string.IsNullOrEmpty(filterPattern))
             {
                 entries = entries.Where(entry => FileSystemName.MatchesSimpleExpression(filterPattern, entry.Filename)).ToList();
@@ -500,38 +496,49 @@ namespace AnimeStudio
             using var decompressor = new Decompressor();
             foreach (var entry in entries)
             {
-                stream.Position = entry.DataOffset;
-                var outputPath = GetSafePkgOutputPath(outputRoot, entry.Filename);
-                Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
-                switch (entry.Method)
+                try
                 {
-                    case PkgMethodStored:
-                    {
-                        using var output = File.Create(outputPath);
-                        CopyBytes(stream, output, entry.CompressedSize);
-                        extracted++;
-                        break;
-                    }
-                    case PkgMethodZstd:
-                    {
-                        var compressed = new byte[entry.CompressedSize];
-                        FillBuffer(stream, compressed);
-                        var uncompressed = new byte[entry.UncompressedSize];
-                        var written = decompressor.Unwrap(compressed, 0, compressed.Length, uncompressed, 0, uncompressed.Length);
-                        if (written != entry.UncompressedSize)
-                        {
-                            throw new InvalidDataException($"Zstd decompression wrote {written} bytes, expected {entry.UncompressedSize}.");
-                        }
-                        File.WriteAllBytes(outputPath, uncompressed);
-                        extracted++;
-                        break;
-                    }
-                    default:
-                        throw new InvalidDataException($"Unsupported AFK Journey pkg compression method {entry.Method} for {entry.Filename}.");
+                    ExtractPkgEntry(stream, decompressor, entry, outputRoot);
+                    extracted++;
+                }
+                catch (Exception e)
+                {
+                    Logger.Error($"Error while extracting {entry.Filename} from {path}", e);
                 }
             }
 
             return extracted;
+        }
+
+        private static void ExtractPkgEntry(Stream stream, Decompressor decompressor, AFKJourneyPkgEntry entry, string outputRoot)
+        {
+            stream.Position = entry.DataOffset;
+            var outputPath = GetSafePkgOutputPath(outputRoot, entry.Filename);
+            Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+            switch (entry.Method)
+            {
+                case PkgMethodStored:
+                {
+                    using var output = File.Create(outputPath);
+                    CopyBytes(stream, output, entry.CompressedSize);
+                    break;
+                }
+                case PkgMethodZstd:
+                {
+                    var compressed = new byte[entry.CompressedSize];
+                    FillBuffer(stream, compressed);
+                    var uncompressed = new byte[entry.UncompressedSize];
+                    var written = decompressor.Unwrap(compressed, 0, compressed.Length, uncompressed, 0, uncompressed.Length);
+                    if (written != entry.UncompressedSize)
+                    {
+                        throw new InvalidDataException($"Zstd decompression wrote {written} bytes, expected {entry.UncompressedSize}.");
+                    }
+                    File.WriteAllBytes(outputPath, uncompressed);
+                    break;
+                }
+                default:
+                    throw new InvalidDataException($"Unsupported AFK Journey pkg compression method {entry.Method} for {entry.Filename}.");
+            }
         }
 
         private static bool IsPkgPath(string path) => Path.GetExtension(path).Equals(".pkg", StringComparison.OrdinalIgnoreCase);

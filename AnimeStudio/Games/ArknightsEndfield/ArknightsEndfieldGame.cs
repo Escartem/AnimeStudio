@@ -44,7 +44,7 @@ namespace AnimeStudio
 
             public override Span<byte> DecryptBlock(BundleFile bundle, in BundleBlock block, Span<byte> data)
             {
-                if (fairGuard != null && block.Codec is BlockCodec.Lz4 or BlockCodec.Lz4Inv or BlockCodec.Lz4Ak && block.Index == 0 && data[..32].Count((byte)0xa6) > 5)
+                if (fairGuard != null && block.Codec is BlockCodec.Lz4 or BlockCodec.Lz4Inv or BlockCodec.Lz4Ak && block.Index == 0 && data.Length >= 32 && data[..32].Count((byte)0xa6) > 5)
                 {
                     FairGuardUtils.Decrypt(data, Version);
                 }

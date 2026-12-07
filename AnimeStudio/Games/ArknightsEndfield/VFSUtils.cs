@@ -12,7 +12,7 @@ namespace AnimeStudio
     {
         public static bool IsValidHeader(FileReader reader, EndfieldVersion? version)
         {
-            int originalPosition = (int)reader.Position;
+            var originalPosition = reader.Position;
             EndianType originalEndian = reader.Endian;
             reader.Endian = EndianType.BigEndian;
 
@@ -36,7 +36,7 @@ namespace AnimeStudio
             }
 
             reader.Endian = originalEndian;
-            reader.Position = (uint)originalPosition;
+            reader.Position = originalPosition;
 
             return b == c3;
         }
