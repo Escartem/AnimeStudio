@@ -4,7 +4,7 @@ using Org.Brotli.Dec;
 
 namespace AnimeStudio
 {
-    internal static class CompressedFile
+    public static class CompressedFile
     {
         public static FileReader OpenGZip(FileReader reader) => Open(reader, new GZipStream(reader.BaseStream, CompressionMode.Decompress));
 

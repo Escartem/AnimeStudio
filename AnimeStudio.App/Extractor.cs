@@ -65,19 +65,27 @@ namespace AnimeStudio.App
                 return extracted;
             }
 
-            using var reader = new FileReader(fileName).PreProcessing(game);
+            return ExtractReader(new FileReader(fileName).PreProcessing(game), savePath);
+        }
+
+        private int ExtractReader(FileReader file, string savePath)
+        {
+            using var reader = file;
             switch (reader.FileType)
             {
-                case FileType.BundleFile:
-                case FileType.Blb3File:
-                case FileType.VFSFile:
-                    return ExtractArchive(reader, savePath);
+                case FileType.GZipFile:
+                    return ExtractReader(CompressedFile.OpenGZip(reader), savePath);
+                case FileType.BrotliFile:
+                    return ExtractReader(CompressedFile.OpenBrotli(reader), savePath);
                 case FileType.WebFile:
                     return ExtractWebDataFile(reader, savePath);
                 case FileType.BlkFile:
                     return ExtractBlkFile(reader, savePath);
                 case FileType.BlockFile:
                     return ExtractBlockFile(reader, savePath);
+                case FileType.BundleFile:
+                case var type when GameManager.GetFormat(type) != null:
+                    return ExtractArchive(reader, savePath);
                 default:
                     return 0;
             }
