@@ -1,4 +1,4 @@
-﻿using Mono.Cecil;
+using Mono.Cecil;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,13 +13,15 @@ namespace AnimeStudio
         private readonly TypeResolver TypeResolver;
         private readonly SerializedTypeHelper Helper;
         private readonly int Indent;
+        private readonly int Depth;
 
-        public TypeDefinitionConverter(TypeDefinition typeDef, SerializedTypeHelper helper, int indent)
+        public TypeDefinitionConverter(TypeDefinition typeDef, SerializedTypeHelper helper, int indent, GenericInstanceType genericType = null, int depth = 0)
         {
             TypeDef = typeDef;
-            TypeResolver = new TypeResolver(null);
+            TypeResolver = new TypeResolver(genericType);
             Helper = helper;
             Indent = indent;
+            Depth = depth;
         }
 
         public List<TypeTreeNode> ConvertToTypeTreeNodes()
@@ -46,7 +48,7 @@ namespace AnimeStudio
                 {
                     if (!IsHiddenByParentClass(baseTypes, fieldDefinition, TypeDef))
                     {
-                        nodes.AddRange(ProcessingFieldRef(ResolveGenericFieldReference(fieldDefinition)));
+                        nodes.AddRange(ProcessingFieldRef(ResolveGenericFieldReference(fieldDefinition), IsReference(fieldDefinition)));
                     }
                 }
 
@@ -58,7 +60,7 @@ namespace AnimeStudio
             }
             foreach (var field in FilteredFields())
             {
-                nodes.AddRange(ProcessingFieldRef(field));
+                nodes.AddRange(ProcessingFieldRef(field, IsReference(field)));
             }
 
             return nodes;
@@ -80,6 +82,14 @@ namespace AnimeStudio
                         return false;
                     }
                 }
+                if (StoredTypeOf(ElementOf(resolvedFieldType)).MetadataType is MetadataType.Int64 or MetadataType.UInt64 && IsEnum(ElementOf(resolvedFieldType)))
+                {
+                    return false;
+                }
+                if (Depth >= Helper.MaxDepth && !IsReference(fieldDefinition) && HasOwnFields(resolvedFieldType))
+                {
+                    return false;
+                }
                 return UnitySerializationLogic.WillUnitySerialize(fieldDefinition, TypeResolver);
             }
             catch (Exception e)
@@ -96,10 +106,33 @@ namespace AnimeStudio
 
         private IEnumerable<FieldDefinition> FilteredFields()
         {
-            return TypeDef.Fields.Where(WillUnitySerialize).Where(f =>
-                UnitySerializationLogic.IsSupportedCollection(f.FieldType) ||
-                !f.FieldType.IsGenericInstance ||
-                UnitySerializationLogic.ShouldImplementIDeserializable(f.FieldType.Resolve()));
+            return TypeDef.Fields.Where(WillUnitySerialize).Where(f => Helper.HasGenericFields || IsReference(f) || !IsGeneric(TypeResolver.Resolve(f.FieldType)));
+        }
+
+        private static bool IsGeneric(TypeReference typeRef)
+        {
+            var type = ElementOf(typeRef);
+            return type.IsGenericInstance && !UnitySerializationLogic.ShouldImplementIDeserializable(type.Resolve());
+        }
+
+        private bool IsReference(FieldDefinition field)
+        {
+            if (!UnitySerializationLogic.HasSerializeReferenceAttribute(field))
+            {
+                return false;
+            }
+            var type = ElementOf(TypeResolver.Resolve(field.FieldType));
+            return !type.IsValueType && !IsSystemString(type) && !UnityEngineTypePredicates.IsUnityEngineObject(type);
+        }
+
+        private static TypeReference ElementOf(TypeReference typeRef) =>
+            typeRef.IsArray || CecilUtils.IsGenericList(typeRef) ? CecilUtils.ElementTypeOfCollection(typeRef) : typeRef;
+
+        private static bool HasOwnFields(TypeReference typeRef)
+        {
+            var type = ElementOf(typeRef);
+            return !type.IsPrimitive && !IsSystemString(type) && !IsEnum(type) && !UnityEngineTypePredicates.IsUnityEngineObject(type)
+                && !UnityEngineTypePredicates.IsSerializableUnityClass(type) && !UnityEngineTypePredicates.IsSerializableUnityStruct(type);
         }
 
         private FieldReference ResolveGenericFieldReference(FieldReference fieldRef)
@@ -123,10 +156,25 @@ namespace AnimeStudio
             return TypeResolver.Resolve(genericInstanceType);
         }
 
-        private List<TypeTreeNode> ProcessingFieldRef(FieldReference fieldDef)
+        private List<TypeTreeNode> ProcessingFieldRef(FieldReference fieldDef, bool isReference)
         {
             var typeRef = TypeResolver.Resolve(fieldDef.FieldType);
-            return TypeRefToTypeTreeNodes(typeRef, fieldDef.Name, Indent, false);
+            return isReference ? ReferenceToTypeTreeNodes(typeRef, fieldDef.Name) : TypeRefToTypeTreeNodes(typeRef, fieldDef.Name, Indent, false);
+        }
+
+        private List<TypeTreeNode> ReferenceToTypeTreeNodes(TypeReference typeRef, string name)
+        {
+            var nodes = new List<TypeTreeNode>();
+            var element = ElementOf(typeRef);
+            if (element == typeRef)
+            {
+                Helper.AddReferenceId(nodes, "managedReference", name, Indent);
+                return nodes;
+            }
+            nodes.Add(new TypeTreeNode(element.Name, name, Indent, false));
+            Helper.AddArray(nodes, Indent + 1);
+            Helper.AddReferenceId(nodes, "managedRefArrayItem", "data", Indent + 2);
+            return nodes;
         }
 
         private static bool IsStruct(TypeReference typeRef)
@@ -136,12 +184,18 @@ namespace AnimeStudio
 
         private static bool IsEnum(TypeReference typeRef)
         {
-            return !typeRef.IsArray && typeRef.Resolve().IsEnum;
+            return !typeRef.IsArray && !typeRef.IsPrimitive && typeRef.Resolve()?.IsEnum == true;
+        }
+
+        // enums can be smaller than an int
+        private static TypeReference StoredTypeOf(TypeReference typeRef)
+        {
+            return IsEnum(typeRef) ? typeRef.Resolve().Fields.First(f => !f.IsStatic).FieldType : typeRef;
         }
 
         private static bool RequiresAlignment(TypeReference typeRef)
         {
-            switch (typeRef.MetadataType)
+            switch (StoredTypeOf(typeRef).MetadataType)
             {
                 case MetadataType.Boolean:
                 case MetadataType.Char:
@@ -163,6 +217,7 @@ namespace AnimeStudio
         private List<TypeTreeNode> TypeRefToTypeTreeNodes(TypeReference typeRef, string name, int indent, bool isElement)
         {
             var align = false;
+            typeRef = StoredTypeOf(typeRef);
 
             if (!IsStruct(TypeDef) || !UnityEngineTypePredicates.IsUnityEngineValueType(TypeDef))
             {
@@ -227,10 +282,6 @@ namespace AnimeStudio
             {
                 Helper.AddString(nodes, name, indent);
             }
-            else if (IsEnum(typeRef))
-            {
-                nodes.Add(new TypeTreeNode("SInt32", name, indent, align));
-            }
             else if (CecilUtils.IsGenericList(typeRef))
             {
                 var elementRef = CecilUtils.ElementTypeOfCollection(typeRef);
@@ -240,7 +291,7 @@ namespace AnimeStudio
             }
             else if (typeRef.IsArray)
             {
-                var elementRef = typeRef.GetElementType();
+                var elementRef = CecilUtils.ElementTypeOfCollection(typeRef);
                 nodes.Add(new TypeTreeNode(typeRef.Name, name, indent, align));
                 Helper.AddArray(nodes, indent + 1);
                 nodes.AddRange(TypeRefToTypeTreeNodes(elementRef, "data", indent + 2, true));
@@ -283,7 +334,7 @@ namespace AnimeStudio
             {
                 nodes.Add(new TypeTreeNode(typeRef.Name, name, indent, align));
                 var typeDef = typeRef.Resolve();
-                var typeDefinitionConverter = new TypeDefinitionConverter(typeDef, Helper, indent + 1);
+                var typeDefinitionConverter = new TypeDefinitionConverter(typeDef, Helper, indent + 1, typeRef as GenericInstanceType, Depth + 1);
                 nodes.AddRange(typeDefinitionConverter.ConvertToTypeTreeNodes());
             }
 

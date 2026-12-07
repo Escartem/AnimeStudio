@@ -11,6 +11,42 @@ namespace AnimeStudio
             this.version = version;
         }
 
+        private bool Since(int major, int minor) => version[0] > major || (version[0] == major && version[1] >= minor);
+
+        public bool HasGenericFields => Since(2020, 1);
+
+        // deeper classes aren't stored
+        public int MaxDepth => Since(2020, 2) ? 10 : 7;
+
+        public void AddReferenceId(List<TypeTreeNode> nodes, string type, string name, int indent)
+        {
+            nodes.Add(new TypeTreeNode(type, name, indent, false));
+            nodes.Add(Since(2021, 2) ? new TypeTreeNode("SInt64", "rid", indent + 1, false) : new TypeTreeNode("int", "id", indent + 1, false));
+        }
+
+        public void AddReferences(List<TypeTreeNode> nodes, int indent)
+        {
+            nodes.Add(new TypeTreeNode("ManagedReferencesRegistry", "references", indent, false));
+            nodes.Add(new TypeTreeNode("int", "version", indent + 1, false));
+            if (Since(2021, 2))
+            {
+                nodes.Add(new TypeTreeNode("vector", "RefIds", indent + 1, false));
+                AddArray(nodes, indent + 2);
+                nodes.Add(new TypeTreeNode("ReferencedObject", "data", indent + 3, false));
+                nodes.Add(new TypeTreeNode("SInt64", "rid", indent + 4, false));
+            }
+            else
+            {
+                nodes.Add(new TypeTreeNode("ReferencedObject", "00000000", indent + 1, false));
+            }
+            var level = nodes[^1].m_Level + (Since(2021, 2) ? 0 : 1);
+            nodes.Add(new TypeTreeNode("ReferencedManagedType", "type", level, false));
+            AddString(nodes, "class", level + 1);
+            AddString(nodes, "ns", level + 1);
+            AddString(nodes, "asm", level + 1);
+            nodes.Add(new TypeTreeNode("ReferencedObjectData", "data", level, false));
+        }
+
         public void AddMonoBehaviour(List<TypeTreeNode> nodes, int indent)
         {
             nodes.Add(new TypeTreeNode("MonoBehaviour", "Base", indent, false));

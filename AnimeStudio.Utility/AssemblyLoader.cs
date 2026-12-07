@@ -102,7 +102,24 @@ namespace AnimeStudio
                 m_MonoBehaviour.m_Script.TryGet(out var script);
                 var key = (script == null ? string.Empty : $"{script.m_AssemblyName}:{NameOf(script)}", string.Join('.', m_MonoBehaviour.version));
                 if (!trees.TryGetValue(key, out var tree))
-                    trees[key] = tree = MonoBehaviourConverter.ToTypeTree(m_MonoBehaviour.version, script == null ? null : Find(script));
+                    trees[key] = tree = new ScriptTree(this) { m_Nodes = MonoBehaviourConverter.ToNodes(m_MonoBehaviour.version, script == null ? null : Find(script)) };
+                return tree;
+            }
+        }
+
+        private sealed class ScriptTree(AssemblyLoader loader) : TypeTree
+        {
+            public override TypeTree FindReference(SerializedFile file, string name, string ns, string assembly) => loader.ReferenceOf(file.version, name, ns, assembly);
+        }
+
+        private TypeTree ReferenceOf(int[] version, string name, string ns, string assembly)
+        {
+            lock (gate)
+            {
+                var fullName = ns.Length == 0 ? name : $"{ns}.{name}";
+                var key = ($"reference {assembly}:{fullName}", string.Join('.', version));
+                if (!trees.TryGetValue(key, out var tree))
+                    trees[key] = tree = Find(assembly, fullName) is { } type ? new ScriptTree(this) { m_Nodes = MonoBehaviourConverter.ToReferenceNodes(version, type) } : null;
                 return tree;
             }
         }
@@ -115,17 +132,18 @@ namespace AnimeStudio
 
         private static string NameOf(MonoScript script) => string.IsNullOrEmpty(script.m_Namespace) ? script.m_ClassName : $"{script.m_Namespace}.{script.m_ClassName}";
 
-        private TypeDefinition Find(MonoScript script)
+        private TypeDefinition Find(MonoScript script) => Find(script.m_AssemblyName, NameOf(script));
+
+        private TypeDefinition Find(string assembly, string name)
         {
-            var name = NameOf(script);
             // some versions leave the extension out
-            if (modules.TryGetValue(script.m_AssemblyName, out var module) || modules.TryGetValue(script.m_AssemblyName + ".dll", out module))
+            if (modules.TryGetValue(assembly, out var module) || modules.TryGetValue(assembly + ".dll", out module))
             {
                 if (module.GetType(name) is { } type)
                     return type;
             }
             // its classes moved to the UnityEngine.*Module DLLs
-            return script.m_AssemblyName.StartsWith("UnityEngine", StringComparison.Ordinal)
+            return assembly.StartsWith("UnityEngine", StringComparison.Ordinal)
                 ? modules.Values.Select(x => x.GetType(name)).FirstOrDefault(x => x != null)
                 : null;
         }
