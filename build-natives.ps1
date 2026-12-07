@@ -18,13 +18,11 @@ $libraries = Join-Path $PSScriptRoot 'AnimeStudio.Libraries'
 $windowsFbxSdk = 'C:\Program Files\Autodesk\FBX\FBX SDK\2020.3.7'
 
 $windowsProjects = [ordered]@{
-    'Ooz'            = 'AnimeStudio.Ooz\AnimeStudio.Ooz.vcxproj'
-    'ACL'            = 'AnimeStudio.ACL\AnimeStudio.ACL.vcxproj'
-    'HLSLDecompiler' = 'AnimeStudio.HLSLDecompiler\AnimeStudio.HLSLDecompiler.vcxproj'
-    'FBXNative'      = 'AnimeStudio.FBXNative\AnimeStudio.FBXNative.vcxproj'
+    'Ooz'       = 'AnimeStudio.Ooz\AnimeStudio.Ooz.vcxproj'
+    'ACL'       = 'AnimeStudio.ACL\AnimeStudio.ACL.vcxproj'
+    'FBXNative' = 'AnimeStudio.FBXNative\AnimeStudio.FBXNative.vcxproj'
 }
-# Built with Zig, HLSLDecompiler only for Windows.
-$zigTargets = 'Ooz', 'ACL', 'Audio', 'HLSLDecompiler'
+$zigTargets = 'Ooz', 'ACL', 'Audio'
 $known = @($windowsProjects.Keys) + 'Audio'
 
 # `pwsh -File` passes Ooz,Audio as one string.
@@ -98,15 +96,10 @@ function Build-Zig([string]$rid) {
         cmake @configure
         if ($LASTEXITCODE -ne 0) { throw "CMake configure failed for $rid" }
 
-        $forWindows = $rid -like 'win-*'
-        $targets = @($zigTargets | Where-Object { (Wanted $_) -and ($_ -ne 'HLSLDecompiler' -or $forWindows) })
+        $targets = @($zigTargets | Where-Object { Wanted $_ })
         if ($Library -contains 'FBXNative') {
             Write-Warning "Skipping FBXNative for $rid, the legacy FBX SDK exporter is win-x64 only"
             Report $rid 'FBXNative' 'skipped (win-x64 only)'
-        }
-        if ($Library -contains 'HLSLDecompiler' -and -not $forWindows) {
-            Write-Warning "HLSLDecompiler is Windows only (it needs d3dcompiler), skipped for $rid"
-            Report $rid 'HLSLDecompiler' 'skipped (Windows only)'
         }
         if ($targets.Count -eq 0) { return }
 

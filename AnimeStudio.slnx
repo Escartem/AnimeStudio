@@ -15,7 +15,6 @@
     </Project>
     <Project Path="AnimeStudio.FBXWrapper/AnimeStudio.FBXWrapper.csproj" />
     <Project Path="AnimeStudio.FbxExport/AnimeStudio.FbxExport.csproj" />
-    <Project Path="AnimeStudio.HLSLDecompiler/AnimeStudio.HLSLDecompiler.vcxproj" Id="258d0ad2-b762-41e3-a0c1-cf831d859da4" />
     <Project Path="AnimeStudio.Audio/AnimeStudio.Audio.vcxproj" Id="4b91088d-9986-544a-bc45-ec5ab2ef6636">
       <Build Project="false" />
     </Project>

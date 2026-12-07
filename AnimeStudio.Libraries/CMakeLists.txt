@@ -63,19 +63,3 @@ endif()
 
 add_subdirectory(${AS_ROOT}/AnimeStudio.Audio audio)
 set_target_properties(AnimeStudio.Audio PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${AS_OUTPUT_DIR} RUNTIME_OUTPUT_DIRECTORY ${AS_OUTPUT_DIR} PREFIX "${CMAKE_SHARED_LIBRARY_PREFIX}")
-
-# Windows only, needs d3dcompiler.
-if(WIN32)
-    set(HLSL_DIR ${AS_ROOT}/AnimeStudio.HLSLDecompiler)
-    add_library(AnimeStudio.HLSLDecompiler SHARED
-        ${HLSL_DIR}/api.cpp
-        ${HLSL_DIR}/DecompileHLSL.cpp
-        ${HLSL_DIR}/decode.cpp
-        ${HLSL_DIR}/decodeDX9.cpp
-        ${HLSL_DIR}/reflect.cpp)
-    target_compile_features(AnimeStudio.HLSLDecompiler PRIVATE cxx_std_17)
-    target_compile_definitions(AnimeStudio.HLSLDecompiler PRIVATE WIN32 NDEBUG _WINDOWS _USRDLL _CRT_SECURE_NO_WARNINGS)
-    target_include_directories(AnimeStudio.HLSLDecompiler PRIVATE ${HLSL_DIR} ${HLSL_DIR}/include)
-    target_compile_options(AnimeStudio.HLSLDecompiler PRIVATE -w -fdelayed-template-parsing)
-    target_link_libraries(AnimeStudio.HLSLDecompiler PRIVATE d3dcompiler_47)
-endif()

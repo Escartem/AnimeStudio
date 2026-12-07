@@ -53,8 +53,6 @@ Copyright (c) 2024-2026 Escartem
 | ACL wrappers from before v2 (`AnimeStudio.ACL`) | Copyright (c) 2024 Razmoth, Copyright (c) 2025-2026 hrothgar |
 | Animation Compression Library and RTM (`AnimeStudio.ACL/*/acl`, `*/rtm`) | Copyright (c) 2018 Nicholas Frechette & Animation Compression Library contributors |
 | spdlog (`AnimeStudio.ACL/AnimeStudio.ACL.ZZZV2/spdlog`) | Copyright (c) 2015-present Gabi Melman & spdlog contributors |
-| 3Dmigoto HLSL decompiler (`AnimeStudio.HLSLDecompiler`) | Copyright (c) the 3Dmigoto contributors |
-| HLSLcc, the bytecode decoder used by the 3Dmigoto decompiler (`AnimeStudio.HLSLDecompiler`) | Copyright (c) James Jones and Unity Technologies |
 | Avalonia, Avalonia.Controls.DataGrid, AvaloniaEdit | Copyright (c) 2013-2026 The AvaloniaUI Project |
 | Dock | Copyright (c) Wiesław Šoltés |
 | CommunityToolkit.Mvvm | Copyright (c) .NET Foundation and Contributors |

@@ -37,7 +37,7 @@ jobs:
         id: natives-key
         shell: pwsh
         run: |
-          $tree = git ls-tree -r HEAD -- AnimeStudio.Ooz AnimeStudio.ACL AnimeStudio.Audio AnimeStudio.HLSLDecompiler AnimeStudio.FBXNative AnimeStudio.Libraries/CMakeLists.txt AnimeStudio.Libraries/CMakePresets.json AnimeStudio.Libraries/cmake build-natives.ps1 | Out-String
+          $tree = git ls-tree -r HEAD -- AnimeStudio.Ooz AnimeStudio.ACL AnimeStudio.Audio AnimeStudio.FBXNative AnimeStudio.Libraries/CMakeLists.txt AnimeStudio.Libraries/CMakePresets.json AnimeStudio.Libraries/cmake build-natives.ps1 | Out-String
           if ($LASTEXITCODE -ne 0 -or -not $tree) { throw 'Could not list the native sources' }
           $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($tree)))
           "key=natives-v1-$hash" >> $env:GITHUB_OUTPUT
