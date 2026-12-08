@@ -49,6 +49,8 @@ namespace AnimeStudio
 
         private static readonly List<IGameModule> added = new List<IGameModule>();
 
+        private static readonly UnityCNGames keyGames = new UnityCNGames();
+
         private static readonly IGameModule[] Modules =
         {
             new UnityGame(),
@@ -86,7 +88,7 @@ namespace AnimeStudio
             new PerpetualNoveltyGame(),
             new RewindingCadenceGame(),
             new AzurPromiliaGame(),
-            new UnityCNGames(),
+            keyGames,
             new AFKJourneyGame(),
             new UnmappedFormats(),
         };
@@ -94,10 +96,17 @@ namespace AnimeStudio
         private static void LoadGames()
         {
             var registry = new GameRegistry();
+            // their IDs come from the user, so they are added last to avoid the others, but keep their place in the list
+            var position = 0;
             foreach (var module in Modules.Concat(added))
             {
-                module.Register(registry);
+                if (module is UnityCNGames)
+                    position = registry.Games.Count;
+                else
+                    module.Register(registry);
             }
+            registry.Position = position;
+            keyGames.Register(registry);
             games = registry.Games;
             formats = registry.Formats;
             layouts = registry.Layouts;

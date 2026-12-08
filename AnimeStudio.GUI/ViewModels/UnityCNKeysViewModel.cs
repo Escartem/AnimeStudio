@@ -25,6 +25,8 @@ namespace AnimeStudio.GUI.ViewModels
 
         public ObservableCollection<UnityCNKeyItem> Keys { get; } = new();
 
+        [ObservableProperty] private UnityCNKeyItem selectedKey;
+
         public UnityCNKeysViewModel(StudioSession session) : base(ToolIds.UnityCNKeys, "UnityCN Keys")
         {
             this.session = session;
@@ -41,10 +43,45 @@ namespace AnimeStudio.GUI.ViewModels
         }
 
         [RelayCommand]
-        private void Add() => Keys.Add(new UnityCNKeyItem { Id = string.Empty, Name = string.Empty, Key = string.Empty });
+        private void Add()
+        {
+            var item = new UnityCNKeyItem { Id = string.Empty, Name = string.Empty, Key = string.Empty };
+            Keys.Add(item);
+            SelectedKey = item;
+        }
 
         [RelayCommand]
-        private void Remove(UnityCNKeyItem item) => Keys.Remove(item);
+        private void Remove()
+        {
+            var index = Keys.IndexOf(SelectedKey);
+            if (index < 0)
+                return;
+            Keys.RemoveAt(index);
+            SelectedKey = Keys.Count > 0 ? Keys[Math.Min(index, Keys.Count - 1)] : null;
+        }
+
+        // null when every row can be saved
+        private string FindProblem()
+        {
+            var ids = new Dictionary<string, int>();
+            for (var i = 0; i < Keys.Count; i++)
+            {
+                var item = Keys[i];
+                var id = item.Id?.Trim();
+                string problem = null;
+                if (string.IsNullOrEmpty(id) || !IsValidKey(item.Key?.Trim()))
+                    problem = "needs an ID and a key of 32 hexadecimal characters";
+                else if (!ids.TryAdd(id, i))
+                    problem = $"has the same ID as row {ids[id] + 1}";
+                else if (GameManager.GetGame(id) is { } game && game is not UnityCNGame { AsksForKey: false })
+                    problem = $"{id} is already the ID of {game.DisplayName}";
+                if (problem == null)
+                    continue;
+                SelectedKey = item;
+                return $"Row {i + 1}: {problem}, nothing was saved";
+            }
+            return null;
+        }
 
         [RelayCommand]
         private void Revert()
@@ -63,15 +100,14 @@ namespace AnimeStudio.GUI.ViewModels
         [RelayCommand]
         private void Save()
         {
-            var invalid = Keys.Select((x, i) => (x, i)).FirstOrDefault(r => string.IsNullOrWhiteSpace(r.x.Id) || !IsValidKey(r.x.Key));
-            if (invalid.x != null)
+            if (FindProblem() is { } problem)
             {
-                ShowNotice($"Row {invalid.i + 1}: needs an ID and a key of 32 hexadecimal characters, nothing was saved");
+                ShowNotice(problem);
                 return;
             }
             try
             {
-                UnityCNManager.SetKeys(Keys.Select(x => new List<string> { x.Id.Trim(), x.Name ?? "", x.Key }).ToList());
+                UnityCNManager.SetKeys(Keys.Select(x => new List<string> { x.Id.Trim(), x.Name ?? "", x.Key.Trim() }).ToList());
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

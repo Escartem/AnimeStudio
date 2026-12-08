@@ -17,13 +17,23 @@ namespace AnimeStudio
         public IReadOnlyList<Game> Games => games;
         public IReadOnlyList<FileFormat> Formats => formats;
 
+        internal int? Position { get; set; }
+
         public bool Contains(string id) => games.Exists(x => x.Name == id);
 
         public Game Add(Game game)
         {
             if (Contains(game.Name))
                 throw new ArgumentException($"There is already a game with the ID {game.Name}");
-            games.Add(game);
+            if (Position is { } position)
+            {
+                games.Insert(position, game);
+                Position = position + 1;
+            }
+            else
+            {
+                games.Add(game);
+            }
             return game;
         }
 
