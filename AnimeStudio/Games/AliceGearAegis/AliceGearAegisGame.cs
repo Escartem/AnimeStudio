@@ -1,6 +1,5 @@
 using System.IO;
 using System.Text;
-using static AnimeStudio.BundleFile;
 
 namespace AnimeStudio
 {
@@ -16,18 +15,16 @@ namespace AnimeStudio
 
             var key = new byte[] { 0x1B, 0x59, 0x62, 0x33, 0x78, 0x76, 0x45, 0xB3, 0x5B, 0x48, 0x39, 0xD7, 0x9C, 0x21, 0x89, 0x94 };
 
-            var header = new Header()
+            if (reader.ReadStringToNull() == "UnityFS")
             {
-                signature = reader.ReadStringToNull(),
-                version = reader.ReadUInt32(),
-                unityVersion = reader.ReadStringToNull(),
-                unityRevision = reader.ReadStringToNull(),
-                size = reader.ReadInt64()
-            };
-            if (header.signature == "UnityFS" && header.size == reader.Length)
-            {
-                reader.Position = 0;
-                return reader;
+                reader.ReadUInt32();
+                reader.ReadStringToNull();
+                reader.ReadStringToNull();
+                if (reader.ReadInt64() == reader.Length)
+                {
+                    reader.Position = 0;
+                    return reader;
+                }
             }
 
             reader.Position = 8;

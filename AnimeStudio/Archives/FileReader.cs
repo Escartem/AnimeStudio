@@ -104,9 +104,15 @@ namespace AnimeStudio
                     continue;
                 }
                 Position = 0;
-                if (format.Detect(this, signature) is { } type)
+                try
                 {
-                    return type;
+                    if (format.Detect(this, signature) is { } type)
+                    {
+                        return type;
+                    }
+                }
+                catch (EndOfStreamException)
+                {
                 }
             }
             Position = 0;
@@ -159,11 +165,22 @@ namespace AnimeStudio
 
     public static class FileReaderExtensions
     {
+        // the header of a bundle and its blocks info don't fit in less
+        private const int MinArchiveSize = 0x40;
+
         public static FileReader PreProcessing(this FileReader reader, Game game)
         {
             Logger.Verbose($"Applying preprocessing to file {reader.FileName}");
             var file = reader;
-            reader = game.Hooks.TransformFile(file, game);
+            try
+            {
+                reader = game.Hooks.TransformFile(file, game);
+            }
+            catch (EndOfStreamException) when (file.Length < MinArchiveSize)
+            {
+                file.Endian = EndianType.BigEndian;
+                file.Position = 0;
+            }
             if (reader != file && reader.BaseStream != file.BaseStream && reader.BaseStream is MemoryStream)
             {
                 file.Dispose();

@@ -31,11 +31,25 @@ namespace AnimeStudio
         public long Length => fileLength >= 0 ? fileLength : BaseStream.Length;
         public virtual long Remaining => Length - Position;
 
+        // past the end it has to fail, a corrupt count would loop on the last value for hours
+        private void FillBuffer(int count)
+        {
+            for (int filled = 0; filled < count;)
+            {
+                int n = Read(buffer, filled, count - filled);
+                if (n <= 0)
+                {
+                    throw new EndOfStreamException("Unable to read beyond the end of the stream.");
+                }
+                filled += n;
+            }
+        }
+
         public override short ReadInt16()
         {
             if (Endian == EndianType.BigEndian)
             {
-                Read(buffer, 0, 2);
+                FillBuffer(2);
                 return BinaryPrimitives.ReadInt16BigEndian(buffer);
             }
             return base.ReadInt16();
@@ -45,7 +59,7 @@ namespace AnimeStudio
         {
             if (Endian == EndianType.BigEndian)
             {
-                Read(buffer, 0, 4);
+                FillBuffer(4);
                 return BinaryPrimitives.ReadInt32BigEndian(buffer);
             }
             return base.ReadInt32();
@@ -55,7 +69,7 @@ namespace AnimeStudio
         {
             if (Endian == EndianType.BigEndian)
             {
-                Read(buffer, 0, 8);
+                FillBuffer(8);
                 return BinaryPrimitives.ReadInt64BigEndian(buffer);
             }
             return base.ReadInt64();
@@ -65,7 +79,7 @@ namespace AnimeStudio
         {
             if (Endian == EndianType.BigEndian)
             {
-                Read(buffer, 0, 2);
+                FillBuffer(2);
                 return BinaryPrimitives.ReadUInt16BigEndian(buffer);
             }
             return base.ReadUInt16();
@@ -75,7 +89,7 @@ namespace AnimeStudio
         {
             if (Endian == EndianType.BigEndian)
             {
-                Read(buffer, 0, 4);
+                FillBuffer(4);
                 return BinaryPrimitives.ReadUInt32BigEndian(buffer);
             }
             return base.ReadUInt32();
@@ -85,7 +99,7 @@ namespace AnimeStudio
         {
             if (Endian == EndianType.BigEndian)
             {
-                Read(buffer, 0, 8);
+                FillBuffer(8);
                 return BinaryPrimitives.ReadUInt64BigEndian(buffer);
             }
             return base.ReadUInt64();
@@ -95,7 +109,7 @@ namespace AnimeStudio
         {
             if (Endian == EndianType.BigEndian)
             {
-                Read(buffer, 0, 4);
+                FillBuffer(4);
                 Array.Reverse(buffer, 0, 4);
                 return BitConverter.ToSingle(buffer, 0);
             }
@@ -106,7 +120,7 @@ namespace AnimeStudio
         {
             if (Endian == EndianType.BigEndian)
             {
-                Read(buffer, 0, 8);
+                FillBuffer(8);
                 Array.Reverse(buffer);
                 return BitConverter.ToDouble(buffer, 0);
             }
