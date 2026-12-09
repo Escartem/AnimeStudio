@@ -184,6 +184,8 @@ namespace AnimeStudio.LayoutCheck
                 Console.WriteLine($"files of {v} use bundled {r ?? "(none)"}");
             Console.WriteLine($"{assetsManager.assetsFileList.Count} files, {filesWithTrees} with type trees");
             Console.WriteLine($"{identical} trees identical, {layoutOnly} same layout (only versions or other flags differ), {differ} with a different layout, {missing} not bundled");
+            if (assetsManager.assetsFileList.Count == 0)
+                return Fail("nothing was checked");
             return differ + missing == 0 ? 0 : 1;
         }
 
@@ -234,7 +236,7 @@ namespace AnimeStudio.LayoutCheck
                     var reader = file.CreateObjectReader(info);
                     var type = reader.serializedType;
                     if (bundledOnly && type != null)
-                        type = new SerializedType { classID = type.classID, m_OldTypeHash = type.m_OldTypeHash };
+                        type = reader.serializedType = new SerializedType { classID = type.classID, m_OldTypeHash = type.m_OldTypeHash };
                     // only the file can have the tree of a script
                     if (info.classID == (int)ClassIDType.MonoBehaviour && !(type?.m_Type?.m_Nodes?.Count > 0))
                     {
@@ -307,6 +309,8 @@ namespace AnimeStudio.LayoutCheck
             Console.WriteLine();
             Console.WriteLine($"{assetsManager.assetsFileList.Count} files, {objects} objects walked in {watch.ElapsedMilliseconds} ms: {objects - failedObjects} ok, {failedObjects} failed");
             Console.WriteLine($"{results.Count(r => r.Value.Failed > 0)} of {results.Count} classes with failures; {skippedScripts} script objects without a tree skipped, {noTree} objects with no bundled tree");
+            if (objects == 0)
+                return Fail("nothing was checked");
             return failedObjects == 0 ? 0 : 1;
         }
 
@@ -472,6 +476,21 @@ namespace AnimeStudio.LayoutCheck
                 Console.WriteLine($"FAIL {file}:{line} {what}");
             }
 
+            // a wrong name changes nothing, so it leaves no missing field
+            var knownClasses = unity.Classes.Select(c => c.Name).Concat(layouts.SelectMany(l => l.NewClasses).Select(c => c.Name)).ToHashSet();
+            var knownStructs = unity.Classes.Where(c => c.Tree != null).SelectMany(c => c.Tree.m_Nodes).Select(n => n.m_Type).ToHashSet();
+            foreach (var game in games)
+                foreach (var context in Contexts(layouts, game, unityVersion))
+                    foreach (var classID in targets)
+                        if (GameLayout.Build(layouts, unity, classID, context).Item1 is { } built)
+                            knownStructs.UnionWith(built.m_Nodes.Select(n => n.m_Type));
+            foreach (var layout in layouts.Where(l => l.UnityBase != null))
+                foreach (var name in layout.Patched.Where(x => !knownClasses.Contains(x)).Select(x => "class " + x).Concat(layout.PatchedStructs.Where(x => !knownStructs.Contains(x)).Select(x => "struct " + x)))
+                {
+                    problems++;
+                    Console.WriteLine($"FAIL {layout.Name} there is no {name}");
+                }
+
             if (Option(args, "--dumps", null) is { } dumpsPath)
                 problems += CheckDumps(layouts, unity, unityVersion, dumpsPath, args, args.Contains("--all"));
             Console.WriteLine(problems == 0 ? "no problems" : $"{problems} problems");
@@ -512,7 +531,7 @@ namespace AnimeStudio.LayoutCheck
                 return x.SequenceEqual(y) && !x.Contains(-1);
             }
 
-            int ok = 0, wrong = 0, dumpOnly = 0, versionsOnly = 0;
+            int ok = 0, wrong = 0, dumpOnly = 0, versionsOnly = 0, compared = 0, problems = 0;
             var wrongByClass = new SortedDictionary<string, List<string>>();
             var dumpOnlyByClass = new SortedDictionary<string, List<string>>();
             foreach (var dumpVersion in bundle.Versions)
@@ -528,8 +547,11 @@ namespace AnimeStudio.LayoutCheck
                 if (found is not { } ctx || ctx.Game == null)
                 {
                     Console.WriteLine($"SKIP dump {dumpVersion}: no game version for it (--map {dumpVersion}=game:version)");
+                    if (maps.ContainsKey(dumpVersion))
+                        problems++;
                     continue;
                 }
+                compared++;
                 var label = ctx.Label;
                 foreach (var c in bundle.GetTablesOfVersion(dumpVersion).Classes)
                 {
@@ -565,7 +587,12 @@ namespace AnimeStudio.LayoutCheck
             if (dumpOnlyByClass.Count > 0)
                 Console.WriteLine($"{dumpOnlyByClass.Count} classes the layout files don't change differ in the dumps (dump-only knowledge): {string.Join(", ", dumpOnlyByClass.Keys.Take(15))}{(dumpOnlyByClass.Count > 15 ? ", ..." : "")}");
             Console.WriteLine($"dumps: {ok} class trees as the layouts give them, {versionsOnly} with only node versions different, {wrong} different in changed classes, {dumpOnly} in classes no layout file changes");
-            return wrongByClass.Count;
+            if (compared == 0)
+            {
+                Console.WriteLine("FAIL no dump was compared");
+                problems++;
+            }
+            return wrongByClass.Count + problems;
         }
 
         private static int BundleHashes(string bundlePath)

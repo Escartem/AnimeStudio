@@ -53,13 +53,14 @@ namespace AnimeStudio.FbxCheck
         {
             var models = Enumerable.Range(seed, count).Select(i => ($"seed {i}", new Func<IImported>(() => new Fuzz(i)))).ToList();
             var failed = 0;
+            var uvs = config.Uvs;
             foreach (var group in models.GroupBy(x => randomOptions ? int.Parse(x.Item1[5..]) % 8 : 0))
             {
                 if (randomOptions)
                 {
                     config = new ExportConfig
                     {
-                        Uvs = config.Uvs,
+                        Uvs = uvs,
                         FbxVersion = 1 + group.Key % 5,
                         CastToBone = group.Key is 2 or 5,
                         ExportAllNodes = group.Key is not (3 or 5),
@@ -69,7 +70,7 @@ namespace AnimeStudio.FbxCheck
                     };
                     Console.Write($"version {config.FbxVersion}, castToBone {config.CastToBone}, allNodes {config.ExportAllNodes}, eulerFilter {config.EulerFilter}, skins {config.ExportSkins}, scale {config.ScaleFactor}: ");
                 }
-                failed |= CompareAll(group.ToList(), output, config, -1, keep);
+                failed |= CompareAll(group.ToList(), randomOptions ? Path.Combine(output, $"options {group.Key}") : output, config, -1, keep);
             }
             return failed;
         }
@@ -371,10 +372,20 @@ namespace AnimeStudio.FbxCheck
                         report($"{where} length", first.Length.ToString(), second.Length.ToString());
                         break;
                     }
+                    // indices and flags have to be the same, times can be one tick away
+                    var whole = first is not (float[] or double[]) && !where.EndsWith("/KeyTime");
                     for (var i = 0; i < first.Length; i++)
                     {
+                        if (whole)
+                        {
+                            if (first.GetValue(i).Equals(second.GetValue(i)))
+                                continue;
+                            exact = false;
+                            report(where, $"[{i} of {first.Length}] {first.GetValue(i)}", second.GetValue(i).ToString());
+                            break;
+                        }
                         var (p, q) = (Convert.ToDouble(first.GetValue(i)), Convert.ToDouble(second.GetValue(i)));
-                        if (p.Equals(q) || double.IsNaN(p))
+                        if (p.Equals(q))
                             continue;
                         exact = false;
                         if (Math.Abs(p - q) > 1e-4 * Math.Max(1, Math.Abs(p)) || double.IsNaN(p) != double.IsNaN(q))

@@ -43,6 +43,12 @@ namespace AnimeStudio.FbxCheck
             NativeProbing.Install();
             Logger.Default = new ConsoleLogger();
 
+            if (args[0] is "fuzz" or "batch" && args.Contains("--ascii"))
+            {
+                Console.Error.WriteLine("only binary files can be compared, remove --ascii");
+                return 2;
+            }
+
             if (args[0] == "fuzz")
                 return Batch.RunFuzz(args[1], ReadConfig(), int.Parse(Option("--count", "200")), int.Parse(Option("--seed", "0")), args.Contains("--keep"), !args.Contains("--set") && !args.Contains("--version"));
 

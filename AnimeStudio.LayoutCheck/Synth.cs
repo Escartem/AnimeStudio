@@ -68,6 +68,8 @@ namespace AnimeStudio.LayoutCheck
             runawayPath = Path.Combine(record ?? golden ?? reviewed, "runaway.txt");
             if (File.Exists(runawayPath))
                 runaways = File.ReadAllLines(runawayPath).ToHashSet();
+            if (golden != null)
+                runawayPath = null;
             LoadRules(Path.Combine(reviewed, "accepted.txt"));
             StartWatchdog();
 
@@ -113,6 +115,8 @@ namespace AnimeStudio.LayoutCheck
                 }
             }
             Console.WriteLine($"{contexts} game/version/class contexts, {same + differ + accepted} objects: {same} same ({added} with fields the recorded reader left null now read, {oldThrew} the old reader threw on, {bothThrew} both threw), {accepted} accepted differences, {differ} differ, {skipped} skipped (runaway)");
+            if (contexts == 0)
+                return Fail("nothing was checked");
             return differ == 0 ? 0 : 1;
         }
 
@@ -215,10 +219,10 @@ namespace AnimeStudio.LayoutCheck
         private static Outcome CompareValues(string then, string now, out string conflict)
         {
             conflict = null;
-            if (then == now)
-                return Outcome.Same;
             var thenThrew = then.StartsWith("(threw", StringComparison.Ordinal);
             var nowThrew = now.StartsWith("(threw", StringComparison.Ordinal);
+            if (then == now)
+                return nowThrew ? Outcome.BothThrew : Outcome.Same;
             if (thenThrew && !nowThrew)
                 return Outcome.OldThrew;
             // random values can make both throw, with different messages
@@ -357,8 +361,9 @@ namespace AnimeStudio.LayoutCheck
                     var memory = System.Diagnostics.Process.GetCurrentProcess().WorkingSet64;
                     if (memory > 2L << 30 || seconds > 20)
                     {
-                        File.AppendAllText(runawayPath, key + Environment.NewLine);
-                        Console.Error.WriteLine($"runaway: {key} ({memory >> 20} MB, {seconds:F0} s), run again to skip it");
+                        if (runawayPath != null)
+                            File.AppendAllText(runawayPath, key + Environment.NewLine);
+                        Console.Error.WriteLine($"runaway: {key} ({memory >> 20} MB, {seconds:F0} s)" + (runawayPath != null ? ", run again to skip it" : string.Empty));
                         Environment.Exit(3);
                     }
                 }
@@ -399,7 +404,7 @@ namespace AnimeStudio.LayoutCheck
                 var info = file.m_Objects[i];
                 var label = objects[i].Label;
                 var key = $"{game.Name}|{unity}|{type}|{label}";
-                if (runaways.Contains(key))
+                if (golden == null && runaways.Contains(key))
                 {
                     result.Skipped++;
                     recorded?.Add($"{label}\t(runaway)");
