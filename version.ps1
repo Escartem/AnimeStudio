@@ -47,19 +47,16 @@ switch ($Version.ToLowerInvariant()) {
 
 if ($next -eq $current) {
     Write-Host "Already at $current" -ForegroundColor Yellow
-    return
+} else {
+    $updated = [regex]::Replace($props, $pattern, { param($m) $m.Groups['open'].Value + $next + $m.Groups['close'].Value }, 1)
+    [System.IO.File]::WriteAllText($propsPath, $updated)
+    Write-Host "$current -> $next" -ForegroundColor Green
+
+    if ($Commit -or $Tag) {
+        git -C $PSScriptRoot commit -m "chore: bump version to v$next" -- Directory.Build.props
+        if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
+    }
 }
-
-$updated = [regex]::Replace($props, $pattern, { param($m) $m.Groups['open'].Value + $next + $m.Groups['close'].Value }, 1)
-[System.IO.File]::WriteAllText($propsPath, $updated)
-Write-Host "$current -> $next" -ForegroundColor Green
-
-if (-not ($Commit -or $Tag)) { return }
-
-git -C $PSScriptRoot add -- Directory.Build.props
-if ($LASTEXITCODE -ne 0) { throw "git add failed" }
-git -C $PSScriptRoot commit -m "chore: bump version to v$next"
-if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
 
 if ($Tag) {
     git -C $PSScriptRoot tag -a "v$next" -m "v$next"

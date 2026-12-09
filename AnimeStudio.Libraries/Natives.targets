@@ -10,7 +10,8 @@
 
 	<ItemGroup>
 		<ContentWithTargetPath Include="$(NativeLibrariesDir)*.dll;$(NativeLibrariesDir)*.so;$(NativeLibrariesDir)*.dylib">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<!-- an older file can replace a newer one, and its hash is always updated -->
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 			<TargetPath>%(Filename)%(Extension)</TargetPath>
 		</ContentWithTargetPath>
 	</ItemGroup>

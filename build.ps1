@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
 
 $version = & "$PSScriptRoot\version.ps1"
 Write-Host "Building AnimeStudio v$version" -ForegroundColor Cyan

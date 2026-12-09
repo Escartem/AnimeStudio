@@ -1,3 +1,4 @@
+#requires -Version 7
 [CmdletBinding()]
 param(
     # win-x64, win-arm64, linux-x64, linux-arm64 or all
@@ -60,8 +61,15 @@ function Build-Windows {
             continue
         }
         Write-Host "win-x64: $name" -ForegroundColor Cyan
+        # A Debug build goes to the same file and MSBuild takes it as up to date. It links again when the file is gone.
+        $dll = Join-Path $libraries "win-x64\AnimeStudio.$name.dll"
+        if (Test-Path $dll) { Move-Item $dll "$dll.old" -Force }
         & $msbuild $windowsProjects[$name] "/t:$target" /p:Configuration=Release /p:Platform=x64 "/p:SolutionDir=$PSScriptRoot\" /v:minimal /nologo /m
-        if ($LASTEXITCODE -ne 0) { throw "$name failed for win-x64" }
+        if ($LASTEXITCODE -ne 0) {
+            if (Test-Path "$dll.old") { Move-Item "$dll.old" $dll -Force }
+            throw "$name failed for win-x64"
+        }
+        Remove-Item "$dll.old" -ErrorAction SilentlyContinue
         Report 'win-x64' $name 'built'
     }
 
