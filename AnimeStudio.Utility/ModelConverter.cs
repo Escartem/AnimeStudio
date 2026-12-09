@@ -369,9 +369,9 @@ namespace AnimeStudio
             iMesh.uvType = new int[8];
             for (int uv = 0; uv < 8; uv++)
             {
-                var key = $"UV{uv}";
-                iMesh.hasUV[uv] = mesh.GetUV(uv)?.Length > 0 && options.uvs[key].Item1;
-                iMesh.uvType[uv] = options.uvs[key].Item2;
+                var (enabled, type) = options.uvs.GetValueOrDefault($"UV{uv}");
+                iMesh.hasUV[uv] = enabled && mesh.GetUV(uv)?.Length > 0;
+                iMesh.uvType[uv] = type;
             }
             iMesh.hasTangent = mesh.m_Tangents != null && mesh.m_Tangents.Length == mesh.m_VertexCount * 4;
             iMesh.hasColor = mesh.m_Colors?.Length > 0;
