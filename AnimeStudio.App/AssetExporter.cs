@@ -38,6 +38,10 @@ namespace AnimeStudio.App
             };
         }
 
+        // a plain Object when its layout doesn't fit
+        private static T Read<T>(AssetRow item) where T : Object =>
+            item.Asset as T ?? throw new InvalidDataException($"This {item.Type} can't be read, it can only be dumped or exported raw");
+
         public bool ExportConvertFile(AssetRow item, string exportPath)
         {
             if (PluginManager.ExporterFor(item) is { } plugin)
@@ -127,7 +131,7 @@ namespace AnimeStudio.App
 
         public bool ExportTexture2D(AssetRow item, string exportPath)
         {
-            var m_Texture2D = (Texture2D)item.Asset;
+            var m_Texture2D = Read<Texture2D>(item);
             if (!config.ConvertTexture)
             {
                 if (!TryExportFile(exportPath, item, ".tex", out var rawPath))
@@ -197,7 +201,7 @@ namespace AnimeStudio.App
 
         public bool ExportAudioClip(AssetRow item, string exportPath)
         {
-            var m_AudioClip = (AudioClip)item.Asset;
+            var m_AudioClip = Read<AudioClip>(item);
             var m_AudioData = m_AudioClip.m_AudioData.GetData();
             if (m_AudioData == null || m_AudioData.Length == 0)
                 return false;
@@ -224,13 +228,13 @@ namespace AnimeStudio.App
         {
             if (!TryExportFile(exportPath, item, ".shader", out var exportFullPath))
                 return false;
-            WriteText(exportFullPath, output => ((Shader)item.Asset).WriteText(output));
+            WriteText(exportFullPath, output => Read<Shader>(item).WriteText(output));
             return true;
         }
 
         public bool ExportTextAsset(AssetRow item, string exportPath)
         {
-            var m_TextAsset = (TextAsset)item.Asset;
+            var m_TextAsset = Read<TextAsset>(item);
             if (!TryExportFile(exportPath, item, RestoredExtension(item, ".txt"), out var exportFullPath))
                 return false;
             File.WriteAllBytes(exportFullPath, m_TextAsset.m_Script);
@@ -239,7 +243,7 @@ namespace AnimeStudio.App
 
         public bool ExportMonoBehaviour(AssetRow item, string exportPath)
         {
-            var m_MonoBehaviour = (MonoBehaviour)item.Asset;
+            var m_MonoBehaviour = Read<MonoBehaviour>(item);
             if (Scraper != null)
             {
                 Scraper.Scrape(m_MonoBehaviour);
@@ -289,7 +293,7 @@ namespace AnimeStudio.App
 
         public bool ExportFont(AssetRow item, string exportPath)
         {
-            var m_Font = (Font)item.Asset;
+            var m_Font = Read<Font>(item);
             if (m_Font.m_FontData == null)
                 return false;
 
@@ -302,7 +306,7 @@ namespace AnimeStudio.App
 
         public bool ExportMesh(AssetRow item, string exportPath)
         {
-            var m_Mesh = (Mesh)item.Asset;
+            var m_Mesh = Read<Mesh>(item);
             if (m_Mesh.m_VertexCount <= 0 || m_Mesh.m_Vertices == null || m_Mesh.m_Vertices.Length == 0)
                 return false;
             if (!TryExportFile(exportPath, item, ".obj", out var exportFullPath))
@@ -358,7 +362,7 @@ namespace AnimeStudio.App
 
         public bool ExportVideoClip(AssetRow item, string exportPath)
         {
-            var m_VideoClip = (VideoClip)item.Asset;
+            var m_VideoClip = Read<VideoClip>(item);
             if (m_VideoClip.m_ExternalResources.m_Size <= 0)
                 return false;
             if (!TryExportFile(exportPath, item, Path.GetExtension(m_VideoClip.m_OriginalPath), out var exportFullPath))
@@ -371,7 +375,7 @@ namespace AnimeStudio.App
         {
             if (!TryExportFile(exportPath, item, ".ogv", out var exportFullPath))
                 return false;
-            File.WriteAllBytes(exportFullPath, ((MovieTexture)item.Asset).m_MovieData);
+            File.WriteAllBytes(exportFullPath, Read<MovieTexture>(item).m_MovieData);
             return true;
         }
 
@@ -380,7 +384,7 @@ namespace AnimeStudio.App
             var type = config.ImageFormat;
             if (!TryExportFile(exportPath, item, "." + type.ToString().ToLower(), out var exportFullPath))
                 return false;
-            var image = ((Sprite)item.Asset).GetImage();
+            var image = Read<Sprite>(item).GetImage();
             if (image == null)
                 return false;
             using (image)
@@ -403,7 +407,7 @@ namespace AnimeStudio.App
         {
             if (!TryExportFile(exportPath, item, ".anim", out var exportFullPath))
                 return false;
-            WriteText(exportFullPath, output => ((AnimationClip)item.Asset).WriteText(output));
+            WriteText(exportFullPath, output => Read<AnimationClip>(item).WriteText(output));
             return true;
         }
 
@@ -411,13 +415,14 @@ namespace AnimeStudio.App
         {
             if (!TryExportFolder(exportPath, item, out var exportFullPath))
                 return false;
+            var m_Animator = Read<Animator>(item);
 
             exportFullPath = Path.Combine(exportFullPath, FixFileName(item.Name) + ".fbx");
             var options = config.CreateModelOptions(context.Game, config.ExportMaterials);
             var clips = ToClips(animationList);
             var convert = clips != null
-                ? new ModelConverter((Animator)item.Asset, options, clips)
-                : new ModelConverter((Animator)item.Asset, options);
+                ? new ModelConverter(m_Animator, options, clips)
+                : new ModelConverter(m_Animator, options);
             ExportMaterials(options, Path.GetDirectoryName(exportFullPath));
             ExportFbx(convert, exportFullPath);
             return true;
@@ -427,7 +432,7 @@ namespace AnimeStudio.App
         {
             if (!TryExportFolder(exportPath, item, out var exportFullPath))
                 return false;
-            return ExportGameObject((GameObject)item.Asset, exportFullPath + Path.DirectorySeparatorChar, animationList);
+            return ExportGameObject(Read<GameObject>(item), exportFullPath + Path.DirectorySeparatorChar, animationList);
         }
 
         public bool ExportGameObject(GameObject gameObject, string exportPath, IReadOnlyList<AssetRow> animationList = null)
