@@ -14,8 +14,10 @@ namespace AnimeStudio
         public StreamedClip(ref FieldReader f)
         {
             data = f.Array<uint>("data");
-            // 16 bits since 2022.3, followed by the count of the discrete ones
             curveCount = (uint)f.Integer("curveCount");
+            // since 2022.3, sprites and integers, they come after the others in the stream
+            if (f.Has("discreteCurveCount"))
+                curveCount += (uint)f.Integer("discreteCurveCount");
         }
 
         public static StreamedClip ParseGI(ObjectReader reader)
