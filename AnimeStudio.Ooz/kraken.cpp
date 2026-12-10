@@ -176,6 +176,9 @@ typedef struct KrakenDecoder {
   byte *scratch;
   size_t scratch_size;
 
+  // decoder_type that used the scratch memory last
+  int state_type;
+
   KrakenHeader hdr;
 } KrakenDecoder;
 
@@ -484,18 +487,48 @@ int Log2RoundUp(uint32 v) {
 
 #define COPY_64_ADD(d, s, t) simde_mm_storel_epi64((simde__m128i *)(d), simde_mm_add_epi8(simde_mm_loadl_epi64((simde__m128i *)(s)), simde_mm_loadl_epi64((simde__m128i *)(t))))
 
-KrakenDecoder *Kraken_Create() {
+// The decoder writes up to this much past the end of the output.
+#define SAFE_SPACE 64
+// Each literal read makes one byte of output, so damaged data can't read further than one chunk past the end of a stream.
+#define READ_PADDING (0x20000 + 64)
+
+// Memory kept for the next block of the same thread.
+struct ThreadBuffer {
+  void *memory = NULL;
+  size_t size = 0;
+
+  ~ThreadBuffer() { free(memory); }
+
+  byte *Get(size_t needed) {
+    if (needed > size) {
+      free(memory);
+      memory = malloc(needed);
+      size = memory ? needed : 0;
+    }
+    return (byte*)memory;
+  }
+
+  void Trim(size_t limit) {
+    if (size > limit) {
+      free(memory);
+      memory = NULL;
+      size = 0;
+    }
+  }
+};
+
+static thread_local ThreadBuffer decoder_buffer, block_buffer;
+
+static KrakenDecoder *Kraken_Create() {
   size_t scratch_size = 0x6C000;
-  size_t memory_needed = sizeof(KrakenDecoder) + scratch_size;
-  KrakenDecoder *dec = (KrakenDecoder*)MallocAligned(memory_needed, 16);
+  size_t memory_needed = sizeof(KrakenDecoder) + scratch_size + READ_PADDING;
+  KrakenDecoder *dec = (KrakenDecoder*)decoder_buffer.Get(memory_needed);
+  if (!dec)
+    return NULL;
   memset(dec, 0, sizeof(KrakenDecoder));
   dec->scratch_size = scratch_size;
   dec->scratch = (byte*)(dec + 1);
   return dec;
-}
-
-void Kraken_Destroy(KrakenDecoder *kraken) {
-  FreeAligned(kraken);
 }
 
 const byte *Kraken_ParseHeader(KrakenHeader *hdr, const byte *p) {
@@ -551,6 +584,8 @@ const byte *LZNA_ParseWholeMatchInfo(const byte *p, uint32 *dist) {
       p += 1;
       if (b & 0x80)
         break;
+      if (pos > 21)
+        return NULL;
       x += (b + 0x80) << pos;
       pos += 7;
 
@@ -599,11 +634,6 @@ const byte *LZNA_ParseQuantumHeader(KrakenQuantumHeader *hdr, const byte *p, boo
   return NULL;
 }
 
-
-uint32 Kraken_GetCrc(const byte *p, size_t p_size) {
-  // TODO: implement
-  return 0;
-}
 
 // Rearranges elements in the input array so that bits in the index
 // get flipped.
@@ -1350,7 +1380,8 @@ int Kraken_DecodeMultiArray(const uint8 *src, const uint8 *src_end,
   num_arrays_in_file &= 0x3f;
 
   if (dst == scratch) {
-    // todo: ensure scratch space first?
+    if (scratch_end - scratch < 0xc000)
+      return -1;
     scratch += (scratch_end - scratch - 0xc000) >> 1;
     dst_end = scratch;
   }
@@ -1476,6 +1507,10 @@ int Kraken_DecodeMultiArray(const uint8 *src, const uint8 *src_end,
 
   int i;
   for (i = 0; i + 2 <= num_lens; i += 2) {
+    // they can only cross by the bytes that are still in bits_f and bits_b
+    if (f - b > 8)
+      return -1;
+
     bits_f |= _byteswap_ulong(*(uint32*)f) >> (24 - bitpos_f);
     f += (bitpos_f + 7) >> 3;
 
@@ -1812,10 +1847,11 @@ bool Tans_DecodeTable(BitReader *bits, int L_bits, TansData *tans_data) {
     if (seen[sym])
       return false;
 
-    if (L - total_weights < weight || L - total_weights <= 1)
+    int last_weight = (int)L - total_weights;
+    if (last_weight < weight || last_weight <= 1)
       return false;
 
-    *tanstable_B++ = (sym << 16) + (L - total_weights);
+    *tanstable_B++ = (sym << 16) + last_weight;
 
     tans_data->A_used = tanstable_A - tans_data->A;
     tans_data->B_used = tanstable_B - tans_data->B;
@@ -1979,6 +2015,9 @@ bool Tans_Decode(TansDecoderParams *params) {
   
   if (dst < dst_end) {
     for (;;) {
+      // they can only cross by the bytes that are still in bits_f and bits_b
+      if (ptr_f - ptr_b > 8)
+        return false;
       TANS_FORWARD_BITS();
       TANS_FORWARD_ROUND(state_0);
       TANS_FORWARD_ROUND(state_1);
@@ -2218,6 +2257,12 @@ int Kraken_DecodeBytes(byte **output, const byte *src, const byte *src_end, int 
     scratch += dst_size;
   }
 
+  // recursive and RLE blocks have others inside
+  static thread_local int depth;
+  if (depth >= 16)
+    return -1;
+  depth++;
+
 //  printf("%d -> %d (%d)\n", src_size, dst_size, chunk_type);
 
   int src_used = -1;
@@ -2236,6 +2281,7 @@ int Kraken_DecodeBytes(byte **output, const byte *src, const byte *src_end, int 
     src_used = Krak_DecodeTans(src, src_size, dst, dst_size, scratch, scratch_end);
     break;
   }
+  depth--;
   if (src_used != src_size)
     return -1;
   *decoded_size = dst_size;
@@ -2343,8 +2389,11 @@ bool Kraken_UnpackOffsets(const byte *src, const byte *src_end,
 
   for (i = 0; i < packed_litlen_stream_size; i++) {
     uint32 v = packed_litlen_stream[i];
-    if (v == 255)
+    if (v == 255) {
+      if (u32_len_stream == u32_len_stream_end)
+        return false;
       v = *u32_len_stream++ + 255;
+    }
     len_stream[i] = v + 3;
   }
   if (u32_len_stream != u32_len_stream_end)
@@ -2496,6 +2545,8 @@ bool Kraken_ProcessLzRuns_Type0(KrakenLzTable *lzt, byte *dst, byte *dst_end, by
   last_offset = -8;
 
   while (cmd_stream < cmd_stream_end) {
+    if (dst > dst_end || offs_stream > offs_stream_end || len_stream > len_stream_end)
+      return false;
     uint32 f = *cmd_stream++;
     uint32 litlen = f & 3;
     uint32 offs_index = f >> 6;
@@ -2515,6 +2566,8 @@ bool Kraken_ProcessLzRuns_Type0(KrakenLzTable *lzt, byte *dst, byte *dst_end, by
       if (litlen > 16) {
         COPY_64_ADD(dst + 16, lit_stream + 16, &dst[last_offset + 16]);
         if (litlen > 24) {
+          if (litlen > dst_end - dst)
+            return false;
           do {
             COPY_64_ADD(dst + 24, lit_stream + 24, &dst[last_offset + 24]);
             litlen -= 8;
@@ -2546,7 +2599,7 @@ bool Kraken_ProcessLzRuns_Type0(KrakenLzTable *lzt, byte *dst, byte *dst_end, by
       dst += matchlen + 2;
     } else {
       matchlen = 14 + *len_stream++; // why is the value not 16 here, the above case copies up to 16 bytes.
-      if ((uintptr_t)matchlen >(uintptr_t)(dst_end - dst))
+      if (matchlen < 14 || (intptr_t)matchlen > dst_end - dst)
         return false; // copy length out of bounds
       COPY_64(dst, copyfrom);
       COPY_64(dst + 8, copyfrom + 8);
@@ -2604,6 +2657,8 @@ bool Kraken_ProcessLzRuns_Type1(KrakenLzTable *lzt, byte *dst, byte *dst_end, by
   recent_offs[5] = -8;
 
   while (cmd_stream < cmd_stream_end) {
+    if (dst > dst_end || offs_stream > offs_stream_end || len_stream > len_stream_end)
+      return false;
     uint32 f = *cmd_stream++;
     uint32 litlen = f & 3;
     uint32 offs_index = f >> 6;
@@ -2623,6 +2678,8 @@ bool Kraken_ProcessLzRuns_Type1(KrakenLzTable *lzt, byte *dst, byte *dst_end, by
       if (litlen > 16) {
         COPY_64(dst + 16, lit_stream + 16);
         if (litlen > 24) {
+          if (litlen > dst_end - dst)
+            return false;
           do {
             COPY_64(dst + 24, lit_stream + 24);
             litlen -= 8;
@@ -2653,7 +2710,7 @@ bool Kraken_ProcessLzRuns_Type1(KrakenLzTable *lzt, byte *dst, byte *dst_end, by
       dst += matchlen + 2;
     } else {
       matchlen = 14 + *len_stream++; // why is the value not 16 here, the above case copies up to 16 bytes.
-      if ((uintptr_t)matchlen > (uintptr_t)(dst_end - dst))
+      if (matchlen < 14 || (intptr_t)matchlen > dst_end - dst)
         return false; // copy length out of bounds
       COPY_64(dst, copyfrom);
       COPY_64(dst + 8, copyfrom + 8);
@@ -3182,7 +3239,7 @@ struct LeviathanModeO1 {
 
     if (lit_cmd == 0x18) {
       uint32 litlen = *len_stream++;
-      if ((int32)litlen <= 0)
+      if ((int32)litlen <= 0 || litlen > match_zone_end + 16 - dst)
         return false;
       uint context = dst[-1];
       do {
@@ -3249,7 +3306,10 @@ bool Leviathan_ProcessLz(LeviathanLzTable *lzt, uint8 *dst,
 
   for(;;) {
     uint32 cmd;
-    
+
+    if (dst > dst_end || offs_stream > offs_stream_end || len_stream > len_stream_end)
+      return false;
+
     if (!MultiCmd) {
       if (cmd_stream >= cmd_stream_end)
         break;
@@ -3293,7 +3353,7 @@ bool Leviathan_ProcessLz(LeviathanLzTable *lzt, uint8 *dst,
       if (MultiCmd)
         cmd_stream = *(cmd_stream_ptr = &multi_cmd_stream[(uintptr_t)next_dst & 7]);
       if (matchlen > 16) {
-        if (matchlen > (uintptr_t)(dst_end - 8 - dst))
+        if ((intptr_t)matchlen > dst_end - 8 - dst)
           return false;  // no space in buf
         COPY_64(dst + 16, copyfrom + 16);
         do {
@@ -3645,6 +3705,8 @@ const byte *Mermaid_Mode0(byte *dst, size_t dst_size, byte *dst_ptr_end, byte *d
   dst += startoff;
 
   while (cmd_stream < cmd_stream_end) {
+    if (dst > dst_end || off16_stream > off16_stream_end)
+      return NULL;
     uintptr_t cmd = *cmd_stream++;
     if (cmd >= 24) {
       intptr_t new_dist = *off16_stream;
@@ -3655,6 +3717,8 @@ const byte *Mermaid_Mode0(byte *dst, size_t dst_size, byte *dst_ptr_end, byte *d
       lit_stream += litlen;
       recent_offs ^= use_distance & (recent_offs ^ -new_dist);
       off16_stream = (uint16*)((uintptr_t)off16_stream + (use_distance & 2));
+      if (recent_offs < dst_start - dst)
+        return NULL;
       match = dst + recent_offs;
       COPY_64(dst, match);
       COPY_64(dst + 8, match + 8);
@@ -3714,9 +3778,11 @@ const byte *Mermaid_Mode0(byte *dst, size_t dst_size, byte *dst_ptr_end, byte *d
       length_stream += 1;
       length += 91;
 
-      if (off16_stream == off16_stream_end)
+      if (off16_stream == off16_stream_end || dst_end - dst < length)
         return NULL;
       match = dst - *off16_stream++;
+      if (match < dst_start)
+        return NULL;
       recent_offs = (match - dst);
       do {
         COPY_64(dst, match);
@@ -3738,6 +3804,8 @@ const byte *Mermaid_Mode0(byte *dst, size_t dst_size, byte *dst_ptr_end, byte *d
       }
       length_stream += 1;
       length += 29;
+      if (dst_end - dst < length)
+        return NULL;
       if (off32_stream == off32_stream_end)
         return NULL;
       match = dst_begin - *off32_stream++;
@@ -3797,6 +3865,8 @@ const byte *Mermaid_Mode1(byte *dst, size_t dst_size, byte *dst_ptr_end, byte *d
   dst += startoff;
 
   while (cmd_stream < cmd_stream_end) {
+    if (dst > dst_end || off16_stream > off16_stream_end)
+      return NULL;
     uintptr_t flag = *cmd_stream++;
     if (flag >= 24) {
       intptr_t new_dist = *off16_stream;
@@ -3807,6 +3877,8 @@ const byte *Mermaid_Mode1(byte *dst, size_t dst_size, byte *dst_ptr_end, byte *d
       lit_stream += litlen;
       recent_offs ^= use_distance & (recent_offs ^ -new_dist);
       off16_stream = (uint16*)((uintptr_t)off16_stream + (use_distance & 2));
+      if (recent_offs < dst_start - dst)
+        return NULL;
       match = dst + recent_offs;
       COPY_64(dst, match);
       COPY_64(dst + 8, match + 8);
@@ -3866,9 +3938,11 @@ const byte *Mermaid_Mode1(byte *dst, size_t dst_size, byte *dst_ptr_end, byte *d
       length_stream += 1;
       length += 91;
       
-      if (off16_stream == off16_stream_end)
+      if (off16_stream == off16_stream_end || dst_end - dst < length)
         return NULL;
       match = dst - *off16_stream++;
+      if (match < dst_start)
+        return NULL;
       recent_offs = (match - dst);
       do {
         COPY_64(dst, match);
@@ -3890,6 +3964,8 @@ const byte *Mermaid_Mode1(byte *dst, size_t dst_size, byte *dst_ptr_end, byte *d
       }
       length_stream += 1;
       length += 29;
+      if (dst_end - dst < length)
+        return NULL;
 
       if (off32_stream == off32_stream_end)
         return NULL;
@@ -3947,11 +4023,11 @@ bool Mermaid_ProcessLzRuns(int mode,
     
     if (iteration == 0) {
       lz->off32_stream = lz->off32_stream_1;
-      lz->off32_stream_end = lz->off32_stream_1 + lz->off32_size_1 * 4;
+      lz->off32_stream_end = lz->off32_stream_1 + lz->off32_size_1;
       lz->cmd_stream_end = lz->cmd_stream + lz->cmd_stream_2_offs;
     } else {
       lz->off32_stream = lz->off32_stream_2;
-      lz->off32_stream_end = lz->off32_stream_2 + lz->off32_size_2 * 4;
+      lz->off32_stream_end = lz->off32_stream_2 + lz->off32_size_2;
       lz->cmd_stream_end = lz->cmd_stream + lz->cmd_stream_2_offs_end;
       lz->cmd_stream += lz->cmd_stream_2_offs;
     }
@@ -4113,9 +4189,7 @@ bool Kraken_DecodeStep(struct KrakenDecoder *dec,
     return true;
   }
 
-  if (dec->hdr.use_checksums &&
-     (Kraken_GetCrc(src, qhdr.compressed_size) & 0xFFFFFF) != qhdr.checksum)
-    return false;
+  // TODO: check qhdr.checksum when dec->hdr.use_checksums is set
 
   if (qhdr.compressed_size == dst_bytes_left) {
     memmove(dst_start + offset, src, dst_bytes_left);
@@ -4124,12 +4198,16 @@ bool Kraken_DecodeStep(struct KrakenDecoder *dec,
     return true;
   }
 
+  // LZNA and BitKnit keep their state in the scratch memory, the others overwrite it
+  bool has_state = dec->state_type == dec->hdr.decoder_type && !dec->hdr.restart_decoder;
+  dec->state_type = dec->hdr.decoder_type;
+
   if (dec->hdr.decoder_type == 6) {
     n = Kraken_DecodeQuantum(dst_start + offset, dst_start + offset + dst_bytes_left, dst_start,
                          src, src + qhdr.compressed_size,
                          dec->scratch, dec->scratch + dec->scratch_size);
   } else if (dec->hdr.decoder_type == 5) {
-    if (dec->hdr.restart_decoder) {
+    if (!has_state) {
       dec->hdr.restart_decoder = false;
       LZNA_InitLookup((struct LznaState*)dec->scratch);
     }
@@ -4137,7 +4215,7 @@ bool Kraken_DecodeStep(struct KrakenDecoder *dec,
                               src, src + qhdr.compressed_size,
                               (struct LznaState*)dec->scratch);
   } else if (dec->hdr.decoder_type == 11) {
-    if (dec->hdr.restart_decoder) {
+    if (!has_state) {
       dec->hdr.restart_decoder = false;
       BitknitState_Init((struct BitknitState*)dec->scratch);
     }
@@ -4163,37 +4241,47 @@ bool Kraken_DecodeStep(struct KrakenDecoder *dec,
   return true;
 }
 
-int Kraken_Decompress(const byte *src, size_t src_len, byte *dst, size_t dst_len) {
+// dst needs SAFE_SPACE more bytes than dst_len and src READ_PADDING. decoded is set on errors too.
+static int Kraken_DecompressPadded(const byte *src, size_t src_len, byte *dst, size_t dst_len, size_t *decoded) {
   KrakenDecoder *dec = Kraken_Create();
   int offset = 0;
+  *decoded = 0;
+  if (!dec)
+    return -1;
   while (dst_len != 0) {
-    if (!Kraken_DecodeStep(dec, dst, offset, dst_len, src, src_len))
-      goto FAIL;
-    if (dec->src_used == 0)
-      goto FAIL;
+    if (!Kraken_DecodeStep(dec, dst, offset, dst_len, src, src_len) || dec->src_used == 0)
+      return -1;
     src += dec->src_used;
     src_len -= dec->src_used;
     dst_len -= dec->dst_used;
     offset += dec->dst_used;
+    *decoded = offset;
   }
-  if (src_len != 0)
-    goto FAIL;
-  Kraken_Destroy(dec);
-  return offset;
-FAIL:
-  Kraken_Destroy(dec);
-  return -1;
+  return src_len != 0 ? -1 : offset;
+}
+
+int Kraken_Decompress(const byte *src, size_t src_len, byte *dst, size_t dst_len) {
+  if (src_len == 0 || dst_len > 0x7FFFFFFF)
+    return -1;
+  byte *output = block_buffer.Get(dst_len + SAFE_SPACE + src_len + READ_PADDING);
+  if (!output)
+    return -1;
+  byte *input = output + dst_len + SAFE_SPACE;
+  memcpy(input, src, src_len);
+  size_t decoded;
+  int result = Kraken_DecompressPadded(input, src_len, output, dst_len, &decoded);
+  memcpy(dst, output, decoded);
+  memset(dst + decoded, 0, dst_len - decoded);
+  block_buffer.Trim(1 << 20);
+  return result;
 }
 
 extern "C" {
     OOZ_DLL_PUBLIC int Ooz_Decompress(uint8_t const* src_buf, int src_len, uint8_t* dst, size_t dst_size,
         int, int, int, uint8_t*, size_t, void*, void*, void*, size_t, int) {
-        return Kraken_Decompress(src_buf, src_len, dst, dst_size);
+        return src_len <= 0 ? -1 : Kraken_Decompress(src_buf, src_len, dst, dst_size);
     }
 }
-
-// The decompressor will write outside of the target buffer.
-#define SAFE_SPACE 64
 
 #if !OOZ_BUILD_DLL
 

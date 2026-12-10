@@ -339,6 +339,8 @@ size_t Bitknit_Decode(const byte *src, const byte *src_end, byte *dst, byte *dst
   }
   
   while (dst + 4 < dst_end) {
+    if (src > src_end)
+      return 0;
     uint32 sym = BitknitLiteral_Lookup(litmodel[(intptr_t)dst & 3], &bits);
     RENORMALIZE();
 
@@ -392,6 +394,9 @@ size_t Bitknit_Decode(const byte *src, const byte *src_end, byte *dst, byte *dst
       recent_dist_mask = (recent_dist_mask & mask) | ((idx + 8 * recent_dist_mask) & ~mask);
     }
     
+    if (match_dist > (size_t)(dst - dst_start) || copy_length > dst_end - dst || src > src_end)
+      return 0;
+
     if (match_dist >= 8) {
       BitknitCopyLongDist(dst, match_dist, copy_length);
     } else {

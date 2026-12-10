@@ -493,6 +493,8 @@ int LZNA_DecodeQuantum(byte *dst, byte *dst_end, byte *dst_start,
     dst_offs += 1;
   }
   while (dst < dst_end) {
+    if ((const byte*)tab.src > src_end)
+      return -1;
     match_val = *(dst - dist);
 
     if (LznaRead1Bit(&tab, &lut->is_literal[(dst_offs & 7) + 8 * state], 13, 5)) {
@@ -507,6 +509,8 @@ int LZNA_DecodeQuantum(byte *dst, byte *dst_end, byte *dst_start,
           // Copy count 3-4
           length = 3 + LznaRead1Bit(&tab, &lut->short_length[state][dst_offs & 3], 14, 4);
           dist = LznaReadNearDistance(&tab, lut, &lut->near_dist[length - 3]);
+          if (dist > (size_t)(dst - dst_start))
+            return -1;
           dst[0] = (dst - dist)[0];
           dst[1] = (dst - dist)[1];
           dst[2] = (dst - dist)[2];
@@ -515,6 +519,8 @@ int LZNA_DecodeQuantum(byte *dst, byte *dst_end, byte *dst_start,
           // Copy count 5-12
           length = 5 + LznaRead3bit(&tab, &lut->medium_length);
           dist = LznaReadFarDistance(&tab, lut);
+          if (dist > (size_t)(dst - dst_start))
+            return -1;
           if (dist >= 8) {
             ((uint64*)dst)[0] = ((uint64*)(dst - dist))[0];
             ((uint64*)dst)[1] = ((uint64*)(dst - dist))[1];
@@ -525,6 +531,8 @@ int LZNA_DecodeQuantum(byte *dst, byte *dst_end, byte *dst_start,
           // Copy count 13-
           length = LznaReadLength(&tab, &lut->long_length, dst_offs) + 13;
           dist = LznaReadFarDistance(&tab, lut);
+          if (dist > (size_t)(dst - dst_start) || length > dst_end + 8 - dst)
+            return -1;
           if (dist >= 8)
             LznaCopyLongDist(dst, dist, length);
           else
@@ -545,6 +553,8 @@ int LZNA_DecodeQuantum(byte *dst, byte *dst_end, byte *dst_start,
         lut->match_history[3 + idx] = lut->match_history[2 + idx];
         lut->match_history[2 + idx] = lut->match_history[1 + idx];
         lut->match_history[4] = dist;
+        if (dist > (size_t)(dst - dst_start))
+          return -1;
         dst[0] = *(dst - dist + 0);
         dst[1] = *(dst - dist + 1);
         state = (state >= 7) ? 11 : 8;
@@ -557,9 +567,13 @@ int LZNA_DecodeQuantum(byte *dst, byte *dst_end, byte *dst_start,
         lut->match_history[3 + idx] = lut->match_history[2 + idx];
         lut->match_history[2 + idx] = lut->match_history[1 + idx];
         lut->match_history[4] = dist;
+        if (dist > (size_t)(dst - dst_start))
+          return -1;
         if (x & 1) {
           // Copy 11- bytes from recent distance
           length = 11 + LznaReadLength(&tab, &lut->long_length_recent, dst_offs);
+          if (length > dst_end + 8 - dst)
+            return -1;
           if (dist >= 8) {
             LznaCopyLongDist(dst, dist, length);
           } else {
