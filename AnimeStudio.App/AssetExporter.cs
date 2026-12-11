@@ -407,7 +407,7 @@ namespace AnimeStudio.App
         {
             if (!TryExportFile(exportPath, item, ".anim", out var exportFullPath))
                 return false;
-            WriteText(exportFullPath, output => Read<AnimationClip>(item).WriteText(output));
+            WriteText(exportFullPath, output => Read<AnimationClip>(item).WriteText(output, assemblies: context.AssemblyLoader));
             return true;
         }
 

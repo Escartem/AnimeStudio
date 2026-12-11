@@ -14,157 +14,29 @@ namespace AnimeStudio
         public static Quaternion DefaultQuaternionWeight => new Quaternion(1.0f / 3.0f, 1.0f / 3.0f, 1.0f / 3.0f, 1.0f / 3.0f);
 
         #region AnimationClip
-        public static IEnumerable<GameObject> FindRoots(this AnimationClip clip)
-        {
-            foreach (var asset in clip.assetsFile.assetsManager.assetsFileList.SelectMany(x => x.EnumerateObjects(ClassIDType.Animator, ClassIDType.Animation)))
-            {
-                switch (asset.type)
-                {
-                    case ClassIDType.Animator:
-                        Animator animator = (Animator)asset;
-                        if (clip.IsAnimatorContainsClip(animator))
-                        {
-                            if (animator.m_GameObject.TryGet(out var go))
-                            {
-                                yield return go;
-                            }
-                        }
-                        break;
-
-                    case ClassIDType.Animation:
-                        Animation animation = (Animation)asset;
-                        if (clip.IsAnimationContainsClip(animation))
-                        {
-                            if (animation.m_GameObject.TryGet(out var go))
-                            {
-                                yield return go;
-                            }
-                        }
-                        break;
-                }
-            }
-
-            yield break;
-        }
-        public static Dictionary<uint, string> FindTOS(this AnimationClip clip, AnimationClipBindingConstant bindings)
-        {
-            var tos = new Dictionary<uint, string>() { { 0, string.Empty } };
-            foreach (var asset in clip.assetsFile.assetsManager.assetsFileList.SelectMany(x => x.EnumerateObjects(ClassIDType.Avatar, ClassIDType.Animator, ClassIDType.Animation)).OrderBy(x => x.type).ToArray())
-            {
-                switch (asset.type)
-                {
-                    case ClassIDType.Avatar:
-                        var avatar = asset as Avatar;
-                        if (AddAvatarTOS(avatar, bindings, tos))
-                        {
-                            return tos;
-                        }
-                        break;
-                    case ClassIDType.Animator:
-                        var animator = asset as Animator;
-                        if (clip.IsAnimatorContainsClip(animator))
-                        {
-                            if (AddAnimatorTOS(animator, bindings, tos))
-                            {
-                                return tos;
-                            }
-                        }
-                        break;
-                    case ClassIDType.Animation:
-                        var animation = asset as Animation;
-                        if (clip.IsAnimationContainsClip(animation))
-                        {
-                            if (AddAnimationTOS(animation, bindings, tos))
-                            {
-                                return tos;
-                            }
-                        }
-                        break;
-                }
-            }
-            return tos;
-        }
-        private static bool AddAvatarTOS(Avatar avatar, AnimationClipBindingConstant bindings, Dictionary<uint, string> tos)
-        {
-            return AddTOS(bindings, avatar.m_TOS, tos);
-        }
-        private static bool AddAnimatorTOS(Animator animator, AnimationClipBindingConstant bindings, Dictionary<uint, string> tos)
-        {
-            if (animator.m_Avatar.TryGet(out var avatar))
-            {
-                if (AddAvatarTOS(avatar, bindings, tos))
-                {
-                    return true;
-                }
-            }
-
-            Dictionary<uint, string> animatorTOS = animator.BuildTOS();
-            return animatorTOS != null && AddTOS(bindings, animatorTOS, tos);
-        }
-        private static bool AddAnimationTOS(Animation animation, AnimationClipBindingConstant bindings, Dictionary<uint, string> tos)
-        {
-            if (animation.m_GameObject.TryGet(out var go))
-            {
-                Dictionary<uint, string> animationTOS = go.BuildTOS();
-                return AddTOS(bindings, animationTOS, tos);
-            }
-            return false;
-        }
-        private static bool AddTOS(AnimationClipBindingConstant bindings, Dictionary<uint, string> src, Dictionary<uint, string> dest)
-        {
-            int tosCount = bindings.genericBindings.Count;
-            for (int i = 0; i < tosCount; i++)
-            {
-                var binding = bindings.genericBindings[i];
-                if (src.TryGetValue(binding.path, out string path))
-                {
-                    dest[binding.path] = path;
-                    if (dest.Count == tosCount)
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-        private static bool IsAnimationContainsClip(this AnimationClip clip, Animation animation)
-        {
-            return animation.IsContainsAnimationClip(clip);
-        }
-        private static bool IsAnimatorContainsClip(this AnimationClip clip, Animator animator)
-        {
-            if (animator.m_Controller.TryGet(out var runtime))
-            {
-                return runtime.IsContainsAnimationClip(clip);
-            }
-            else
-            {
-                return false;
-            }
-        }
-        public static string Convert(this AnimationClip clip)
+        public static string Convert(this AnimationClip clip, AssemblyLoader assemblies = null)
         {
             using var output = new StringWriter();
-            clip.WriteText(output);
+            clip.WriteText(output, assemblies: assemblies);
             return output.ToString();
         }
 
-        // maxLength is only for a StringWriter
-        public static void WriteText(this AnimationClip clip, TextWriter output, int maxLength = int.MaxValue)
+        // maxLength is only for a StringWriter, the assemblies have the names of the script fields it animates
+        public static void WriteText(this AnimationClip clip, TextWriter output, int maxLength = int.MaxValue, AssemblyLoader assemblies = null)
         {
             var document = new YAMLDocument();
             var root = document.CreateMappingRoot();
             root.Tag = ((int)ClassIDType.AnimationClip).ToString();
             root.Anchor = ((int)ClassIDType.AnimationClip * 100000).ToString();
-            root.Add(ClassIDType.AnimationClip.ToString(), clip.ExportYAML(clip.version));
+            root.Add(ClassIDType.AnimationClip.ToString(), clip.ExportYAML(clip.version, assemblies));
             var writer = new YAMLWriter { MaxLength = maxLength };
             writer.AddDocument(document);
             writer.Write(output);
         }
 
-        public static YAMLMappingNode ExportYAML(this AnimationClip clip, int[] version)
+        public static YAMLMappingNode ExportYAML(this AnimationClip clip, int[] version, AssemblyLoader assemblies = null)
         {
-            var converted = !clip.m_Legacy || clip.m_MuscleClip != null ? AnimationClipConverter.Process(clip) : null;
+            var converted = !clip.m_Legacy || clip.m_MuscleClip != null ? AnimationClipConverter.Process(clip, assemblies) : null;
             YAMLNode Curves<T>(List<T> curves, List<T> fromMuscles) where T : IYAMLExportable =>
                 (fromMuscles ?? new List<T>()).Union(curves ?? new List<T>()).ToList().ExportYAML(version);
 
@@ -209,82 +81,6 @@ namespace AnimeStudio
         #endregion
 
         #region Others
-        private static bool IsContainsAnimationClip(this Animation animation, AnimationClip clip)
-        {
-            foreach (PPtr<AnimationClip> ptr in animation.m_Animations)
-            {
-                if (ptr.TryGet(out var animationClip) && animationClip.Equals(clip))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-        
-        private static Dictionary<uint, string> BuildTOS(this Animator animator)
-        {
-            if (animator.version[0] > 4 || (animator.version[0] == 4 && animator.version[1] >= 3))
-            {
-                if (animator.m_HasTransformHierarchy)
-                {
-                    if (animator.m_GameObject.TryGet(out var go))
-                    {
-                        return go.BuildTOS();
-                    }
-                }
-                else
-                {
-                    return new Dictionary<uint, string>() { { 0, string.Empty } };
-                }
-            }
-            else
-            {
-                if (animator.m_GameObject.TryGet(out var go))
-                {
-                    return go.BuildTOS();
-                }
-            }
-            return null;
-        }
-        private static Dictionary<uint, string> BuildTOS(this GameObject gameObject)
-        {
-            Dictionary<uint, string> tos = new Dictionary<uint, string>() { { 0, string.Empty } };
-            gameObject.BuildTOS(string.Empty, tos);
-            return tos;
-        }
-        private static void BuildTOS(this GameObject parent, string parentPath, Dictionary<uint, string> tos)
-        {
-            Transform transform = parent.m_Transform;
-            foreach (PPtr<Transform> childPtr in transform.m_Children)
-            {
-                if (childPtr.TryGet(out var childTransform))
-                {
-                    if (childTransform.m_GameObject.TryGet(out var child))
-                    {
-                        string path = parentPath != string.Empty ? parentPath + '/' + child.m_Name : child.m_Name;
-                        var pathHash = CRC.CalculateDigestUTF8(path);
-                        tos[pathHash] = path;
-                        BuildTOS(child, path, tos);
-                    }
-                }
-            }
-        }
-
-        
-        private static bool IsContainsAnimationClip(this RuntimeAnimatorController runtimeAnimatorController, AnimationClip clip)
-        {
-            if (runtimeAnimatorController is AnimatorController animatorController)
-            {
-                foreach (PPtr<AnimationClip> ptr in animatorController.m_AnimationClips)
-                {
-                    if (ptr.TryGet(out var animationClip) && animationClip.Equals(clip))
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
         public static int GetDimension(this GenericBinding binding)
         {
             return binding.attribute == 2 ? 4 : 3;

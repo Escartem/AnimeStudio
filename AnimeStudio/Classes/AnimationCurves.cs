@@ -310,7 +310,8 @@ namespace AnimeStudio
         {
             if (obj is FloatCurve floatCurve)
             {
-                return attribute == floatCurve.attribute && path == floatCurve.path && classID == floatCurve.classID;
+                return attribute == floatCurve.attribute && path == floatCurve.path && classID == floatCurve.classID
+                    && script.m_FileID == floatCurve.script.m_FileID && script.m_PathID == floatCurve.script.m_PathID;
             }
             return false;
         }
@@ -398,23 +399,15 @@ namespace AnimeStudio
         {
             if (obj is PPtrCurve pptrCurve)
             {
-                return this == pptrCurve;
+                return attribute == pptrCurve.attribute && path == pptrCurve.path && classID == pptrCurve.classID
+                    && script.m_FileID == pptrCurve.script.m_FileID && script.m_PathID == pptrCurve.script.m_PathID;
             }
             return false;
         }
 
         public override int GetHashCode()
         {
-            int hash = 113;
-            unchecked
-            {
-                hash = hash + 457 * attribute.GetHashCode();
-                hash = hash * 433 + path.GetHashCode();
-                hash = hash * 223 + classID.GetHashCode();
-                hash = hash * 911 + script.GetHashCode();
-                hash = hash * 342 + flags.GetHashCode();
-            }
-            return hash;
+            return System.HashCode.Combine(attribute, path, classID, script.m_FileID, script.m_PathID);
         }
     }
 }

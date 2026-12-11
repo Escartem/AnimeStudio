@@ -100,11 +100,22 @@ namespace AnimeStudio
             lock (gate)
             {
                 m_MonoBehaviour.m_Script.TryGet(out var script);
-                var key = (script == null ? string.Empty : $"{script.m_AssemblyName}:{NameOf(script)}", string.Join('.', m_MonoBehaviour.version));
-                if (!trees.TryGetValue(key, out var tree))
-                    trees[key] = tree = new ScriptTree(this) { m_Nodes = MonoBehaviourConverter.ToNodes(m_MonoBehaviour.version, script == null ? null : Find(script)) };
-                return tree;
+                return TreeOf(script, m_MonoBehaviour.version);
             }
+        }
+
+        public TypeTree TreeOf(MonoScript script)
+        {
+            lock (gate)
+                return TreeOf(script, script.version);
+        }
+
+        private TypeTree TreeOf(MonoScript script, int[] version)
+        {
+            var key = (script == null ? string.Empty : $"{script.m_AssemblyName}:{NameOf(script)}", string.Join('.', version));
+            if (!trees.TryGetValue(key, out var tree))
+                trees[key] = tree = new ScriptTree(this) { m_Nodes = MonoBehaviourConverter.ToNodes(version, script == null ? null : Find(script)) };
+            return tree;
         }
 
         private sealed class ScriptTree(AssemblyLoader loader) : TypeTree

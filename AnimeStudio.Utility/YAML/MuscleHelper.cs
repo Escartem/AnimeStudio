@@ -31,10 +31,10 @@ namespace AnimeStudio
                 return _this;
             }
 
-            TDoFBoneType tdof = (TDoFBoneType)(_this - HumanoidMuscleType.TDoFBones);
-            TDoFBoneType fixedTdof = tdof.Update(version);
-            _this = HumanoidMuscleType.TDoFBones + (int)fixedTdof;
-            return _this;
+            // three axes for each bone
+            int delta = _this - HumanoidMuscleType.TDoFBones;
+            TDoFBoneType fixedTdof = ((TDoFBoneType)(delta / 3)).Update(version);
+            return HumanoidMuscleType.TDoFBones + (int)fixedTdof * 3 + delta % 3;
         }
 
         public static string ToAttributeString(this HumanoidMuscleType _this)

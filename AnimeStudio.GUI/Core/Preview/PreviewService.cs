@@ -148,7 +148,7 @@ namespace AnimeStudio.GUI.Core.Preview
                 case AnimationClip m_AnimationClip:
                     using (var text = new StringWriter())
                     {
-                        m_AnimationClip.WriteText(text, MaxText);
+                        m_AnimationClip.WriteText(text, MaxText, context.AssemblyLoader);
                         return new TextPreview(Cut(text.ToString()), CodeLanguage.Yaml);
                     }
                 case MiHoYoBinData m_MiHoYoBinData:

@@ -32,7 +32,8 @@ namespace AnimeStudio
         {
             var node = new YAMLMappingNode();
             node.Style = MappingStyle.Flow;
-            node.Add("fileID", m_FileID);
+            // like Unity, it's the ID of the object there
+            node.Add("fileID", m_PathID);
             return node;
         }
 
