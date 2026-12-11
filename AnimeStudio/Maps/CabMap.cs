@@ -61,11 +61,16 @@ namespace AnimeStudio
             var paths = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
             var relativePaths = paths.Select(x => Path.GetRelativePath(baseFolder, x)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var cabs = entries.Where(x => relativePaths.Contains(x.Value.Path)).ToLookup(x => x.Value.Path, x => x.Key, StringComparer.OrdinalIgnoreCase);
+            var names = cabs.Count < relativePaths.Count ? paths.Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase) : new HashSet<string>();
+            var cabsByName = entries.Where(x => names.Count > 0 && names.Contains(Path.GetFileName(x.Value.Path))).ToLookup(x => Path.GetFileName(x.Value.Path), x => x.Key, StringComparer.OrdinalIgnoreCase);
+            if (cabs.Count + cabsByName.Count == 0)
+                Logger.Warning($"The loaded CABMap has none of these files, the ones they depend on aren't loaded. It was made for {baseFolder}");
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var file in paths)
             {
                 offsets.TryAdd(file, new HashSet<long>());
-                AddOffsets(paths, cabs[Path.GetRelativePath(baseFolder, file)], visited);
+                var own = cabs[Path.GetRelativePath(baseFolder, file)];
+                AddOffsets(paths, own.Any() ? own : cabsByName[Path.GetFileName(file)], visited);
             }
             Logger.Verbose($"{paths.Count} files are loaded entirely, {offsets.Count - paths.Count} dependencies from their offsets");
             return offsets.Keys.ToArray();
