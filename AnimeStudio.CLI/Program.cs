@@ -123,16 +123,17 @@ namespace AnimeStudio.CLI
                     ContainerFilters = o.ContainerFilter,
                 };
 
-                // Load + CABMap builds the CABMap, CABMap alone loads it, existing scripts rely on it
+                // Load + CABMap builds the CABMap, CABMap alone uses the one that exists, existing scripts rely on it
                 if (o.MapOp.HasFlag(MapOpType.CABMap))
                 {
                     if (o.MapOp.HasFlag(MapOpType.Load))
                     {
                         BuildMaps(MapRequest(cabMap: true, assetMap: false));
                     }
-                    else
+                    else if (!CabMap.Load(o.MapName))
                     {
-                        CabMap.Load(o.MapName);
+                        Environment.ExitCode = 1;
+                        return;
                     }
                 }
                 if (o.MapOp.HasFlag(MapOpType.AssetMap))
@@ -150,7 +151,7 @@ namespace AnimeStudio.CLI
                 {
                     BuildMaps(MapRequest(cabMap: true, assetMap: true));
                 }
-                if (o.MapOp.Equals(MapOpType.None) || o.MapOp.HasFlag(MapOpType.Load))
+                if (o.MapOp is MapOpType.None or MapOpType.CABMap || o.MapOp.HasFlag(MapOpType.Load))
                 {
                     ExportFiles(context, o, files, classTypeFilter);
                 }

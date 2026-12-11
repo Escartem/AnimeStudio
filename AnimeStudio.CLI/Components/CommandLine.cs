@@ -192,7 +192,7 @@ namespace AnimeStudio.CLI
             };
             MapOp = new Option<MapOpType>("--map_op")
             {
-                Description = "Specify which map to build."
+                Description = "Specify which map to build. CABMap alone uses the one of --map_name to load the files the input depends on."
             };
             MapType = new Option<ExportListType>("--map_type")
             {
