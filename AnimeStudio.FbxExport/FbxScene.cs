@@ -249,7 +249,7 @@ namespace AnimeStudio.FbxExport
             return records;
         }
 
-        private string Describe(FbxObject o) => o == Root ? "Model::RootNode" : $"{o.NameClass}::{o.Name}";
+        private string Describe(FbxObject o) => o == Root ? "Model::RootNode" : $"{o.NameClass}::{o.Name.ReplaceLineEndings(" ")}";
 
         private FbxRecord HeaderExtension()
         {

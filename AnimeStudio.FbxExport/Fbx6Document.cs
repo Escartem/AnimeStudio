@@ -22,15 +22,15 @@ namespace AnimeStudio.FbxExport
         private void AssignNames()
         {
             // nodes and attributes share their names, clusters have their own
-            var used = new HashSet<string>(StringComparer.Ordinal);
-            string Unique(HashSet<string> set, string name)
+            var used = new Dictionary<string, int>(StringComparer.Ordinal);
+            string Unique(Dictionary<string, int> set, string name)
             {
-                if (set.Add(name))
+                if (set.TryAdd(name, 1))
                     return name;
-                for (var k = 1; ; k++)
+                while (true)
                 {
-                    var candidate = $"{name}_ncl1_{k}";
-                    if (set.Add(candidate))
+                    var candidate = $"{name}_ncl1_{set[name]++}";
+                    if (set.TryAdd(candidate, 1))
                         return candidate;
                 }
             }
@@ -39,7 +39,7 @@ namespace AnimeStudio.FbxExport
             foreach (var node in nodes.Where(n => n.Attribute != null))
                 names[node.Attribute] = Unique(used, node.Name);
 
-            var clusters = new HashSet<string>(StringComparer.Ordinal);
+            var clusters = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var cluster in scene.Objects.OfType<FbxCluster>())
                 names[cluster] = Unique(clusters, cluster.Name);
 
@@ -48,9 +48,10 @@ namespace AnimeStudio.FbxExport
                 if (attributes[i].Owner == null)
                     names[attributes[i]] = $"NodeAttribute {i}";
 
+            var skins = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var mesh in scene.Objects.OfType<FbxMesh>())
                 foreach (var skin in mesh.Incoming.Select(c => c.Source).OfType<FbxSkin>())
-                    names[skin] = "Skin " + mesh.Name;
+                    names[skin] = Unique(skins, "Skin " + mesh.Name);
         }
 
         private string NameOf(FbxObject o) => names.TryGetValue(o, out var n) ? n : o.Name;
@@ -224,7 +225,7 @@ namespace AnimeStudio.FbxExport
                     break;
                 case FbxMesh:
                     list.AddRange(Fbx6Properties.MeshAttribute);
-                    list.AddRange(channels.Select(c => new P60(c.Name, "Number", "AN", 0.0)));
+                    list.AddRange(channels.Select(c => new P60(c.Name, "Number", c.Animated ? "A+N" : "AN", 0.0)));
                     break;
             }
             Properties(r, list, p => p.Name switch
@@ -267,10 +268,21 @@ namespace AnimeStudio.FbxExport
             return r;
         }
 
-        // diffuse textures in material order, 6.1 connects them to the model
-        private static List<FbxTexture> NodeTextures(FbxNode node) => node.Materials
-            .SelectMany(m => m.Incoming.Where(c => c.Property == "DiffuseColor").Select(c => c.Source).OfType<FbxTexture>())
-            .Distinct().ToList();
+        private static readonly (string Property, string Element)[] TextureElements =
+        {
+            ("DiffuseColor", "LayerElementTexture"),
+            ("SpecularColor", "LayerElementSpecularTextures"),
+            ("NormalMap", "LayerElementNormalMapTextures"),
+            ("Bump", "LayerElementBumpTextures"),
+        };
+
+        private static FbxTexture TextureOf(FbxMaterial material, string property) =>
+            material.Incoming.FirstOrDefault(c => c.Property == property)?.Source as FbxTexture;
+
+        // 6.1 connects them to the model, the elements of the geometry say what they are for
+        private static List<FbxTexture> NodeTextures(FbxNode node) => TextureElements
+            .SelectMany(t => node.Materials.Select(m => TextureOf(m, t.Property)))
+            .Where(t => t != null).Distinct().ToList();
 
         private void Geometry(FbxRecord r, FbxNode node, FbxMesh mesh, List<FbxBlendShapeChannel> channels)
         {
@@ -295,7 +307,7 @@ namespace AnimeStudio.FbxExport
                 Element("LayerElementTangent", "", "Tangents", Xyz(mesh.Tangents));
             if (mesh.Colors != null)
                 Element("LayerElementColor", "", "Colors", mesh.Colors);
-            foreach (var group in mesh.UVs.GroupBy(u => u.TextureType).OrderBy(g => g.Key))
+            foreach (var group in mesh.UVs.GroupBy(u => u.Order).OrderBy(g => g.Key))
             {
                 var index = 0;
                 foreach (var uv in group.OrderBy(u => u.Layer))
@@ -320,20 +332,20 @@ namespace AnimeStudio.FbxExport
                 Values(e.Child("Materials"), mesh.PolygonMaterials.Select(m => m < materialCount ? m : -1));
             }
             var textures = NodeTextures(node);
-            if (textures.Count > 0)
+            var textureElements = new List<string>();
+            foreach (var (property, element) in TextureElements)
             {
-                var e = r.Child("LayerElementTexture", 0);
+                var perMaterial = node.Materials.Select(m => TextureOf(m, property) is { } t ? textures.IndexOf(t) : -1).ToList();
+                if (perMaterial.TrueForAll(t => t < 0))
+                    continue;
+                textureElements.Add(element);
+                var e = r.Child(element, 0);
                 e.Child("Version", 101);
                 e.Child("Name", "");
                 e.Child("MappingInformationType", "ByPolygon");
                 e.Child("ReferenceInformationType", "IndexToDirect");
                 e.Child("BlendMode", "Normal");
                 e.Child("TextureAlpha", 1.0);
-                var perMaterial = node.Materials.Select(m =>
-                {
-                    var t = m.Incoming.FirstOrDefault(c => c.Property == "DiffuseColor")?.Source as FbxTexture;
-                    return t == null ? -1 : textures.IndexOf(t);
-                }).ToList();
                 Values(e.Child("TextureId"), mesh.PolygonMaterials.Select(m => m >= 0 && m < materialCount ? perMaterial[m] : -1));
             }
 
@@ -353,11 +365,18 @@ namespace AnimeStudio.FbxExport
                 Ref("LayerElementMaterial", 0);
             if (mesh.Colors != null)
                 Ref("LayerElementColor", 0);
-            if (textures.Count > 0)
-                Ref("LayerElementTexture", 0);
-            foreach (var group in mesh.UVs.GroupBy(u => u.TextureType).OrderBy(g => g.Key))
-                foreach (var uv in group.Where(u => u.Layer == 0))
-                    Ref(uv.RecordName, 0);
+            foreach (var element in textureElements)
+                Ref(element, 0);
+            foreach (var layer in mesh.UVs.GroupBy(u => u.Layer).OrderBy(g => g.Key))
+            {
+                if (layer.Key > 0)
+                {
+                    l = r.Child("Layer", layer.Key);
+                    l.Child("Version", 100);
+                }
+                foreach (var uv in layer.OrderBy(u => u.Order))
+                    Ref(uv.RecordName, layer.Key);
+            }
 
             foreach (var channel in channels.Where(c => c.Shapes.Count > 0))
             {
@@ -557,10 +576,11 @@ namespace AnimeStudio.FbxExport
                 take.Child("ReferenceTime", start, stop);
                 Banner(take, "Models animation");
 
-                var curveNodes = stack.Layer.CurveNodes;
+                var curveNodes = stack.Layer.CurveNodes.ToHashSet();
+                List<FbxAnimCurveNode> CurveNodesOf(FbxObject o) => o.Incoming.Select(c => c.Source).OfType<FbxAnimCurveNode>().Where(curveNodes.Contains).ToList();
                 foreach (var node in nodes)
                 {
-                    var mine = curveNodes.Where(n => node.Incoming.Any(c => c.Source == n)).ToList();
+                    var mine = CurveNodesOf(node);
                     if (mine.Count == 0)
                         continue;
                     var model = take.Child("Model", Ref(node));
@@ -576,6 +596,9 @@ namespace AnimeStudio.FbxExport
                             Curve(ch.Child("Channel", "XYZ"[i].ToString()), curveNode.Curves[i], curveNode.Channels[i].Value);
                         ch.Child("LayerType", layerType);
                     }
+                    foreach (var shape in node.Mesh?.BlendShapes.SelectMany(b => b.Channels) ?? Enumerable.Empty<FbxBlendShapeChannel>())
+                        foreach (var curveNode in CurveNodesOf(shape))
+                            Curve(model.Child("Channel", shape.Name), curveNode.Curves[0], curveNode.Channels[0].Value);
                 }
                 Banner(take, "Generic nodes animation");
                 Banner(take, "Textures animation");

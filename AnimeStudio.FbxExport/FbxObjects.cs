@@ -22,6 +22,17 @@ namespace AnimeStudio.FbxExport
             7 => "LayerElementDisplacementUV",
             _ => "LayerElementUV",
         };
+
+        public int Order => TextureType switch
+        {
+            5 => 1,
+            4 => 2,
+            2 => 3,
+            1 => 4,
+            3 => 5,
+            6 or 7 => TextureType,
+            _ => 0,
+        };
     }
 
     internal sealed class FbxMesh : FbxObject
@@ -72,7 +83,7 @@ namespace AnimeStudio.FbxExport
                 e.Child("ReferenceInformationType", "Direct");
                 e.Child("Colors", Colors.ToArray());
             }
-            foreach (var group in UVs.GroupBy(u => u.TextureType).OrderBy(g => g.Key))
+            foreach (var group in UVs.GroupBy(u => u.Order).OrderBy(g => g.Key))
             {
                 var index = 0;
                 foreach (var uv in group.OrderBy(u => u.Layer))
@@ -118,7 +129,7 @@ namespace AnimeStudio.FbxExport
                     if (Colors != null)
                         Ref("LayerElementColor", 0);
                 }
-                foreach (var group in UVs.GroupBy(u => u.TextureType).OrderBy(g => g.Key))
+                foreach (var group in UVs.GroupBy(u => u.Order).OrderBy(g => g.Key))
                 {
                     var index = 0;
                     foreach (var uv in group.OrderBy(u => u.Layer))
