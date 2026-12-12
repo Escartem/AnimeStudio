@@ -379,7 +379,7 @@ namespace AnimeStudio
             {
                 buff[i] = 0;
                 buff[i + 1] = 0;
-                buff[i + 2] = (byte)Math.Round(Half.ToHalf(image_data, i / 2) * 255f);
+                buff[i + 2] = ToByte(Half.ToHalf(image_data, i / 2));
                 buff[i + 3] = 255;
             }
             return true;
@@ -390,8 +390,8 @@ namespace AnimeStudio
             for (var i = 0; i < outPutSize; i += 4)
             {
                 buff[i] = 0;
-                buff[i + 1] = (byte)Math.Round(Half.ToHalf(image_data, i + 2) * 255f);
-                buff[i + 2] = (byte)Math.Round(Half.ToHalf(image_data, i) * 255f);
+                buff[i + 1] = ToByte(Half.ToHalf(image_data, i + 2));
+                buff[i + 2] = ToByte(Half.ToHalf(image_data, i));
                 buff[i + 3] = 255;
             }
             return true;
@@ -401,10 +401,10 @@ namespace AnimeStudio
         {
             for (var i = 0; i < outPutSize; i += 4)
             {
-                buff[i] = (byte)Math.Round(Half.ToHalf(image_data, i * 2 + 4) * 255f);
-                buff[i + 1] = (byte)Math.Round(Half.ToHalf(image_data, i * 2 + 2) * 255f);
-                buff[i + 2] = (byte)Math.Round(Half.ToHalf(image_data, i * 2) * 255f);
-                buff[i + 3] = (byte)Math.Round(Half.ToHalf(image_data, i * 2 + 6) * 255f);
+                buff[i] = ToByte(Half.ToHalf(image_data, i * 2 + 4));
+                buff[i + 1] = ToByte(Half.ToHalf(image_data, i * 2 + 2));
+                buff[i + 2] = ToByte(Half.ToHalf(image_data, i * 2));
+                buff[i + 3] = ToByte(Half.ToHalf(image_data, i * 2 + 6));
             }
             return true;
         }
@@ -415,7 +415,7 @@ namespace AnimeStudio
             {
                 buff[i] = 0;
                 buff[i + 1] = 0;
-                buff[i + 2] = (byte)Math.Round(BitConverter.ToSingle(image_data, i) * 255f);
+                buff[i + 2] = ToByte(BitConverter.ToSingle(image_data, i));
                 buff[i + 3] = 255;
             }
             return true;
@@ -426,8 +426,8 @@ namespace AnimeStudio
             for (var i = 0; i < outPutSize; i += 4)
             {
                 buff[i] = 0;
-                buff[i + 1] = (byte)Math.Round(BitConverter.ToSingle(image_data, i * 2 + 4) * 255f);
-                buff[i + 2] = (byte)Math.Round(BitConverter.ToSingle(image_data, i * 2) * 255f);
+                buff[i + 1] = ToByte(BitConverter.ToSingle(image_data, i * 2 + 4));
+                buff[i + 2] = ToByte(BitConverter.ToSingle(image_data, i * 2));
                 buff[i + 3] = 255;
             }
             return true;
@@ -437,13 +437,16 @@ namespace AnimeStudio
         {
             for (var i = 0; i < outPutSize; i += 4)
             {
-                buff[i] = (byte)Math.Round(BitConverter.ToSingle(image_data, i * 4 + 8) * 255f);
-                buff[i + 1] = (byte)Math.Round(BitConverter.ToSingle(image_data, i * 4 + 4) * 255f);
-                buff[i + 2] = (byte)Math.Round(BitConverter.ToSingle(image_data, i * 4) * 255f);
-                buff[i + 3] = (byte)Math.Round(BitConverter.ToSingle(image_data, i * 4 + 12) * 255f);
+                buff[i] = ToByte(BitConverter.ToSingle(image_data, i * 4 + 8));
+                buff[i + 1] = ToByte(BitConverter.ToSingle(image_data, i * 4 + 4));
+                buff[i + 2] = ToByte(BitConverter.ToSingle(image_data, i * 4));
+                buff[i + 3] = ToByte(BitConverter.ToSingle(image_data, i * 4 + 12));
             }
             return true;
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static byte ToByte(float value) => (byte)MathF.Round(Math.Clamp(value, 0f, 1f) * 255f);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static byte ClampByte(int x)
@@ -491,9 +494,9 @@ namespace AnimeStudio
                 var b = n >> 18 & 0x1ff;
                 var g = n >> 9 & 0x1ff;
                 var r = n & 0x1ff;
-                buff[i] = (byte)Math.Round(b * scalef * 255f);
-                buff[i + 1] = (byte)Math.Round(g * scalef * 255f);
-                buff[i + 2] = (byte)Math.Round(r * scalef * 255f);
+                buff[i] = ToByte((float)(b * scalef));
+                buff[i + 1] = ToByte((float)(g * scalef));
+                buff[i + 2] = ToByte((float)(r * scalef));
                 buff[i + 3] = 255;
             }
             return true;
