@@ -43,7 +43,7 @@ namespace AnimeStudio.FbxCheck
         private Vector3 Vector(float range) => new(Value(range), Value(range), Value(range));
         private Color Color() => Chance(0.3) ? new Color(1, 1, 1, 1) : new Color(random.NextSingle(), random.NextSingle(), random.NextSingle(), 1);
 
-        private string Name(string prefix, int i) => $"{prefix}{(Chance(0.2) ? " a.b" : "")}{(Chance(0.1) ? "\u00e9\u5b57" : "")}{(Chance(0.1) ? ":|x" : "")}_{i}";
+        private string Name(string prefix, int i) => $"{prefix}{(Chance(0.2) ? " a.b" : "")}{(Chance(0.1) ? "\u00e9\u5b57" : "")}{(Chance(0.1) ? ":|x" : "")}{(i == 7 ? " \"q\" &quot;\r\n" : "")}_{i}";
 
         private Quaternion Rotation()
         {

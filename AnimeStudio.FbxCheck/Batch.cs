@@ -61,7 +61,7 @@ namespace AnimeStudio.FbxCheck
                     config = new ExportConfig
                     {
                         Uvs = uvs,
-                        FbxVersion = 1 + group.Key % 5,
+                        FbxVersion = 2 + group.Key % 4, // the SDK drops the shape animations before 7.2
                         CastToBone = group.Key is 2 or 5,
                         ExportAllNodes = group.Key is not (3 or 5),
                         EulerFilter = group.Key != 4,
@@ -254,13 +254,26 @@ namespace AnimeStudio.FbxCheck
             // it goes through the last key of the curves in an odd way
             foreach (var take in sdk.Concat(managed).Where(x => x.Name == "Takes").SelectMany(x => x.Children))
                 take.Children.RemoveAll(x => x.Name is "LocalTime" or "ReferenceTime");
+            // with Y at 90 degrees several X and Z are the same rotation, the Euler filter goes on from there
+            foreach (var (x, y) in RotationCurves(sdk, a).Zip(RotationCurves(managed, b)))
+            {
+                var locked = false;
+                for (var i = 0; i < x[0].Length && x.Zip(y).All(c => c.First.Length == x[0].Length && c.Second.Length == x[0].Length); i++)
+                {
+                    var (p, q) = (FbxMath.EulerToQuaternion(new Vector3(x[0][i], x[1][i], x[2][i])), FbxMath.EulerToQuaternion(new Vector3(y[0][i], y[1][i], y[2][i])));
+                    locked |= Math.Abs(Math.Abs(x[1][i]) - 90) < 1e-3;
+                    if (locked && Math.Abs(p.X * q.X + p.Y * q.Y + p.Z * q.Z + p.W * q.W) > 1 - 1e-6)
+                        for (var c = 0; c < 3; c++)
+                            y[c][i] = x[c][i];
+                }
+            }
             foreach (var (x, y) in a.Zip(b).SelectMany(p => p.First.Name != "Geometry" ? Array.Empty<(FbxRecord, FbxRecord)>()
                 : (string)p.First.Values[2] == "Shape" ? new[] { p } : p.First.Children.Where(c => c.Name == "Shape").Zip(p.Second.Children.Where(c => c.Name == "Shape")).ToArray()))
             {
                 T Get<T>(FbxRecord r, string name) where T : class => r.Children.Find(c => c.Name == name)?.Values[0] as T;
                 var (indexes, vertices, normals) = (Get<int[]>(y, "Indexes"), Get<double[]>(y, "Vertices"), Get<double[]>(y, "Normals"));
                 var kept = Get<int[]>(x, "Indexes").ToHashSet();
-                if (kept.Count == 1 && kept.Contains(0) && !indexes.Contains(0) && Get<double[]>(x, "Vertices").All(v => v == 0) && indexes.Length > 0 && vertices.All(v => Math.Abs(v) < 1e-6))
+                if (kept.Count == 1 && kept.Contains(0) && Get<double[]>(x, "Vertices").All(v => v == 0) && Get<double[]>(x, "Normals")?.Any(v => v != 0) != true && indexes.Length > 0 && vertices.All(v => Math.Abs(v) < 1e-6))
                     (indexes, vertices, normals) = (new int[1], new double[3], normals != null ? new double[3] : null);
                 var keep = Enumerable.Range(0, indexes.Length).Where(i => kept.Contains(indexes[i]) || vertices.AsSpan(i * 3, 3).ToArray().Any(v => Math.Abs(v) >= 1e-6)).ToArray();
                 y.Children.Find(c => c.Name == "Indexes").Values[0] = keep.Select(i => indexes[i]).ToArray();
@@ -268,6 +281,13 @@ namespace AnimeStudio.FbxCheck
                 if (normals != null)
                     y.Children.Find(c => c.Name == "Normals").Values[0] = keep.SelectMany(i => normals.AsSpan(i * 3, 3).ToArray()).ToArray();
             }
+        }
+
+        private static List<float[][]> RotationCurves(List<FbxRecord> file, List<FbxRecord> objects)
+        {
+            var curves = objects.Where(x => x.Name == "AnimationCurve").ToDictionary(x => (long)x.Values[0], x => x.Children.Find(c => c.Name == "KeyValueFloat").Values[0] as float[]);
+            var links = file.Find(x => x.Name == "Connections").Children.Where(x => curves.ContainsKey((long)x.Values[1])).ToLookup(x => (long)x.Values[2], x => curves[(long)x.Values[1]]);
+            return objects.Where(x => x.Name == "AnimationCurveNode" && x.Values[1].ToString().Split('\0')[0] == "R").Select(x => links[(long)x.Values[0]].ToArray()).Where(x => x.Length == 3).ToList();
         }
 
         private static bool Compare(string sdkPath, string managedPath, Action<string, string, string> report)
