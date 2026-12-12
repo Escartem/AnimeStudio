@@ -155,7 +155,7 @@ namespace AnimeStudio.FbxExport
             _ => Convert.ToString(value, CultureInfo.InvariantCulture),
         };
 
-        private static string Escape(string s) => s.Replace("\"", "&quot;");
+        private static string Escape(string s) => s.Replace("\"", "&quot;").Replace("\r", "&cr;").Replace("\n", "&lf;");
 
         // like printf("%.{precision}g")
         internal static string FormatG(double value, int precision)
