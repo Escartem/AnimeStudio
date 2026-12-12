@@ -25,6 +25,8 @@ namespace AnimeStudio.Shaders
         // goes in place of the variable when it's only read once
         public HlslExpression Value;
         public HlslExpression Origin;
+        // the only value it gets, what it reads can have changed since
+        public HlslExpression Definition;
 
         public int Size => Slots.Length;
         public int SlotOf(int component) => Array.IndexOf(Slots, component);
@@ -115,6 +117,9 @@ namespace AnimeStudio.Shaders
             }
             if (Type == HlslType.Bool)
                 return Choose(this, new HlslLiteral(type, uint.MaxValue), Zero(type));
+            // an integer among floats would become 0 on the way
+            if (Type == HlslType.Float && this is HlslVector vector && Array.Exists(vector.Parts, x => x is HlslLiteral))
+                return HlslVector.Create(Array.ConvertAll(vector.Parts, x => x.As(type)));
             if (type == HlslType.Float)
                 return new HlslCall("asfloat", type, true, this);
             if (Type == HlslType.Float)

@@ -6,9 +6,11 @@ namespace AnimeStudio.Shaders
 {
     internal sealed partial class HlslFunction
     {
+        private bool isTyping;
 
         private void FindTypes()
         {
+            isTyping = true;
             var all = flow.Variables.Concat(arrays.Values).ToList();
             for (var changed = true; changed;)
             {
@@ -19,6 +21,8 @@ namespace AnimeStudio.Shaders
                     foreach (var definition in variable.Definitions)
                         type = Join(type, ResultType(code[definition], variable.Slots));
                     if (type == HlslType.Bool && variable.Definitions.Exists(x => HoldsNumber(code[x], variable.Slots)))
+                        type = HlslType.Int;
+                    if (type is HlslType.Float or HlslType.Unknown && variable.Definitions.Exists(x => HoldsSmall(code[x], variable.Slots)))
                         type = HlslType.Int;
                     changed |= Set(variable, type);
                 }
@@ -32,8 +36,12 @@ namespace AnimeStudio.Shaders
                     changed |= Set(variable, type);
                 }
             }
+            // without a type they would take the one of a bool they are used with
+            foreach (var variable in flow.Variables.Where(x => x.Type == HlslType.Unknown && x.Definitions.Exists(d => HoldsNumber(code[d], x.Slots))))
+                variable.Type = HlslType.Float;
             foreach (var array in arrays.Values.Where(x => x.Type == HlslType.Unknown))
                 array.Type = HlslType.Float;
+            isTyping = false;
 
             static bool Set(HlslVariable variable, HlslType type)
             {
@@ -57,6 +65,10 @@ namespace AnimeStudio.Shaders
 
         private static bool HoldsNumber(DxbcInstruction instruction, int[] positions) => instruction.Opcode is DxbcOpcode.Mov or DxbcOpcode.MovC
             && instruction.Operands.Skip(1).Any(x => x.Type == DxbcOperandType.Immediate32 && Array.Exists(positions, p => ValueAt(x, p) is not (0 or uint.MaxValue)));
+
+        // small integers, as floats they would become 0
+        private static bool HoldsSmall(DxbcInstruction instruction, int[] positions) => instruction.Opcode is DxbcOpcode.Mov or DxbcOpcode.MovC
+            && instruction.Operands.Skip(1).Any(x => x.Type == DxbcOperandType.Immediate32 && Array.Exists(positions, p => ValueAt(x, p) is > 0 and < 0x800000));
 
         private static uint ValueAt(DxbcOperand operand, int position) => operand.Values[operand.Values.Length == 1 ? 0 : operand.Swizzle[position]];
 
@@ -213,7 +225,8 @@ namespace AnimeStudio.Shaders
             return instruction.Opcode switch
             {
                 DxbcOpcode.If or DxbcOpcode.BreakC or DxbcOpcode.ContinueC or DxbcOpcode.RetC or DxbcOpcode.Discard => HlslType.Bool,
-                DxbcOpcode.Switch or DxbcOpcode.IEq or DxbcOpcode.INe or DxbcOpcode.ILt or DxbcOpcode.IGe or DxbcOpcode.ItoF or DxbcOpcode.Ld or DxbcOpcode.LdMs => HlslType.Int,
+                DxbcOpcode.Switch or DxbcOpcode.IEq or DxbcOpcode.INe or DxbcOpcode.ILt or DxbcOpcode.IGe or DxbcOpcode.ItoF or DxbcOpcode.Ld or DxbcOpcode.LdMs or DxbcOpcode.LdStructured or DxbcOpcode.LdUavTyped => HlslType.Int,
+                DxbcOpcode.StoreStructured or DxbcOpcode.StoreUavTyped when index < instruction.Operands.Length - 1 => HlslType.Int,
                 DxbcOpcode.ULt or DxbcOpcode.UGe or DxbcOpcode.UtoF or DxbcOpcode.F16ToF32 or DxbcOpcode.LdRaw or DxbcOpcode.StoreRaw => HlslType.Uint,
                 DxbcOpcode.Eq or DxbcOpcode.Ne or DxbcOpcode.Lt or DxbcOpcode.Ge => HlslType.Float,
                 _ => ResultType(instruction, HlslFlow.PositionsOf(HlslFlow.WrittenBy(instruction))) is var type && type != HlslType.Bool ? type : HlslType.Unknown,
@@ -265,7 +278,7 @@ namespace AnimeStudio.Shaders
                     var array = arrays[operand.Register];
                     return new HlslAccess(array.Name, array.Type, 4, Reduce(components), IndexOf(operand.Indices[1])) { IsMemory = true };
                 case DxbcOperandType.ConstantBuffer:
-                    return program.Constant(operand.Register, operand.Indices[1].Offset, RelativeOf(operand.Indices[1]), Reduce(components));
+                    return program.Constant(operand.Register, operand.Indices[1].Offset, RelativeOf(operand.Indices[1]), Reduce(components), isTyping);
                 case DxbcOperandType.ImmediateConstantBuffer:
                     return new HlslAccess("icb", program.ImmediateType, 4, Reduce(components), IndexOf(operand.Indices[0]));
                 case DxbcOperandType.Input:
@@ -521,6 +534,8 @@ namespace AnimeStudio.Shaders
                 if (type == HlslType.Unknown)
                     type = TypeOfResult(instruction.Operands[result], positions);
                 if (type == HlslType.Bool && (HoldsNumber(instruction, positions) || TypeOfResult(instruction.Operands[result], positions) != HlslType.Bool))
+                    type = HlslType.Int;
+                if (type == HlslType.Float && HoldsSmall(instruction, positions))
                     type = HlslType.Int;
                 return HlslExpression.Choose(condition, V(a, type), V(b, type));
             }

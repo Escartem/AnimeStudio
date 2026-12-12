@@ -131,7 +131,7 @@ namespace AnimeStudio.Shaders
                 body.Add(new Statement { Text = $"float4 {name}[{count}] = {{ {string.Join(", ", Enumerable.Range(register, count).Select(ReadWholeInput))} }};" });
             foreach (var (register, array) in arrays)
             {
-                var count = program.Code.Declarations.First(x => x.Opcode == DxbcOpcode.DclIndexableTemp && x.Data[0] == register).Data[1];
+                var count = program.Code.Declarations.Where(x => x.Opcode == DxbcOpcode.DclIndexableTemp && x.Data[0] == register).Max(x => x.Data[1]);
                 body.Add(new Statement { Text = $"{HlslExpression.NameOf(array.Type, 4)} {array.Name}[{count}];" });
             }
             WriteBlock(0, code.Count, body);
@@ -362,6 +362,8 @@ namespace AnimeStudio.Shaders
                 case DxbcOperandType.Temp:
                     variable ??= flow.VariableAt(destination, components[0]);
                     value = value.As(variable.Type);
+                    if (variable.Definitions.Count == 1 && !variable.MayBeUnset)
+                        variable.Definition = value;
                     var isOnly = variable.Definitions.Count == 1 && !variable.MayBeUnset && variable.Loops.Count == 0 && variable.Start == i;
                     if (isOnly && CanInline(variable, i, value))
                     {

@@ -36,6 +36,12 @@ namespace AnimeStudio.Shaders
             "i", "o", "patch", "constants", "stream", "vert", "frag", "geom", "hull", "dom", "main", "icb", "point", "line", "triangle", "sample", "linear",
             "centroid", "texture", "sampler", "buffer", "matrix", "vector", "float", "int", "uint", "bool", "half", "double", "string", "in", "out", "inout",
             "Input", "Output", "PatchConstants", "abs", "min", "max", "dot", "mul", "lerp", "clamp", "pow", "exp", "log", "sin", "cos", "normalize", "length",
+            "asfloat", "asint", "asuint", "ceil", "countbits", "ddx", "ddy", "exp2", "f16tof32", "f32tof16", "firstbithigh", "firstbitlow", "floor", "frac",
+            "fwidth", "log2", "rcp", "reversebits", "round", "rsqrt", "saturate", "sqrt", "trunc", "sincos", "clip", "discard", "return", "if", "else",
+            "for", "while", "do", "switch", "case", "default", "break", "continue", "struct", "cbuffer", "tbuffer", "static", "const", "extern", "uniform",
+            "register", "packoffset", "row_major", "column_major", "precise", "shared", "groupshared", "typedef", "void", "true", "false", "this", "inline",
+            "namespace", "interface", "class", "technique", "pass", "compile", "export", "snorm", "unorm", "unsigned", "dword", "noperspective",
+            "nointerpolation", "lineadj", "triangleadj", "phase", "coverage", "primitiveID", "instanceID", "domainLocation", "controlPointID",
         };
 
         public static string Decompile(ReadOnlySpan<byte> data, ShaderBindings bindings)
@@ -125,7 +131,8 @@ namespace AnimeStudio.Shaders
             var sb = new StringBuilder();
             foreach (var declaration in Code.Declarations.Where(x => x.Operands.Length > 0 && x.Opcode is >= DxbcOpcode.DclInput and <= DxbcOpcode.DclInputPsSiv))
             {
-                if (SystemInput(declaration.Operands[0].Type) is { } input && !Code.Inputs.Exists(x => x.Semantic.Equals(input.Semantic, StringComparison.OrdinalIgnoreCase)))
+                if (SystemInput(declaration.Operands[0].Type) is { } input
+                    && (Code.Stage == DxbcStage.Geometry || !Code.Inputs.Exists(x => x.Semantic.Equals(input.Semantic, StringComparison.OrdinalIgnoreCase))))
                     sb.Append($", {HlslExpression.NameOf(input.Type, input.Size)} {input.Name} : {input.Semantic}");
             }
             return sb.ToString();
@@ -175,7 +182,7 @@ namespace AnimeStudio.Shaders
             var domain = (Declaration(DxbcOpcode.DclTessDomain).Control & 3) == 2 ? "float3" : "float2";
             var constants = Code.PatchConstants.Count > 0 ? "PatchConstants constants, " : "";
             var inputs = SystemInputs().Replace(", float3 domainLocation : SV_DomainLocation", "");
-            new HlslFunction(this, sb, Code.Instructions).WriteMain($"Output dom({constants}{domain} domainLocation : SV_DomainLocation, const OutputPatch<Input, {points}> i{inputs})");
+            new HlslFunction(this, sb, Code.Instructions).WriteMain($"Output dom({constants}{domain} domainLocation : SV_DomainLocation{(points > 0 ? $", const OutputPatch<Input, {points}> i" : "")}{inputs})");
         }
 
         private void WriteHull(StringBuilder sb)
@@ -270,7 +277,10 @@ namespace AnimeStudio.Shaders
         private static string FieldName(string semantic)
         {
             if (!semantic.StartsWith("SV_", StringComparison.OrdinalIgnoreCase))
-                return semantic.ToLowerInvariant();
+            {
+                var field = semantic.ToLowerInvariant();
+                return ReservedNames.Contains(field) ? field + "_" : field;
+            }
             var name = semantic.Substring(3);
             var known = Array.Find(SystemNames, x => x.Equals(name, StringComparison.OrdinalIgnoreCase));
             return "sv" + (known ?? name);
@@ -289,6 +299,9 @@ namespace AnimeStudio.Shaders
             {
                 var field = elements[element];
                 if (field.ArraySize > 0 && element.Index > 0)
+                    continue;
+                // the primitive ID of a geometry shader is a parameter
+                if (name == "Input" && Code.Stage == DxbcStage.Geometry && element.Register == -1)
                     continue;
                 var modifier = name == "Input" && Code.Stage == DxbcStage.Pixel ? Interpolation(element) : "";
                 sb.Append($"    {modifier}{HlslExpression.NameOf(field.Type, field.Size)} {field.Name}{(field.ArraySize > 0 ? $"[{field.ArraySize}]" : "")} : {element.Semantic}{(field.ArraySize > 0 || element.IsSystem && element.Index == 0 ? "" : element.Index)};\n");
@@ -376,11 +389,11 @@ namespace AnimeStudio.Shaders
 
         public HlslExpression Sampler(DxbcOperand operand) => new HlslAccess(samplers[operand.Register].Name, HlslType.Float, 1, new[] { 0 });
 
-        public HlslExpression Constant(int buffer, int register, HlslExpression relative, int[] components)
+        public HlslExpression Constant(int buffer, int register, HlslExpression relative, int[] components, bool isTypeOnly = false)
         {
             if (!constantBuffers.TryGetValue(buffer, out var constants))
                 throw new NotSupportedException($"Constant buffer {buffer} isn't declared");
-            return constants.Read(register, relative, components) ?? throw new UnnamedBufferException { Register = buffer };
+            return constants.Read(register, relative, components, isTypeOnly) ?? throw new UnnamedBufferException { Register = buffer };
         }
     }
 
@@ -463,6 +476,8 @@ namespace AnimeStudio.Shaders
 
         public HlslExpression Field(HlslExpression index, HlslExpression offset, int[] components)
         {
+            if (stride == 4)
+                return new HlslAccess(Name, Type, 1, new[] { 0 }, index) { IsMemory = IsWritable };
             var first = offset is HlslLiteral literal ? (int)literal.Bits[0] / 4 : -1;
             if (IsVector && first >= 0)
                 return new HlslAccess(Name, Type, stride / 4, Array.ConvertAll(components, x => x + first), index) { IsMemory = IsWritable };

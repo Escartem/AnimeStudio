@@ -39,14 +39,15 @@ namespace AnimeStudio.Shaders
             }
         }
 
-        public HlslExpression Read(int index, HlslExpression relative, int[] components)
+        // isTypeOnly: before the variables have their values, an index can't be checked yet
+        public HlslExpression Read(int index, HlslExpression relative, int[] components, bool isTypeOnly = false)
         {
             if (isArray)
                 return new HlslAccess(name, HlslType.Float, 4, components, Offset(relative, index));
             var parts = new List<HlslExpression>();
             foreach (var component in components)
             {
-                var part = Find(index * RegisterSize + component * 4, relative);
+                var part = Find(index * RegisterSize + component * 4, relative, isTypeOnly);
                 if (part == null && relative != null)
                     return null;
                 parts.Add(part ?? AddOther(index, component));
@@ -55,11 +56,11 @@ namespace AnimeStudio.Shaders
             return HlslVector.Create(parts.ConvertAll(x => x.As(type)));
         }
 
-        private HlslExpression Find(int offset, HlslExpression relative)
+        private HlslExpression Find(int offset, HlslExpression relative, bool isTypeOnly = false)
         {
             foreach (var (variable, text) in variables)
             {
-                if (Find(variable, text, offset - variable.Offset, offset, relative) is { } value)
+                if (Find(variable, text, offset - variable.Offset, offset, relative, isTypeOnly) is { } value)
                     return value;
             }
             foreach (var (structure, text) in structures)
@@ -69,18 +70,20 @@ namespace AnimeStudio.Shaders
                     continue;
                 if (relative != null && structure.ArraySize == 0)
                     return null;
+                if (relative != null && !isTypeOnly && structure.Members.Exists(x => x.ArraySize > 0 || x.Columns > 1) && !IsMultiple(relative, structure.Size / RegisterSize))
+                    return null;
                 var index = structure.ArraySize > 0 ? Offset(Divide(relative, structure.Size / RegisterSize), inside / structure.Size) : null;
                 inside %= structure.Size;
                 foreach (var member in structure.Members)
                 {
-                    if (Find(member, text, inside - member.Offset, inside, null, index, ".") is { } value)
+                    if (Find(member, text, inside - member.Offset, inside, null, isTypeOnly, index, ".") is { } value)
                         return value;
                 }
             }
             return null;
         }
 
-        private static HlslExpression Find(ShaderVariable variable, string text, int inside, int offset, HlslExpression relative, HlslExpression parentIndex = null, string separator = null)
+        private static HlslExpression Find(ShaderVariable variable, string text, int inside, int offset, HlslExpression relative, bool isTypeOnly, HlslExpression parentIndex = null, string separator = null)
         {
             var isSimple = variable.Columns == 0 && variable.ArraySize == 0;
             if (inside < 0 || inside >= (isSimple ? variable.Size * 4 : variable.Registers * RegisterSize))
@@ -97,6 +100,8 @@ namespace AnimeStudio.Shaders
 
             var columns = Math.Max(variable.Columns, 1);
             var row = inside / RegisterSize;
+            if (relative != null && !isTypeOnly && columns > 1 && !IsMultiple(relative, columns))
+                return null;
             var index = variable.ArraySize > 0 ? Offset(Divide(relative, columns), row / columns) : null;
             var suffix = "";
             if (separator != null)
@@ -145,6 +150,18 @@ namespace AnimeStudio.Shaders
                 return value;
             return DivideExactly(value, divisor) ?? HlslExpression.Binary("/", value, new HlslLiteral(value.Type, (uint)divisor));
         }
+
+        private static bool IsMultiple(HlslExpression value, int divisor, int depth = 8) => divisor <= 1 || value switch
+        {
+            HlslLiteral literal => literal.Bits[0] % divisor == 0,
+            HlslReference { Size: 1, Variable.Definition: { } definition } reference => depth > 0 && IsMultiple(definition.Select(reference.Components), divisor, depth - 1),
+            HlslCast cast => IsMultiple(cast.Value, divisor, depth),
+            HlslConditional choice => IsMultiple(choice.A, divisor, depth) && IsMultiple(choice.B, divisor, depth),
+            HlslBinary { Operator: "+" or "-" } sum => IsMultiple(sum.A, divisor, depth) && IsMultiple(sum.B, divisor, depth),
+            HlslBinary { Operator: "*", B: HlslLiteral factor } => factor.Bits[0] % divisor == 0,
+            HlslBinary { Operator: "<<", B: HlslLiteral shift } => (1L << (int)(shift.Bits[0] & 31)) % divisor == 0,
+            _ => false,
+        };
 
         private static HlslExpression DivideExactly(HlslExpression value, int divisor)
         {

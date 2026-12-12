@@ -246,7 +246,8 @@ namespace AnimeStudio.Shaders
 
             if (operand.Type is DxbcOperandType.Immediate32 or DxbcOperandType.Immediate64)
             {
-                var count = (components == 2 ? 4 : 1) * (operand.Type == DxbcOperandType.Immediate64 ? 2 : 1);
+                // four values are two doubles
+                var count = components == 2 ? 4 : operand.Type == DxbcOperandType.Immediate64 ? 2 : 1;
                 operand.Values = code.Slice(at, count).ToArray();
                 at += count;
                 return operand;
