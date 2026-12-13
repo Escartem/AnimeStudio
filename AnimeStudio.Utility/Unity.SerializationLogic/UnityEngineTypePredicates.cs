@@ -26,6 +26,7 @@ namespace Unity.SerializationLogic
             "BoundsInt",
             "Vector3Int",
             "Vector2Int",
+            "RenderingLayerMask",
         };
 
         private const string Gradient = "UnityEngine.Gradient";
@@ -54,6 +55,7 @@ namespace Unity.SerializationLogic
             "UnityEngine.Matrix4x4",
             "UnityEngine.Rendering.SphericalHarmonicsL2",
             "UnityEngine.PropertyName",
+            "UnityEngine.Hash128",
         };
 
         public static bool IsMonoBehaviour(TypeReference type)

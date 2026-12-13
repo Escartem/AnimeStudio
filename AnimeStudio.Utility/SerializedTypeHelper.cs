@@ -149,7 +149,12 @@ namespace AnimeStudio
             nodes.Add(new TypeTreeNode("UInt16", "atime5", indent + 1, false));
             nodes.Add(new TypeTreeNode("UInt16", "atime6", indent + 1, false));
             nodes.Add(new TypeTreeNode("UInt16", "atime7", indent + 1, false));
-            if (version[0] > 5 || (version[0] == 5 && version[1] >= 5)) //5.5 and up
+            if (version[0] > 2022 || (version[0] == 2022 && version[1] >= 2)) //2022.2 and up
+            {
+                nodes.Add(new TypeTreeNode("UInt8", "m_Mode", indent + 1, false));
+                nodes.Add(new TypeTreeNode("SInt8", "m_ColorSpace", indent + 1, false));
+            }
+            else if (version[0] > 5 || (version[0] == 5 && version[1] >= 5)) //5.5 and up
             {
                 nodes.Add(new TypeTreeNode("int", "m_Mode", indent + 1, false));
             }
@@ -306,6 +311,18 @@ namespace AnimeStudio
             nodes.Add(new TypeTreeNode("float", "sh[24]", indent + 1, false));
             nodes.Add(new TypeTreeNode("float", "sh[25]", indent + 1, false));
             nodes.Add(new TypeTreeNode("float", "sh[26]", indent + 1, false));
+        }
+
+        public void AddHash128(List<TypeTreeNode> nodes, string name, int indent)
+        {
+            nodes.Add(new TypeTreeNode("Hash128", name, indent, false));
+            if (Since(2021, 1))
+            {
+                for (var i = 0; i < 16; i++)
+                {
+                    nodes.Add(new TypeTreeNode("UInt8", $"bytes[{i}]", indent + 1, false));
+                }
+            }
         }
 
         public void AddPropertyName(List<TypeTreeNode> nodes, string name, int indent)

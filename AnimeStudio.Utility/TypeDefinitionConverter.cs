@@ -86,7 +86,8 @@ namespace AnimeStudio
                 {
                     return false;
                 }
-                if (Depth >= Helper.MaxDepth && !IsReference(fieldDefinition) && HasOwnFields(resolvedFieldType))
+                if (!IsReference(fieldDefinition) && HasOwnFields(resolvedFieldType) && !UnitySerializationLogic.IsFixedBuffer(fieldDefinition)
+                    && (Depth >= Helper.MaxDepth || ElementOf(resolvedFieldType).Resolve() is { IsAbstract: true }))
                 {
                     return false;
                 }
@@ -159,6 +160,10 @@ namespace AnimeStudio
         private List<TypeTreeNode> ProcessingFieldRef(FieldReference fieldDef, bool isReference)
         {
             var typeRef = TypeResolver.Resolve(fieldDef.FieldType);
+            if (fieldDef.Resolve() is { } field && UnitySerializationLogic.IsFixedBuffer(field))
+            {
+                typeRef = new ArrayType(typeRef.Resolve().Fields[0].FieldType);
+            }
             return isReference ? ReferenceToTypeTreeNodes(typeRef, fieldDef.Name) : TypeRefToTypeTreeNodes(typeRef, fieldDef.Name, Indent, false);
         }
 
@@ -327,6 +332,12 @@ namespace AnimeStudio
                         break;
                     case "UnityEngine.PropertyName":
                         Helper.AddPropertyName(nodes, name, indent);
+                        break;
+                    case "UnityEngine.Hash128":
+                        Helper.AddHash128(nodes, name, indent);
+                        break;
+                    default: // LazyLoadReference, saved like the reference itself
+                        Helper.AddPPtr(nodes, ((GenericInstanceType)typeRef).GenericArguments[0].Name, name, indent);
                         break;
                 }
             }
