@@ -280,6 +280,16 @@ namespace SpirV
 			ElementType = elementType;
 		}
 
+		public override string ToString()
+		{
+			return $"{ElementType}[]";
+		}
+
+		public override StringBuilder ToString(StringBuilder sb)
+		{
+			return ElementType.ToString(sb).Append("[]");
+		}
+
 		public Type ElementType { get; }
 	}
 
@@ -354,11 +364,6 @@ namespace SpirV
 			StorageClass = storageClass;
 		}
 
-		public void ResolveForwardReference(Type t)
-		{
-			Type = t;
-		}
-
 		public override string ToString()
 		{
 			if (Type == null)
@@ -383,7 +388,7 @@ namespace SpirV
 		}
 
 		public StorageClass StorageClass { get; }
-		public Type Type { get; private set; }
+		public Type Type { get; }
 	}
 
 	public class FunctionType : Type

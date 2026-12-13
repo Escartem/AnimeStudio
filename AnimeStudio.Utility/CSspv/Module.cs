@@ -91,6 +91,7 @@ namespace SpirV
 				}
 			}
 
+			HashSet<string> names = new HashSet<string>();
 			foreach (ParsedInstruction instruction in debugInstructions)
 			{
 				switch (instruction.Instruction)
@@ -107,7 +108,8 @@ namespace SpirV
 							// We skip naming objects we don't know about
 							if (objects.TryGetValue(instruction.Words[1], out ParsedInstruction t))
 							{
-								t.Name = (string)instruction.Operands[1].Value;
+								string name = (string)instruction.Operands[1].Value;
+								t.Name = name.Length == 0 || names.Add(name) ? name : $"{name}_{instruction.Words[1]}";
 							}
 						}
 						break;
@@ -178,7 +180,7 @@ namespace SpirV
 		/// <summary>
 		/// Collect types from OpType* instructions
 		/// </summary>
-		private static void ProcessTypeInstruction(ParsedInstruction i, IReadOnlyDictionary<uint, ParsedInstruction> objects)
+		private static void ProcessTypeInstruction(ParsedInstruction i, Dictionary<uint, ParsedInstruction> objects)
 		{
 			switch (i.Instruction)
 			{
@@ -213,6 +215,10 @@ namespace SpirV
 
 						switch (constant)
 						{
+							case byte u8:
+								size = u8;
+								break;
+
 							case ushort u16:
 								size = u16;
 								break;
@@ -223,6 +229,10 @@ namespace SpirV
 
 							case ulong u64:
 								size = (int)u64;
+								break;
+
+							case sbyte i8:
+								size = i8;
 								break;
 
 							case short i16:
@@ -309,28 +319,15 @@ namespace SpirV
 
 				case OpTypeForwardPointer t:
 					{
-						// We create a normal pointer, but with unspecified type
-						// This will get resolved later on
+						// It stays without its type, which can contain the pointer itself
 						i.ResultType = new PointerType((StorageClass)i.Words[2]);
+						objects[i.Words[1]] = i;
 					}
 					break;
 
 				case OpTypePointer t:
 					{
-						if (objects.ContainsKey(i.Words[1]))
-						{
-							// If there is something present, it must have been
-							// a forward reference. The storage type must
-							// match
-							PointerType pt = (PointerType)i.ResultType;
-							Debug.Assert (pt != null);
-							Debug.Assert (pt.StorageClass == (StorageClass)i.Words[2]);
-							pt.ResolveForwardReference (objects[i.Words[3]].ResultType);
-						}
-						else
-						{
-							i.ResultType = new PointerType((StorageClass)i.Words[2], objects[i.Words[3]].ResultType);
-						}
+						i.ResultType = new PointerType((StorageClass)i.Words[2], objects[i.Words[3]].ResultType);
 					}
 					break;
 
@@ -355,7 +352,11 @@ namespace SpirV
 					{
 						if (i.Signed)
 						{
-							if (i.Width == 16)
+							if (i.Width == 8)
+							{
+								return unchecked((sbyte)(words[index]));
+							}
+							else if (i.Width == 16)
 							{
 								return unchecked((short)(words[index]));
 							}
@@ -370,7 +371,11 @@ namespace SpirV
 						}
 						else
 						{
-							if (i.Width == 16)
+							if (i.Width == 8)
+							{
+								return unchecked((byte)(words[index]));
+							}
+							else if (i.Width == 16)
 							{
 								return unchecked((ushort)(words[index]));
 							}

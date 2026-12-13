@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace SpirV
@@ -177,7 +178,19 @@ namespace SpirV
 					break;
 
 				case VaryingOperandValue varOpVal:
-					varOpVal.ToString(sb);
+					for (int i = 0; i < varOpVal.Values.Count; i++)
+					{
+						if (i > 0)
+						{
+							sb.Append(' ');
+						}
+						PrintOperandValue(sb, varOpVal.Values[i], options);
+					}
+					break;
+
+				// the operation of a constant, written without its Op
+				case Instruction operation:
+					sb.Append(operation.Name, 2, operation.Name.Length - 2);
 					break;
 
 				default:
@@ -188,15 +201,11 @@ namespace SpirV
 
 		private static void PrintBitEnumValue(StringBuilder sb, IBitEnumOperandValue enumOperandValue, DisassemblyOptions options)
 		{
-			foreach (uint key in enumOperandValue.Values.Keys)
+			sb.AppendJoin('|', enumOperandValue.Values.Keys.Select(x => enumOperandValue.EnumerationType.GetEnumName(x)));
+			foreach (object v in enumOperandValue.Values.Values.SelectMany(x => x))
 			{
-				sb.Append(enumOperandValue.EnumerationType.GetEnumName(key));
-				IReadOnlyList<object> value = enumOperandValue.Values[key];
-				foreach (object v in value)
-				{
-					sb.Append(' ');
-					PrintOperandValue(sb, v, options);
-				}
+				sb.Append(' ');
+				PrintOperandValue(sb, v, options);
 			}
 		}
 

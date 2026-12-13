@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using System.Collections.Generic;
 
 namespace Smolv
 {
@@ -32,7 +33,7 @@ namespace Smolv
 			switch (BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(sizeof(uint))) >> 24)
 			{
 				case 0:
-					return Decode(data, output, Encoding.BeforeZero) || Decode(data, output, Encoding.Zero) ? output : null;
+					return Decode(data, output, Encoding.Zero) || Decode(data, output, Encoding.BeforeZero) ? output : null;
 				case 1:
 					return Decode(data, output, Encoding.One) ? output : null;
 				default:
@@ -125,6 +126,8 @@ namespace Smolv
 			reader.ReadWord();
 
 			var knownOps = encoding == Encoding.One ? SpvOp.KnownOpsCount : SpvOp.ModuleProcessed + 1;
+			// nothing says which version 0 it is, but only the right one has its ids defined before they're used
+			var defined = encoding == Encoding.One ? null : new HashSet<uint>();
 			var prevResult = 0;
 			var prevDecorate = 0;
 			while (!reader.AtEnd)
@@ -150,6 +153,7 @@ namespace Smolv
 				{
 					prevResult += reader.ReadSigned();
 					reader.Write((uint)prevResult);
+					defined?.Add((uint)prevResult);
 					words++;
 				}
 
@@ -168,7 +172,12 @@ namespace Smolv
 				var isSigned = info.deltaFromResult < 0 || encoding != Encoding.BeforeZero;
 				for (var i = Math.Abs(info.deltaFromResult); i > 0 && words < length; i--, words++)
 				{
-					reader.Write((uint)(prevResult - (isSigned ? reader.ReadSigned() : (int)reader.ReadVarint())));
+					var id = (uint)(prevResult - (isSigned ? reader.ReadSigned() : (int)reader.ReadVarint()));
+					if (defined != null && info.deltaFromResult > 0 && op != SpvOp.FunctionCall && !defined.Contains(id))
+					{
+						return false;
+					}
+					reader.Write(id);
 				}
 
 				if (wasSwizzle && length <= 9)

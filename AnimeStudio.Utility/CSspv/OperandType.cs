@@ -97,6 +97,12 @@ namespace SpirV
 	public class LiteralContextDependentNumber : Literal
 	{
 		// This is handled during parsing by ConvertConstant
+		public override bool ReadValue(IReadOnlyList<uint> words, int index, out object value, out int wordsUsed)
+		{
+			value = GetType();
+			wordsUsed = words.Count - index;
+			return true;
+		}
 	}
 
 	public class LiteralExtInstInteger : Literal
@@ -113,14 +119,9 @@ namespace SpirV
 	{
 		public override bool ReadValue(IReadOnlyList<uint> words, int index, out object value, out int wordsUsed)
 		{
-			List<ObjectReference> result = new List<ObjectReference>();
-			for (int i = index; i < words.Count; i++)
-			{
-				ObjectReference objRef = new ObjectReference(words[i]);
-				result.Add(objRef);
-			}
-
-			value = result;
+			// The operation has the same type and result
+			ParsedInstruction operation = new ParsedInstruction((int)words[index], words.Take(index).Concat(words.Skip(index + 1)).ToArray());
+			value = new VaryingOperandValue(operation.Operands.Skip(2).Select(x => x.Value).Prepend(operation.Instruction).ToArray());
 			wordsUsed = words.Count - index;
 			return true;
 		}
@@ -151,12 +152,11 @@ namespace SpirV
 		public override bool ReadValue(IReadOnlyList<uint> words, int index, out object value, out int wordsUsed)
 		{
 			int wordsUsedForParameters = 0;
-			if (typeof(T).GetTypeInfo().GetCustomAttributes<FlagsAttribute>().Any())
+			if (isFlags_)
 			{
 				Dictionary<uint, IReadOnlyList<object>> result = new Dictionary<uint, IReadOnlyList<object>>();
-				foreach (object enumValue in EnumerationType.GetEnumValues())
+				foreach (uint bit in values_)
 				{
-					uint bit = (uint)enumValue;
 					// bit == 0 and words[0] == 0 handles the 0x0 = None cases
 					if ((words[index] & bit) != 0 || (bit == 0 && words[index] == 0))
 					{
@@ -206,6 +206,9 @@ namespace SpirV
 		}
 
 		public System.Type EnumerationType => typeof(T);
+
+		private static readonly bool isFlags_ = typeof(T).GetTypeInfo().GetCustomAttributes<FlagsAttribute>().Any();
+		private static readonly uint[] values_ = typeof(T).GetEnumValues().Cast<object>().Select(x => (uint)x).Distinct().ToArray();
 
 		private U parameterFactory_ = new U();
 	}
@@ -259,7 +262,7 @@ namespace SpirV
 		{
 			ObjectReference variable = new ObjectReference(words[index]);
 			ObjectReference parent = new ObjectReference(words[index + 1]);
-			value = new { Variable = variable, Parent = parent };
+			value = new VaryingOperandValue(new object[] { variable, parent });
 			wordsUsed = 2;
 			return true;
 		}
@@ -271,7 +274,7 @@ namespace SpirV
 		{
 			ObjectReference type = new ObjectReference(words[index]);
 			uint word = words[index + 1];
-			value = new { Type = type, Member = word };
+			value = new VaryingOperandValue(new object[] { type, word });
 			wordsUsed = 2;
 			return true;
 		}
@@ -283,7 +286,7 @@ namespace SpirV
 		{
 			uint selector = words[index];
 			ObjectReference label = new ObjectReference(words[index + 1]);
-			value = new { Selector = selector, Label = label };
+			value = new VaryingOperandValue(new object[] { selector, label });
 			wordsUsed = 2;
 			return true;
 		}

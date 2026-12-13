@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace SpirV
@@ -65,33 +66,6 @@ namespace SpirV
 		public VaryingOperandValue(IReadOnlyList<object> values)
 		{
 			Values = values;
-		}
-
-		public override string ToString()
-		{
-			StringBuilder sb = new StringBuilder();
-			ToString(sb);
-			return sb.ToString();
-		}
-
-		public StringBuilder ToString(StringBuilder sb)
-		{
-			for (int i = 0; i < Values.Count; ++i)
-			{
-				if (Values[i] is ObjectReference objRef)
-				{
-					objRef.ToString(sb);
-				}
-				else
-				{
-					sb.Append(Values[i]);
-				}
-				if (i < (Values.Count - 1))
-				{
-					sb.Append(' ');
-				}
-			}
-			return sb;
 		}
 
 		public IReadOnlyList<object> Values { get; }
@@ -189,7 +163,7 @@ namespace SpirV
 			int varyingWordStart = 0;
 			Operand varyingOperand = null;
 
-			while (currentWord < Words.Count)
+			while (currentWord < Words.Count && currentOperand < Instruction.Operands.Count)
 			{
 				Operand operand = Instruction.Operands[currentOperand];
 				operand.Type.ReadValue(Words, currentWord, out object value, out int wordsUsed);
@@ -233,11 +207,24 @@ namespace SpirV
 		{
 			foreach (var operand in Operands)
 			{
-				if (operand.Value is ObjectReference objectReference)
-				{
-					objectReference.Resolve (objects);
-				}
+				ResolveReferences(operand.Value, objects);
 			}
+		}
+
+		private static void ResolveReferences(object value, IReadOnlyDictionary<uint, ParsedInstruction> objects)
+		{
+			IEnumerable<object> values = value switch
+			{
+				VaryingOperandValue varying => varying.Values,
+				IValueEnumOperandValue single => single.Value,
+				IBitEnumOperandValue bits => bits.Values.Values.SelectMany(x => x),
+				_ => Array.Empty<object>(),
+			};
+			foreach (object item in values)
+			{
+				ResolveReferences(item, objects);
+			}
+			(value as ObjectReference)?.Resolve(objects);
 		}
 
 		public Type ResultType { get; set; }
