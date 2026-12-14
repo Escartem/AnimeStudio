@@ -183,8 +183,17 @@ namespace AnimeStudio.App
                 Directory.CreateDirectory(Path.GetDirectoryName(filePath));
                 if (!File.Exists(filePath))
                 {
-                    using var fileStream = File.Create(filePath);
-                    file.stream.CopyTo(fileStream);
+                    try
+                    {
+                        using var fileStream = File.Create(filePath);
+                        file.stream.CopyTo(fileStream);
+                    }
+                    catch
+                    {
+                        // the next run would take it as done
+                        File.Delete(filePath);
+                        throw;
+                    }
                     extractedCount++;
                 }
                 file.stream.Dispose();
