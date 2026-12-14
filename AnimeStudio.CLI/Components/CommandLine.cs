@@ -266,7 +266,7 @@ namespace AnimeStudio.CLI
                 var value = result.GetValueOrDefault<string>();
                 if (GameManager.GetGame(value) == null)
                 {
-                    result.AddError($"Invalid game. Supported games: {GameManager.SupportedGames()}");
+                    result.AddError($"Invalid game. {GameManager.SupportedGames()}");
                 }
             });
 
