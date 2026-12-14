@@ -26,6 +26,8 @@
 #include <acl/decompression/default_output_writer.h>
 #include <acl/algorithm/uniformly_sampled/decoder.h>
 
+#include "../guard.h"
+
 using namespace acl;
 using namespace acl::uniformly_sampled;
 
@@ -73,14 +75,11 @@ struct DecompressedClip
 ANSIAllocator Allocator;
 }
 
-AS_API(void) MHY_DecompressClip(void* data, DecompressedClip& decompressed_clip)
+static void decompress_clip(void* data, int size, DecompressedClip& decompressed_clip)
 {
-	decompressed_clip.times_count = 0;
-	decompressed_clip.values_count = 0;
-
 	// Like the original acl.dll, no make_compressed_clip: its version and tag checks reject the clips games store.
 	// The decoder still needs a 16 byte aligned buffer, which the caller provides.
-	if (data == nullptr || !is_aligned_to(data, alignof(CompressedClip)))
+	if (data == nullptr || !is_aligned_to(data, alignof(CompressedClip)) || size < int(sizeof(CompressedClip) + sizeof(ClipHeader)))
 		return;
 
 	auto context = make_decompression_context<DefaultDecompressionSettings>(Allocator);
@@ -92,15 +91,15 @@ AS_API(void) MHY_DecompressClip(void* data, DecompressedClip& decompressed_clip)
 		const ClipHeader& clip_header = get_clip_header(*compressed_clip);
 		uint32_t sample_size = clip_header.num_bones * 0xA;
 
-		decompressed_clip.times_count = clip_header.num_samples;
-		decompressed_clip.values_count = clip_header.num_samples * sample_size;
+		decompressed_clip.values_count = as_values_count(clip_header.num_samples, sample_size);
+		decompressed_clip.times_count = decompressed_clip.values_count != 0 ? clip_header.num_samples : 0;
 		decompressed_clip.times = allocate_type_array<float>(Allocator, decompressed_clip.times_count);
 		decompressed_clip.values = allocate_type_array<float>(Allocator, decompressed_clip.values_count);
 
 		float step = 1.0f / float(clip_header.sample_rate);
 		ACLWriter writer(decompressed_clip.values, sample_size);
 
-		for (uint32_t sample_index = 0; sample_index < clip_header.num_samples; sample_index++)
+		for (uint32_t sample_index = 0; sample_index < uint32_t(decompressed_clip.times_count); sample_index++)
 		{
 			writer.m_sample_index = sample_index;
 
@@ -114,6 +113,13 @@ AS_API(void) MHY_DecompressClip(void* data, DecompressedClip& decompressed_clip)
 	}
 
 	context->release();
+}
+
+AS_API(void) MHY_DecompressClip(void* data, DecompressedClip& decompressed_clip, int size)
+{
+	decompressed_clip = DecompressedClip();
+	if (!as_guarded([&] { decompress_clip(data, size, decompressed_clip); }))
+		decompressed_clip = DecompressedClip();
 }
 
 AS_API(void) MHY_Dispose(DecompressedClip& decompressed_clip) {

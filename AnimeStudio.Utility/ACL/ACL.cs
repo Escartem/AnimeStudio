@@ -71,7 +71,7 @@ namespace ACLLibs
         {
             var decompressedClip = new DecompressedClip();
             using (var buffer = new AlignedBuffer(data))
-                DecompressClip(buffer.Pointer, ref decompressedClip);
+                DecompressClip(buffer.Pointer, ref decompressedClip, data?.Length ?? 0);
 
             decompressedClip.CopyTo(out values, out times);
             Dispose(ref decompressedClip);
@@ -80,7 +80,7 @@ namespace ACLLibs
         #region importfunctions
 
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl, EntryPoint = "MHY_DecompressClip")]
-        private static extern void DecompressClip(nint data, ref DecompressedClip decompressedClip);
+        private static extern void DecompressClip(nint data, ref DecompressedClip decompressedClip, int size);
 
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl, EntryPoint = "MHY_Dispose")]
         private static extern void Dispose(ref DecompressedClip decompressedClip);
@@ -99,7 +99,7 @@ namespace ACLLibs
         {
             var decompressedClip = new DecompressedClip();
             using (var buffer = new AlignedBuffer(data))
-                DecompressClip(buffer.Pointer, ref decompressedClip);
+                DecompressClip(buffer.Pointer, ref decompressedClip, data?.Length ?? 0);
 
             decompressedClip.CopyTo(out values, out times);
             Dispose(ref decompressedClip);
@@ -108,7 +108,7 @@ namespace ACLLibs
         #region importfunctions
 
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SR_DecompressClip")]
-        private static extern void DecompressClip(nint data, ref DecompressedClip decompressedClip);
+        private static extern void DecompressClip(nint data, ref DecompressedClip decompressedClip, int size);
 
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SR_Dispose")]
         private static extern void Dispose(ref DecompressedClip decompressedClip);
@@ -169,7 +169,7 @@ namespace ACLLibs
                         streamer = database.Pointer + (int)bulkOffset;
                 }
 
-                DecompressTracks(tracks.Pointer, database.Pointer, streamer, ref decompressedClip);
+                DecompressTracks(tracks.Pointer, database.Pointer, streamer, ref decompressedClip, data?.Length ?? 0);
             }
 
             decompressedClip.CopyTo(out values, out times);
@@ -179,7 +179,7 @@ namespace ACLLibs
         #region importfunctions
 
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl, EntryPoint = "DB_DecompressTracks")]
-        private static extern void DecompressTracks(nint data, nint db, nint streamer, ref DecompressedClip decompressedClip);
+        private static extern void DecompressTracks(nint data, nint db, nint streamer, ref DecompressedClip decompressedClip, int size);
 
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl, EntryPoint = "DB_Dispose")]
         private static extern void Dispose(ref DecompressedClip decompressedClip);

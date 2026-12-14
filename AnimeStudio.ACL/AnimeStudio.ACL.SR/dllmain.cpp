@@ -26,6 +26,8 @@
 #include <acl/decompression/default_output_writer.h>
 #include <acl/algorithm/uniformly_sampled/decoder.h>
 
+#include "../guard.h"
+
 using namespace acl;
 using namespace acl::uniformly_sampled;
 
@@ -74,7 +76,7 @@ struct SRWriter : public OutputWriter
 	int32_t index;
 	float* m_values;
 
-	constexpr static uint32_t calculate_size(ClipHeader clip) { return clip.num_bones * (clip.has_scale ? 0xA : 0x7); }
+	static uint32_t calculate_size(const ClipHeader& clip) { return clip.rotation_count * 4 + clip.translation_count * 3 + clip.const_curve_count / 4; }
 };
 
 struct DecompressedClip
@@ -88,14 +90,19 @@ struct DecompressedClip
 ANSIAllocator Allocator;
 }
 
-AS_API(void) SR_DecompressClip(void* data, DecompressedClip& decompressed_clip)
+static void decompress_clip(void* data, int size, DecompressedClip& decompressed_clip)
 {
 	ErrorResult error;
 
-	auto context = make_decompression_context<SRDecompressionSettings>(Allocator);
 	auto compressed_clip = make_compressed_clip(data, &error);
+	if (error.any() || size < int(sizeof(CompressedClip) + sizeof(ClipHeader)) || compressed_clip->get_size() > uint32_t(size))
+		return;
+	// every clip of the game has the right hash, a build without the guard refuses the others
+	if (!AS_HAS_GUARD && compressed_clip->is_valid(true).any())
+		return;
 
-	if (error.empty())
+	auto context = make_decompression_context<SRDecompressionSettings>(Allocator);
+
 	{
 		context->initialize(*compressed_clip);
 
@@ -103,15 +110,15 @@ AS_API(void) SR_DecompressClip(void* data, DecompressedClip& decompressed_clip)
 		{
 			const ClipHeader& clip_header = get_clip_header(*compressed_clip);
 
-			decompressed_clip.times_count = clip_header.num_samples;
-			decompressed_clip.values_count = clip_header.num_samples * SRWriter::calculate_size(clip_header);
+			decompressed_clip.values_count = as_values_count(clip_header.num_samples, SRWriter::calculate_size(clip_header));
+			decompressed_clip.times_count = decompressed_clip.values_count != 0 ? clip_header.num_samples : 0;
 			decompressed_clip.times = allocate_type_array<float>(Allocator, decompressed_clip.times_count);
 			decompressed_clip.values = allocate_type_array<float>(Allocator, decompressed_clip.values_count);
 
 			float step = rtm::scalar_reciprocal(clip_header.sample_rate);
 			SRWriter pose_writer(decompressed_clip.values);
 
-			for (uint32_t sample_index = 0; sample_index < clip_header.num_samples; ++sample_index)
+			for (uint32_t sample_index = 0; sample_index < uint32_t(decompressed_clip.times_count); ++sample_index)
 			{
 				const float sample_time = sample_index * step;
 
@@ -125,6 +132,13 @@ AS_API(void) SR_DecompressClip(void* data, DecompressedClip& decompressed_clip)
 	}
 
 	deallocate_type(Allocator, context);
+}
+
+AS_API(void) SR_DecompressClip(void* data, DecompressedClip& decompressed_clip, int size)
+{
+	decompressed_clip = DecompressedClip();
+	if (!as_guarded([&] { decompress_clip(data, size, decompressed_clip); }))
+		decompressed_clip = DecompressedClip();
 }
 
 AS_API(void) SR_Dispose(DecompressedClip& decompressed_clip)

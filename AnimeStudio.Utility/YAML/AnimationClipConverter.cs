@@ -207,7 +207,7 @@ namespace AnimeStudio
                 }
             }
 
-            return times[frameCount - 1];
+            return frameCount > 0 ? times[frameCount - 1] : 0;
         }
         private void ProcessConstant(Clip clip, AnimationClipBindingConstant bindings, float lastFrame)
         {

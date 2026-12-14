@@ -38,6 +38,12 @@ namespace AnimeStudio
                         break;
                 }
             }
+            if (times.Length == 0 || values.Length < times.Length * (long)m_ACLClip.CurveCount)
+            {
+                Logger.Warning("The ACL curves of the clip are damaged or made by another version, they are left out");
+                values = Array.Empty<float>();
+                times = Array.Empty<float>();
+            }
         }
     }
 }

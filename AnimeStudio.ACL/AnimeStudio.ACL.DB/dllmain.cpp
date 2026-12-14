@@ -34,6 +34,8 @@
 
 #include <acl/compression/track_array.h>
 
+#include "../guard.h"
+
 using namespace acl;
 
 // Part of AnimeStudio.ACL with the other wrappers, only the exports are visible outside of this file. They have a
@@ -112,9 +114,24 @@ struct decompressed_clip
 acl::ansi_allocator Allocator;
 }
 
-AS_API(void) DB_DecompressTracks(void* data, void* database, void* streamer, decompressed_clip& decompressed_clip)
+static compressed_tracks* parse_tracks(void* data, int size, error_result& error)
+{
+	if (size < int(sizeof(compressed_tracks)))
+	{
+		error = error_result("Truncated tracks");
+		return nullptr;
+	}
+	auto tracks = make_compressed_tracks(data, &error);
+	if (error.empty() && tracks->get_size() > uint32_t(size))
+		error = error_result("Truncated tracks");
+	return tracks;
+}
+
+static void decompress_tracks(void* data, int size, void* database, void* streamer, decompressed_clip& decompressed_clip)
 {
 	error_result database_error, tracks_error, transform_error, scalar_error;
+	uint32_t num_samples = 0;
+	uint32_t sample_size = 0;
 	compressed_tracks* transform_compressed_tracks = nullptr;
 	compressed_tracks* scalar_compressed_tracks = nullptr;
 
@@ -139,13 +156,10 @@ AS_API(void) DB_DecompressTracks(void* data, void* database, void* streamer, dec
 		databasse_context->stream_in(quality_tier::lowest_importance);
 	}
 
-	auto compressed_track = make_compressed_tracks(data, &tracks_error);
+	auto compressed_track = parse_tracks(data, size, tracks_error);
 
 	if (tracks_error.empty())
 	{
-		decompressed_clip.times_count = 0;
-		decompressed_clip.values_count = 0;
-
 		if (compressed_track->get_track_type() == track_type8::qvvf) 
 		{
 			transform_error = tracks_error;
@@ -160,11 +174,11 @@ AS_API(void) DB_DecompressTracks(void* data, void* database, void* streamer, dec
 				transform_context->initialize(*transform_compressed_tracks);
 			}
 
-			decompressed_clip.times_count += transform_compressed_tracks->get_num_samples_per_track();
-			decompressed_clip.values_count += transform_compressed_tracks->get_num_samples_per_track() * acl_writer::calculate_qvvf_size(transform_compressed_tracks->get_num_tracks());
+			num_samples = transform_compressed_tracks->get_num_samples_per_track();
+			sample_size = acl_writer::calculate_qvvf_size(transform_compressed_tracks->get_num_tracks());
 
-			data = add_offset_to_ptr<void>(data, align_to(transform_compressed_tracks->get_size(), alignof(compressed_tracks)));
-			compressed_track = make_compressed_tracks(data, &tracks_error);
+			const uint32_t scalar_offset = align_to(transform_compressed_tracks->get_size(), alignof(compressed_tracks));
+			compressed_track = parse_tracks(add_offset_to_ptr<void>(data, scalar_offset), size - int(scalar_offset), tracks_error);
 		}
 
 		scalar_error = tracks_error;
@@ -181,12 +195,15 @@ AS_API(void) DB_DecompressTracks(void* data, void* database, void* streamer, dec
 				scalar_context->initialize(*scalar_compressed_tracks);
 			}
 
-			decompressed_clip.times_count += decompressed_clip.times_count != 0 ? 0 : scalar_compressed_tracks->get_num_samples_per_track();
-			decompressed_clip.values_count += scalar_compressed_tracks->get_num_samples_per_track() * acl_writer::calculate_float1f_size(scalar_compressed_tracks->get_num_tracks());
+			if (num_samples == 0)
+				num_samples = scalar_compressed_tracks->get_num_samples_per_track();
+			sample_size += acl_writer::calculate_float1f_size(scalar_compressed_tracks->get_num_tracks());
 		}
 
 		if (transform_context->is_initialized() || scalar_context->is_initialized())
 		{
+			decompressed_clip.values_count = as_values_count(num_samples, sample_size);
+			decompressed_clip.times_count = decompressed_clip.values_count != 0 ? num_samples : 0;
 			decompressed_clip.times = allocate_type_array<float>(Allocator, decompressed_clip.times_count);
 			decompressed_clip.values = allocate_type_array<float>(Allocator, decompressed_clip.values_count);
 
@@ -231,6 +248,13 @@ AS_API(void) DB_DecompressTracks(void* data, void* database, void* streamer, dec
 	deallocate_type(Allocator, databasse_context);
 	delete medium_database_streamer;
 	delete low_database_streamer;
+}
+
+AS_API(void) DB_DecompressTracks(void* data, void* database, void* streamer, decompressed_clip& decompressed_clip, int size)
+{
+	decompressed_clip = {};
+	if (!as_guarded([&] { decompress_tracks(data, size, database, streamer, decompressed_clip); }))
+		decompressed_clip = {};
 }
 
 AS_API(void) DB_Dispose(decompressed_clip& decompressed_clip) {
