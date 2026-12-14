@@ -106,7 +106,7 @@ namespace AnimeStudio.GUI.Core
             token.ThrowIfCancellationRequested();
             Logger.Info($"Found {files.Length} files");
             if (files.Length == 0)
-                return;
+                throw new InvalidOperationException($"There are no files in {gameFolder}, no maps were built");
 
             var cabPath = cabMap ? Path.Combine(folder, $"{name}.bin") : null;
             var built = await Task.Run(() => MapBuilder.Build(new MapBuildRequest
