@@ -44,14 +44,14 @@ namespace AnimeStudio
             }
             Logger.Verbose("Writing files to streams...");
             fileList = new List<StreamFile>();
+            using var source = new SharedSource(ByteSource.FromStream(reader.BaseStream, out var origin));
             for (int i = 0; i < dataList.Count; i++)
             {
                 var data = dataList[i];
                 var file = new StreamFile();
                 file.path = data.path;
                 file.fileName = Path.GetFileName(data.path);
-                reader.BaseStream.Position = data.dataOffset;
-                file.stream = new MemoryStream(reader.ReadBytes(data.dataLength));
+                file.stream = new SourceStream(() => new SliceSource(source.Share(), origin + data.dataOffset, data.dataLength));
                 fileList.Add(file);
             }
         }

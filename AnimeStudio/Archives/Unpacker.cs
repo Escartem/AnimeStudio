@@ -39,13 +39,20 @@ namespace AnimeStudio
                     }
                 }
                 if (file != null)
-                    return new SourceStream(file.Share);
+                {
+                    using var shared = new SharedSource(file);
+                    return new SourceStream(shared.Share);
+                }
                 memory.Position = 0;
                 return memory;
             }
-            finally
+            catch
             {
                 file?.Dispose();
+                throw;
+            }
+            finally
+            {
                 ArrayPool<byte>.Shared.Return(buffer);
             }
         }

@@ -131,11 +131,10 @@ namespace AnimeStudio
         }
     }
 
-    // unpacked to the cache folder, deleted once nobody uses it
+    // unpacked to the cache folder, deleted when closed
     public sealed class TempSource : IByteSource
     {
         private readonly SafeFileHandle handle;
-        private int users = 1;
 
         public long Length { get; private set; }
 
@@ -151,19 +150,57 @@ namespace AnimeStudio
             Length += data.Length;
         }
 
-        public TempSource Share()
+        public int ReadAt(long offset, Span<byte> buffer) => RandomAccess.Read(handle, buffer, offset);
+
+        public void Dispose() => handle.Dispose();
+    }
+
+    public sealed class SharedSource : IByteSource
+    {
+        private readonly IByteSource inner;
+        private int users = 1;
+
+        public SharedSource(IByteSource inner) => this.inner = inner;
+
+        public long Length => inner.Length;
+
+        public SharedSource Share()
         {
             Interlocked.Increment(ref users);
             return this;
         }
 
-        public int ReadAt(long offset, Span<byte> buffer) => RandomAccess.Read(handle, buffer, offset);
+        public int ReadAt(long offset, Span<byte> buffer) => inner.ReadAt(offset, buffer);
 
         public void Dispose()
         {
             if (Interlocked.Decrement(ref users) == 0)
-                handle.Dispose();
+                inner.Dispose();
         }
+    }
+
+    public sealed class SliceSource : IByteSource
+    {
+        private readonly IByteSource inner;
+        private readonly long start;
+
+        public long Length { get; }
+
+        public SliceSource(IByteSource inner, long start, long length)
+        {
+            this.inner = inner;
+            this.start = start;
+            Length = Math.Clamp(length, 0, Math.Max(0, inner.Length - start));
+        }
+
+        public int ReadAt(long offset, Span<byte> buffer)
+        {
+            if (offset >= Length)
+                return 0;
+            return inner.ReadAt(start + offset, buffer[..(int)Math.Min(buffer.Length, Length - offset)]);
+        }
+
+        public void Dispose() => inner.Dispose();
     }
 
     public sealed class ArraySource : IByteSource
