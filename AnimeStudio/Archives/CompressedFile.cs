@@ -13,13 +13,7 @@ namespace AnimeStudio
         private static FileReader Open(FileReader reader, Stream decompressed)
         {
             using (reader)
-            using (decompressed)
-            {
-                var stream = new MemoryStream();
-                decompressed.CopyTo(stream);
-                stream.Position = 0;
-                return new FileReader(reader.FullPath, stream);
-            }
+                return new FileReader(reader.FullPath, Unpacker.Unpack(new[] { decompressed }));
         }
     }
 }

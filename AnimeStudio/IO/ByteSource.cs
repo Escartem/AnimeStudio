@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
 namespace AnimeStudio
@@ -40,9 +41,9 @@ namespace AnimeStudio
                 case FileStream file:
                     origin = 0;
                     return FileSource.Open(file.Name);
-                case SplitStream split:
+                case SourceStream shared:
                     origin = 0;
-                    return new SplitSource(split.Path);
+                    return shared.OpenSource();
                 case MemoryStream memory when memory.TryGetBuffer(out var segment):
                     origin = 0;
                     return new ArraySource(segment);
@@ -127,6 +128,41 @@ namespace AnimeStudio
                 open.Remove(path);
             }
             handle.Dispose();
+        }
+    }
+
+    // unpacked to the cache folder, deleted once nobody uses it
+    public sealed class TempSource : IByteSource
+    {
+        private readonly SafeFileHandle handle;
+        private int users = 1;
+
+        public long Length { get; private set; }
+
+        public TempSource()
+        {
+            Directory.CreateDirectory(MemoryPolicy.CacheDirectory);
+            handle = File.OpenHandle(Path.Combine(MemoryPolicy.CacheDirectory, $"{Guid.NewGuid():N}.block"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.DeleteOnClose);
+        }
+
+        public void Append(ReadOnlySpan<byte> data)
+        {
+            RandomAccess.Write(handle, data, Length);
+            Length += data.Length;
+        }
+
+        public TempSource Share()
+        {
+            Interlocked.Increment(ref users);
+            return this;
+        }
+
+        public int ReadAt(long offset, Span<byte> buffer) => RandomAccess.Read(handle, buffer, offset);
+
+        public void Dispose()
+        {
+            if (Interlocked.Decrement(ref users) == 0)
+                handle.Dispose();
         }
     }
 

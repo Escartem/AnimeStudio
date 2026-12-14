@@ -281,10 +281,7 @@ namespace AnimeStudio
                         break;
                     try
                     {
-                        var stream = new MemoryStream();
-                        for (var part = 0; FindEntry(archive, $"{basePath}.split{part}") is { } entry; part++)
-                            CopyEntry(entry, stream);
-                        LoadEntry(Path.GetFileName(basePath), basePath, stream);
+                        LoadEntry(Path.GetFileName(basePath), Path.Combine(reader.FullPath, basePath), Unpacker.Unpack(OpenParts(archive, basePath)));
                     }
                     catch (Exception e)
                     {
@@ -300,9 +297,8 @@ namespace AnimeStudio
                         continue;
                     try
                     {
-                        var stream = new MemoryStream();
-                        CopyEntry(entry, stream);
-                        LoadEntry(entry.Name, Path.Combine(Path.GetDirectoryName(reader.FullPath), reader.FileName, entry.FullName), stream);
+                        var stream = Unpacker.Unpack(new[] { entry.Open() }, entry.Length);
+                        LoadEntry(entry.Name, Path.Combine(reader.FullPath, entry.FullName), stream);
                     }
                     catch (Exception e)
                     {
@@ -320,9 +316,8 @@ namespace AnimeStudio
             }
         }
 
-        private void LoadEntry(string name, string path, MemoryStream stream)
+        private void LoadEntry(string name, string path, Stream stream)
         {
-            stream.Position = 0;
             var reader = new FileReader(path, stream).PreProcessing(Game);
             if (reader.FileType != FileType.ResourceFile)
             {
@@ -330,16 +325,14 @@ namespace AnimeStudio
                 return;
             }
             reader.Position = 0;
-            if (!AddResourceReader(name, reader))
+            if (!IsResourceName(name) || !AddResourceReader(name, reader))
                 reader.Dispose();
         }
 
-        private static ZipArchiveEntry FindEntry(ZipArchive archive, string path) => archive.GetEntry(path.Replace('\\', '/'));
-
-        private static void CopyEntry(ZipArchiveEntry entry, Stream destination)
+        private static IEnumerable<Stream> OpenParts(ZipArchive archive, string path)
         {
-            using var stream = entry.Open();
-            stream.CopyTo(destination);
+            for (var part = 0; archive.GetEntry($"{path}.split{part}".Replace('\\', '/')) is { } entry; part++)
+                yield return entry.Open();
         }
 
         private void LoadBlockFile(FileReader reader)

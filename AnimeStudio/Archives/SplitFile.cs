@@ -22,7 +22,7 @@ namespace AnimeStudio
             }
             catch (FileNotFoundException) when (File.Exists(path + FirstPart))
             {
-                return new SplitStream(path);
+                return new SourceStream(() => new SplitSource(path));
             }
         }
 
@@ -109,81 +109,5 @@ namespace AnimeStudio
         }
 
         public void Dispose() => parts.ForEach(x => x.Dispose());
-    }
-
-    public sealed class SplitStream : Stream
-    {
-        private readonly SplitSource source;
-        private readonly byte[] buffer = new byte[64 * 1024];
-        private long bufferStart;
-        private int bufferLength;
-
-        public string Path { get; }
-
-        public SplitStream(string path)
-        {
-            Path = path;
-            source = new SplitSource(path);
-        }
-
-        public override bool CanRead => true;
-        public override bool CanSeek => true;
-        public override bool CanWrite => false;
-        public override long Length => source.Length;
-        public override long Position { get; set; }
-
-        public override int Read(byte[] destination, int offset, int count) => Read(destination.AsSpan(offset, count));
-
-        // like FileStream, only short at the end of the file
-        public override int Read(Span<byte> destination)
-        {
-            var total = 0;
-            while (total < destination.Length)
-            {
-                var left = destination[total..];
-                int read;
-                if (Position >= bufferStart && Position < bufferStart + bufferLength)
-                {
-                    var start = (int)(Position - bufferStart);
-                    read = Math.Min(left.Length, bufferLength - start);
-                    buffer.AsSpan(start, read).CopyTo(left);
-                }
-                else if (left.Length >= buffer.Length)
-                {
-                    read = source.ReadAt(Position, left);
-                }
-                else
-                {
-                    bufferStart = Position;
-                    bufferLength = source.ReadAt(Position, buffer);
-                    if (bufferLength == 0)
-                        break;
-                    continue;
-                }
-                if (read == 0)
-                    break;
-                Position += read;
-                total += read;
-            }
-            return total;
-        }
-
-        public override long Seek(long offset, SeekOrigin origin) => Position = origin switch
-        {
-            SeekOrigin.Begin => offset,
-            SeekOrigin.Current => Position + offset,
-            _ => Length + offset,
-        };
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-                source.Dispose();
-            base.Dispose(disposing);
-        }
-
-        public override void Flush() { }
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] source, int offset, int count) => throw new NotSupportedException();
     }
 }
