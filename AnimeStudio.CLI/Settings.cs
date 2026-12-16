@@ -39,6 +39,7 @@ namespace AnimeStudio.CLI.Properties {
         public bool convertTexture => AppSettings.Get("convertTexture", true);
         public bool convertAudio => AppSettings.Get("convertAudio", true);
         public ImageFormat convertType => AppSettings.Get("convertType", ImageFormat.Png);
+        public bool enableHDR => AppSettings.Get("enableHDR", false);
         public bool eulerFilter => AppSettings.Get("eulerFilter", true);
         public decimal filterPrecision => AppSettings.Get("filterPrecision", (decimal)0.25);
         public bool exportAllNodes => AppSettings.Get("exportAllNodes", true);
@@ -68,6 +69,7 @@ namespace AnimeStudio.CLI.Properties {
             ConvertTexture = convertTexture,
             ConvertAudio = convertAudio,
             ImageFormat = convertType,
+            EnableHDR = enableHDR,
             RestoreExtensionName = restoreExtensionName,
             AllowDuplicates = allowDuplicates,
             ScrapeMonos = scrapeMonos,

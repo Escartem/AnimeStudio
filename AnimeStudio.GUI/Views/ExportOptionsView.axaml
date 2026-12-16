@@ -28,7 +28,7 @@
                             <RadioButton GroupName="format" Content="Tga" IsChecked="{Binding FormatTga}" />
                         </StackPanel>
                         <CheckBox Content="Convert texture to HDR if possible" IsChecked="{Binding Draft.EnableHDR}" IsEnabled="{Binding #ConvertTexture.IsChecked}"
-                                  ToolTip.Tip="RGBAHalf textures are saved as .hdr, the others keep the format above" />
+                                  ToolTip.Tip="Textures with values above 1 (BC6H, half and float formats, most lightmaps) are saved as .hdr, the others keep the format above" />
                         <CheckBox Content="Convert AudioClip to WAV(PCM)" IsChecked="{Binding Draft.ConvertAudio}" />
                         <CheckBox Content="Open folder after export" IsChecked="{Binding Draft.OpenAfterExport}" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
