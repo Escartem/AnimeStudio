@@ -48,6 +48,9 @@ namespace AnimeStudio
             for (int i = 0; i < dataList.Count; i++)
             {
                 var data = dataList[i];
+                // the web file itself, it would be read forever
+                if (data.dataOffset <= 0)
+                    continue;
                 var file = new StreamFile();
                 file.path = data.path;
                 file.fileName = Path.GetFileName(data.path);

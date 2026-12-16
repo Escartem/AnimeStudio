@@ -37,42 +37,76 @@ namespace AnimeStudio
             }
         }
 
+        private const int MaxNesting = 8;
+        [ThreadStatic]
+        private static int nesting;
+
         private void LoadFile(FileReader reader)
         {
-            switch (reader.FileType)
+            // an archive can hold itself
+            if (nesting >= MaxNesting)
             {
-                case FileType.AssetsFile:
-                    LoadAssetsFile(reader);
-                    break;
-                case FileType.BundleFile:
-                    LoadGameBlockFile(reader);
-                    break;
-                case FileType.WebFile:
-                    LoadWebFile(reader);
-                    break;
-                case FileType.GZipFile:
-                    LoadFile(CompressedFile.OpenGZip(reader));
-                    break;
-                case FileType.BrotliFile:
-                    LoadFile(CompressedFile.OpenBrotli(reader));
-                    break;
-                case FileType.ZipFile:
-                    LoadZipFile(reader);
-                    break;
-                case FileType.BlockFile:
-                case FileType.BlkFile:
-                    LoadBlockFile(reader);
-                    break;
-                case FileType.MhyFile:
-                    LoadGameBlockFile(reader);
-                    break;
-                case > FileType.VFSFile when GameManager.GetFormat(reader.FileType) != null:
-                    LoadGameBlockFile(reader);
-                    break;
-                default:
-                    reader.Dispose();
-                    break;
+                Logger.Warning($"{reader.FullPath} is inside of too many archives, skipping it");
+                reader.Dispose();
+                return;
             }
+            nesting++;
+            try
+            {
+                switch (reader.FileType)
+                {
+                    case FileType.AssetsFile:
+                        LoadAssetsFile(reader);
+                        break;
+                    case FileType.BundleFile:
+                        LoadGameBlockFile(reader);
+                        break;
+                    case FileType.WebFile:
+                        LoadWebFile(reader);
+                        break;
+                    case FileType.GZipFile:
+                        LoadCompressedFile(reader, CompressedFile.OpenGZip);
+                        break;
+                    case FileType.BrotliFile:
+                        LoadCompressedFile(reader, CompressedFile.OpenBrotli);
+                        break;
+                    case FileType.ZipFile:
+                        LoadZipFile(reader);
+                        break;
+                    case FileType.BlockFile:
+                    case FileType.BlkFile:
+                        LoadBlockFile(reader);
+                        break;
+                    case FileType.MhyFile:
+                        LoadGameBlockFile(reader);
+                        break;
+                    case > FileType.VFSFile when GameManager.GetFormat(reader.FileType) != null:
+                        LoadGameBlockFile(reader);
+                        break;
+                    default:
+                        reader.Dispose();
+                        break;
+                }
+            }
+            finally
+            {
+                nesting--;
+            }
+        }
+
+        private void LoadCompressedFile(FileReader reader, Func<FileReader, FileReader> open)
+        {
+            FileReader unpacked;
+            try
+            {
+                unpacked = open(reader);
+            }
+            catch (Exception e) when (locating == null)
+            {
+                Logger.Error($"Error while unpacking {reader.FullPath}", e);
+                return;
+            }
+            LoadFile(unpacked);
         }
 
         private void LoadAssetsFile(FileReader reader)
@@ -226,7 +260,7 @@ namespace AnimeStudio
                             LoadGameBlockFile(subReader, reader.FullPath);
                             break;
                         case FileType.WebFile:
-                            LoadWebFile(subReader);
+                            LoadFile(subReader);
                             break;
                         case FileType.ResourceFile:
                             Logger.Verbose("Caching resource stream");
