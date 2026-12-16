@@ -636,6 +636,7 @@ namespace AnimeStudio
 
         private bool DecodeASTC(byte[] image_data, byte[] buff, int blocksize)
         {
+            AstcBlocks.ReplaceInvalid(image_data, blocksize, blocksize);
             return TextureDecoder.DecodeASTC(image_data, m_Width, m_Height, blocksize, blocksize, buff);
         }
 
@@ -732,8 +733,34 @@ namespace AnimeStudio
             return true;
         }
 
+        // the native decoder doesn't look at them, and damaged data closes the program
+        private static bool AreCrunchChecksumsRight(ReadOnlySpan<byte> data)
+        {
+            if (data.Length < 12)
+                return false;
+            int headerSize = BinaryPrimitives.ReadUInt16BigEndian(data[2..]);
+            var dataSize = BinaryPrimitives.ReadUInt32BigEndian(data[6..]);
+            return headerSize >= 12 && headerSize <= dataSize && dataSize <= data.Length
+                && Crc16(data[6..headerSize]) == BinaryPrimitives.ReadUInt16BigEndian(data[4..])
+                && Crc16(data[headerSize..(int)dataSize]) == BinaryPrimitives.ReadUInt16BigEndian(data[10..]);
+        }
+
+        private static ushort Crc16(ReadOnlySpan<byte> data)
+        {
+            ushort crc = 0xffff;
+            foreach (var value in data)
+            {
+                var q = value ^ crc >> 8;
+                var r = q >> 4 ^ q;
+                crc = (ushort)(crc << 8 ^ r ^ r << 5 ^ r << 12);
+            }
+            return (ushort)~crc;
+        }
+
         private bool UnpackCrunch(byte[] image_data, out byte[] result)
         {
+            if (!AreCrunchChecksumsRight(image_data))
+                throw new InvalidDataException("The crunched data of the texture is damaged");
             if (version[0] > 2017 || (version[0] == 2017 && version[1] >= 3) //2017.3 and up
                 || m_TextureFormat == TextureFormat.ETC_RGB4Crunched
                 || m_TextureFormat == TextureFormat.ETC2_RGBA8Crunched)
@@ -744,11 +771,13 @@ namespace AnimeStudio
             {
                 result = TextureDecoder.UnpackCrunch(image_data);
             }
-            if (result != null)
-            {
-                return true;
-            }
-            return false;
+            if (result == null)
+                return false;
+            // the size of the texture can be larger than the one of the crunched data
+            var needed = ((m_Width + 3) / 4) * ((m_Height + 3) / 4) * 16;
+            if (result.Length < needed)
+                Array.Resize(ref result, needed);
+            return true;
         }
     }
 }
