@@ -67,7 +67,7 @@ namespace AnimeStudio
                     foreach (var root in Roots)
                     {
                         if (root.TryGet(out var gameObject) && gameObject.m_Animator?.m_HasTransformHierarchy != false)
-                            AddChildren(gameObject.m_Transform, 0, uint.MaxValue, 0);
+                            AddChildren(gameObject.m_Transform, 0, uint.MaxValue, new());
                     }
                 }
                 return FindPath(hash);
@@ -111,9 +111,9 @@ namespace AnimeStudio
             }
         }
 
-        private void AddChildren(Transform transform, uint parent, uint state, int depth)
+        private void AddChildren(Transform transform, uint parent, uint state, HashSet<Transform> added)
         {
-            if (transform == null || depth > 500)
+            if (transform == null || !added.Add(transform))
                 return;
             foreach (var child in transform.m_Children)
             {
@@ -121,7 +121,7 @@ namespace AnimeStudio
                     continue;
                 var own = Update(state, gameObject.m_Name);
                 Add(~own, parent, gameObject.m_Name);
-                AddChildren(childTransform, ~own, Update(own, "/"), depth + 1);
+                AddChildren(childTransform, ~own, Update(own, "/"), added);
             }
         }
 

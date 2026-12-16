@@ -61,9 +61,9 @@ namespace AnimeStudio
             }
         }
 
-        public bool HasModel() => HasMesh(m_Transform);
+        public bool HasModel() => m_Transform != null && HasMesh(m_Transform, null);
 
-        private static bool HasMesh(Transform m_Transform)
+        private static bool HasMesh(Transform m_Transform, HashSet<Transform> seen)
         {
             try
             {
@@ -76,7 +76,8 @@ namespace AnimeStudio
 
                 foreach (var pptr in m_Transform.m_Children)
                 {
-                    if (pptr.TryGet(out var child) && HasMesh(child))
+                    // children that are their own parents in damaged files
+                    if (pptr.TryGet(out var child) && (seen ??= new() { m_Transform }).Add(child) && HasMesh(child, seen))
                         return true;
                 }
                 return false;

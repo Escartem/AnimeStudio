@@ -22,5 +22,21 @@ namespace AnimeStudio
             m_Children = f.PPtrList<Transform>("m_Children");
             m_Father = f.PPtr<Transform>("m_Father");
         }
+
+        // up to the root, the links of damaged files can form a loop
+        public IEnumerable<Transform> GetFathers()
+        {
+            var mark = this;
+            int steps = 0, next = 8;
+            for (var transform = this; transform.m_Father.TryGet(out var father) && father != mark; transform = father)
+            {
+                yield return father;
+                if (++steps == next)
+                {
+                    mark = father;
+                    next *= 2;
+                }
+            }
+        }
     }
 }

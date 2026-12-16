@@ -372,6 +372,9 @@ namespace AnimeStudio.App
                             && resolver.TryGet(fatherFile, m_Father.GameObject, out var parentFile, out var parentGameObject) && parentGameObject.Type == ClassIDType.GameObject)
                         {
                             parent = NodeOf(parentFile, parentGameObject);
+                            // the links of damaged files can form a loop
+                            if (scene.IsInside(parent, current))
+                                parent = assetsFileNode;
                         }
                         scene.AddChild(parent, current);
                     }

@@ -76,6 +76,17 @@ namespace AnimeStudio.App
             return id;
         }
 
+        internal bool IsInside(int id, int ancestor)
+        {
+            if (id == ancestor)
+                return true;
+            if (nodes[ancestor].ChildCount == 0)
+                return false;
+            while (id != -1 && id != ancestor)
+                id = nodes[id].Parent;
+            return id == ancestor;
+        }
+
         internal Dictionary<(SerializedFile, long), int> GameObjectNodes()
         {
             var result = new Dictionary<(SerializedFile, long), int>(nodes.Count);

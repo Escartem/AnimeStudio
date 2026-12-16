@@ -1,6 +1,7 @@
 ﻿using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 
@@ -24,6 +25,8 @@ namespace AnimeStudio
         private Dictionary<Material, ImportedMaterial> materialDictionary = new Dictionary<Material, ImportedMaterial>();
         private Dictionary<(ImportedFrame Parent, string Name), int> siblingNames = new Dictionary<(ImportedFrame, string), int>();
         private Dictionary<Transform, ImportedFrame> transformDictionary = new Dictionary<Transform, ImportedFrame>();
+        // each one only once, the links of damaged files can form a loop
+        private readonly Dictionary<Transform, List<Transform>> convertedChildren = new();
         private Dictionary<uint, string> morphChannelNames = new Dictionary<uint, string>();
         private Dictionary<string, List<MorphTarget>> morphTargets = new Dictionary<string, List<MorphTarget>>();
         // animations are relative to this object, unless their own component is known
@@ -120,13 +123,7 @@ namespace AnimeStudio
 
         private static bool HasParentIn(Transform transform, HashSet<Transform> transforms)
         {
-            while (transform.m_Father.TryGet(out var father))
-            {
-                if (transforms.Contains(father))
-                    return true;
-                transform = father;
-            }
-            return false;
+            return transform.GetFathers().Any(x => x != transform && transforms.Contains(x));
         }
 
         private void InitWithAnimator(Animator m_Animator)
@@ -140,7 +137,7 @@ namespace AnimeStudio
 
         private void InitWithGameObject(GameObject m_GameObject, bool hasTransformHierarchy = true)
         {
-            var m_Transform = m_GameObject.m_Transform;
+            var m_Transform = m_GameObject.m_Transform ?? throw new InvalidDataException($"{m_GameObject.m_Name} has no Transform");
             if (!hasTransformHierarchy)
             {
                 ConvertTransforms(m_Transform, null);
@@ -149,11 +146,11 @@ namespace AnimeStudio
             else
             {
                 var frameList = new List<ImportedFrame>();
-                var tempTransform = m_Transform;
-                while (tempTransform.m_Father.TryGet(out var m_Father))
+                foreach (var m_Father in m_Transform.GetFathers())
                 {
+                    if (transformDictionary.ContainsKey(m_Father))
+                        break;
                     frameList.Add(ConvertTransform(m_Father));
-                    tempTransform = m_Father;
                 }
                 if (frameList.Count > 0)
                 {
@@ -205,11 +202,8 @@ namespace AnimeStudio
                 }
             }
 
-            foreach (var pptr in m_Transform.m_Children)
-            {
-                if (pptr.TryGet(out var child))
-                    ConvertMeshRenderer(child);
-            }
+            foreach (var child in ConvertedChildren(m_Transform))
+                ConvertMeshRenderer(child);
         }
 
         private void CollectAnimationClip(Animator m_Animator)
@@ -293,10 +287,16 @@ namespace AnimeStudio
             }
             foreach (var pptr in trans.m_Children)
             {
-                if (pptr.TryGet(out var child))
-                    ConvertTransforms(child, frame);
+                if (!pptr.TryGet(out var child) || transformDictionary.ContainsKey(child))
+                    continue;
+                ConvertTransforms(child, frame);
+                if (!convertedChildren.TryGetValue(trans, out var children))
+                    convertedChildren.Add(trans, children = new());
+                children.Add(child);
             }
         }
+
+        private List<Transform> ConvertedChildren(Transform transform) => convertedChildren.TryGetValue(transform, out var children) ? children : new();
 
         // objects are found by path but siblings can have the same name, the first one keeps it like in clips
         private void AddFrame(ImportedFrame parent, ImportedFrame frame)
@@ -313,13 +313,15 @@ namespace AnimeStudio
         private ImportedFrame FindOrAddFrame(Transform transform)
         {
             var missing = new Stack<Transform>();
-            ImportedFrame frame;
-            while (!transformDictionary.TryGetValue(transform, out frame))
+            ImportedFrame frame = null;
+            foreach (var current in transform.GetFathers().Prepend(transform))
             {
-                missing.Push(transform);
-                if (!transform.m_Father.TryGet(out transform))
-                    return null;
+                if (transformDictionary.TryGetValue(current, out frame))
+                    break;
+                missing.Push(current);
             }
+            if (frame == null)
+                return null;
             while (missing.TryPop(out transform))
             {
                 var child = ConvertTransform(transform);
@@ -756,13 +758,7 @@ namespace AnimeStudio
 
         private static string GetTransformPathByFather(Transform transform)
         {
-            transform.m_GameObject.TryGet(out var m_GameObject);
-            if (transform.m_Father.TryGet(out var father))
-            {
-                return GetTransformPathByFather(father) + "/" + m_GameObject.m_Name;
-            }
-
-            return m_GameObject.m_Name;
+            return string.Join("/", transform.GetFathers().Reverse().Append(transform).Select(x => x.m_GameObject.TryGet(out var m_GameObject) ? m_GameObject.m_Name : string.Empty));
         }
 
         private ImportedMaterial ConvertMaterial(Material mat)
@@ -1195,11 +1191,8 @@ namespace AnimeStudio
         private void CreateBonePathHash(Transform m_Transform)
         {
             AddBonePathHash(m_Transform);
-            foreach (var pptr in m_Transform.m_Children)
-            {
-                if (pptr.TryGet(out var child))
-                    CreateBonePathHash(child);
-            }
+            foreach (var child in ConvertedChildren(m_Transform))
+                CreateBonePathHash(child);
         }
 
         private void AddBonePathHash(Transform m_Transform)
