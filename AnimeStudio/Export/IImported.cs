@@ -235,10 +235,9 @@ namespace AnimeStudio
         public string FileName(ICollection<string> used)
         {
             var name = Path.GetFileNameWithoutExtension(Name);
-            foreach (var c in Path.GetInvalidFileNameChars())
-                name = name.Replace(c, '_');
             if (name.Length > 100)
                 name = name[..100];
+            name = SafePath.FileName(name);
             var fileName = name + Path.GetExtension(Name);
             for (var i = 1; used.Contains(fileName); i++)
                 fileName = $"{name} ({i}){Path.GetExtension(Name)}";

@@ -560,7 +560,7 @@ namespace AnimeStudio.App
 
         private bool TryExportFolder(string dir, AssetRow item, out string fullPath)
         {
-            var fileName = FixFileName(item.Name);
+            var fileName = SafePath.FolderName(item.Name);
             fullPath = Path.Combine(dir, fileName);
             if (!Directory.Exists(fullPath))
                 return true;

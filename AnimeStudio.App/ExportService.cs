@@ -150,7 +150,7 @@ namespace AnimeStudio.App
                         return Path.Combine(savePath, Path.GetFileName(asset.ExternalPath) + "_export");
                     if (string.IsNullOrEmpty(asset.SourceFile.originalPath))
                         return Path.Combine(savePath, SafePath.FileName(asset.SourceFile.fileName) + "_export");
-                    return Path.Combine(savePath, Path.GetFileName(asset.SourceFile.originalPath) + "_export", SafePath.FileName(asset.SourceFile.fileName));
+                    return Path.Combine(savePath, Path.GetFileName(asset.SourceFile.originalPath) + "_export", SafePath.FolderName(asset.SourceFile.fileName));
                 default:
                     return savePath;
             }
@@ -216,10 +216,10 @@ namespace AnimeStudio.App
                         continue;
                     }
 
-                    var filename = AssetExporter.FixFileName(scene.GetName(child));
+                    var filename = SafePath.FolderName(scene.GetName(child));
                     var parent = scene.GetParent(node);
                     if (parent != -1)
-                        filename = Path.Combine(AssetExporter.FixFileName(scene.GetName(parent)), filename);
+                        filename = Path.Combine(SafePath.FolderName(scene.GetName(parent)), filename);
 
                     var targetPath = $"{savePath}{filename}{Path.DirectorySeparatorChar}";
                     for (int i = 1; Directory.Exists(targetPath); i++)
@@ -278,7 +278,7 @@ namespace AnimeStudio.App
                 status($"Exporting {gameObject.m_Name}");
                 try
                 {
-                    var subExportPath = Path.Combine(exportPath, SafePath.FileName(gameObject.m_Name)) + Path.DirectorySeparatorChar;
+                    var subExportPath = Path.Combine(exportPath, SafePath.FolderName(gameObject.m_Name)) + Path.DirectorySeparatorChar;
                     AssetIo.Run(() => exporter.ExportGameObject(gameObject, subExportPath, animations), token);
                     status($"Finished exporting {gameObject.m_Name}");
                 }
@@ -328,7 +328,7 @@ namespace AnimeStudio.App
                 }
                 else
                 {
-                    var subExportPath = exportPath + Path.Combine(SafePath.FileName(name), SafePath.FileName(name) + ".fbx");
+                    var subExportPath = exportPath + Path.Combine(SafePath.FolderName(name), SafePath.FileName(name) + ".fbx");
                     try
                     {
                         AssetIo.Run(() => exporter.ExportGameObjectMerge(gameObjects, subExportPath, animations), token);
@@ -352,7 +352,7 @@ namespace AnimeStudio.App
             Progress.Reset();
             foreach (var group in groups)
             {
-                var versionPath = Path.Combine(savePath, SafePath.FileName(group.Version));
+                var versionPath = Path.Combine(savePath, SafePath.FolderName(group.Version));
                 Directory.CreateDirectory(versionPath);
                 foreach (var item in group.Classes)
                 {
