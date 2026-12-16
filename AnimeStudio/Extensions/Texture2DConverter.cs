@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers.Binary;
 using System.IO;
 using System.Runtime.CompilerServices;
 using Texture2DDecoder;
@@ -340,6 +341,19 @@ namespace AnimeStudio
 
         private bool DecodeDXT5(byte[] image_data, byte[] buff)
         {
+            // always four colors, the native decoder only does it when the first one is larger
+            for (var i = 0; i + 16 <= image_data.Length; i += 16)
+            {
+                var colors = image_data.AsSpan(i + 8, 8);
+                var first = BinaryPrimitives.ReadUInt16LittleEndian(colors);
+                var second = BinaryPrimitives.ReadUInt16LittleEndian(colors[2..]);
+                if (first > second)
+                    continue;
+                var indices = BinaryPrimitives.ReadUInt32LittleEndian(colors[4..]);
+                BinaryPrimitives.WriteUInt16LittleEndian(colors, second);
+                BinaryPrimitives.WriteUInt16LittleEndian(colors[2..], first);
+                BinaryPrimitives.WriteUInt32LittleEndian(colors[4..], first == second ? 0 : indices ^ 0x55555555);
+            }
             return TextureDecoder.DecodeDXT5(image_data, m_Width, m_Height, buff);
         }
 
@@ -514,7 +528,26 @@ namespace AnimeStudio
 
         private bool DecodeBC6H(byte[] image_data, byte[] buff)
         {
-            return TextureDecoder.DecodeBC6(image_data, m_Width, m_Height, buff);
+            Span<Vector3> pixels = stackalloc Vector3[16];
+            var columns = (m_Width + 3) / 4;
+            for (var i = 0; i < columns * ((m_Height + 3) / 4); i++)
+            {
+                Bc6hDecoder.DecodeBlock(image_data.AsSpan(i * 16, 16), pixels);
+                int left = i % columns * 4, top = i / columns * 4;
+                for (var y = top; y < Math.Min(top + 4, m_Height); y++)
+                {
+                    for (var x = left; x < Math.Min(left + 4, m_Width); x++)
+                    {
+                        var color = pixels[(y - top) * 4 + x - left];
+                        var pixel = buff.AsSpan((y * m_Width + x) * 4, 4);
+                        pixel[0] = ToByte(color.Z);
+                        pixel[1] = ToByte(color.Y);
+                        pixel[2] = ToByte(color.X);
+                        pixel[3] = 255;
+                    }
+                }
+            }
+            return true;
         }
 
         private bool DecodeBC7(byte[] image_data, byte[] buff)
