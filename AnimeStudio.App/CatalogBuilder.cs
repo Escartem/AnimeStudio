@@ -401,8 +401,6 @@ namespace AnimeStudio.App
 
         private sealed class SceneResolver
         {
-            private const string Unverified = "Unable to verify if  has meshes, skipping...";
-
             private Dictionary<(SerializedFile, long), bool> hasMesh = new();
 
             public void Forget() => hasMesh = new();
@@ -441,7 +439,7 @@ namespace AnimeStudio.App
             {
                 if (!TryGetComponent(file, gameObject, x => x.IsTransform, out var transformFile, out var transform))
                 {
-                    Logger.Warning(Unverified);
+                    Logger.Warning($"Unable to verify if {gameObject.Name} has meshes, it has no Transform");
                     return false;
                 }
                 return HasMesh(transformFile, transform);
@@ -492,7 +490,7 @@ namespace AnimeStudio.App
                 hasMesh[key] = false;
                 if (!TryGet(file, transform.GameObject, out var gameObjectFile, out var gameObject) || gameObject.Type != ClassIDType.GameObject)
                 {
-                    Logger.Warning(Unverified);
+                    Logger.Warning($"Transform {transform.PathID} of {file.fileName} has no GameObject, its meshes are left out");
                     return null;
                 }
                 var result = false;
@@ -501,7 +499,7 @@ namespace AnimeStudio.App
                     // the mesh is in the MeshFilter of the same GameObject
                     if (!TryGet(rendererFile, renderer.GameObject, out var ownerFile, out var owner) || owner.Type != ClassIDType.GameObject)
                     {
-                        Logger.Warning(Unverified);
+                        Logger.Warning($"The MeshRenderer of {gameObject.Name} belongs to no GameObject, its mesh is left out");
                         return null;
                     }
                     result |= TryGetComponent(ownerFile, owner, x => x.Type == ClassIDType.MeshFilter, out var filterFile, out var filter)
