@@ -638,7 +638,16 @@ namespace AnimeStudio
                         case TextureDimension.CubeArray:
                             sb.Append("CubeArray");
                             break;
+                        default:
+                            sb.Append(m_Prop.m_DefTexture.m_TexDim);
+                            break;
                     }
+                    break;
+                case SerializedPropertyType.Int:
+                    sb.Append("Integer");
+                    break;
+                default:
+                    sb.Append(m_Prop.m_Type);
                     break;
             }
             sb.Append(") = ");
@@ -652,11 +661,17 @@ namespace AnimeStudio
                 case SerializedPropertyType.Range:
                     sb.Append(m_Prop.m_DefValue[0]);
                     break;
+                case SerializedPropertyType.Int:
+                    // the bits of the integer, Star Rail has the number itself
+                    var value = m_Prop.m_DefValue[0];
+                    sb.Append(float.IsNormal(value) ? value : BitConverter.SingleToInt32Bits(value));
+                    break;
                 case SerializedPropertyType.Texture:
                     sb.Append($"\"{m_Prop.m_DefTexture.m_DefaultName}\" {{ }}");
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException();
+                    sb.Append($"({string.Join(",", m_Prop.m_DefValue)})");
+                    break;
             }
             sb.Append("\n");
             return sb.ToString();
