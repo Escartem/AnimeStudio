@@ -84,17 +84,25 @@ namespace AnimeStudio.Audio
 
         public static byte[] DecodeToWav(byte[] data, string name)
         {
+            using var output = new MemoryStream();
+            return DecodeToWav(data, name, () => output) ? output.ToArray() : null;
+        }
+
+        public static bool DecodeToWav(byte[] data, string name, Func<Stream> create)
+        {
             var stream = as_stream_open(data, data.Length, name, 0);
             if (stream == IntPtr.Zero)
-                return null;
+                return false;
             try
             {
                 as_stream_get_info(stream, out var info);
                 if (info.Channels <= 0 || info.SampleRate <= 0)
-                    return null;
+                    return false;
+                if (info.Samples > (int.MaxValue - 44) / (info.Channels * 2))
+                    throw new InvalidDataException($"The sound has {info.Samples} samples, that's too long for a wav file");
 
-                using var output = new MemoryStream((int)Math.Min(int.MaxValue, Math.Max(0, info.Samples) * info.Channels * 2 + 44));
-                output.Position = 44;
+                using var output = create();
+                output.Write(new byte[44]);
                 const int frames = 4096;
                 var buffer = new short[frames * info.Channels];
                 var bytes = new byte[buffer.Length * 2];
@@ -123,7 +131,7 @@ namespace AnimeStudio.Audio
                     writer.Write("data"u8);
                     writer.Write(dataLength);
                 }
-                return output.ToArray();
+                return true;
             }
             finally
             {

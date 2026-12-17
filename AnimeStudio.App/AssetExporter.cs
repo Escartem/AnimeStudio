@@ -173,12 +173,8 @@ namespace AnimeStudio.App
             {
                 if (!TryExportFile(exportPath, item, ".wav", out var wavPath))
                     return false;
-                var buffer = converter.ConvertToWav();
-                if (buffer != null)
-                {
-                    File.WriteAllBytes(wavPath, buffer);
+                if (converter.ConvertToWav(wavPath))
                     return true;
-                }
                 Logger.Warning($"{item.Name}: {AnimeStudio.Audio.AsAudio.LastError}, exporting the original data");
             }
             if (!TryExportFile(exportPath, item, converter.GetExtensionName(), out var exportFullPath))

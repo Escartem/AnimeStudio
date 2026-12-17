@@ -1,4 +1,5 @@
-﻿using AnimeStudio.Audio;
+﻿using System.IO;
+using AnimeStudio.Audio;
 
 namespace AnimeStudio
 {
@@ -17,6 +18,14 @@ namespace AnimeStudio
             if (m_AudioData == null || m_AudioData.Length == 0)
                 return null;
             return AsAudio.DecodeToWav(m_AudioData, "audio" + GetExtensionName());
+        }
+
+        public bool ConvertToWav(string path)
+        {
+            var m_AudioData = m_AudioClip.m_AudioData.GetData();
+            if (m_AudioData == null || m_AudioData.Length == 0)
+                return false;
+            return AsAudio.DecodeToWav(m_AudioData, "audio" + GetExtensionName(), () => new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 16));
         }
 
         public string GetExtensionName()
