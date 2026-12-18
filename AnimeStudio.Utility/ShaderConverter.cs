@@ -164,125 +164,40 @@ namespace AnimeStudio
 
             sb.Append(ConvertSerializedShaderRTBlendState(m_State.rtBlend, m_State.rtSeparateBlend));
 
-            if (m_State.alphaToMask.val > 0f)
-            {
-                sb.Append("  AlphaToMask On\n");
-            }
+            if (!IsDefault(m_State.alphaToMask, 0f))
+                sb.Append($"  AlphaToMask {ConvertState(m_State.alphaToMask, ConvertSwitch)}\n");
+            if (m_State.zClip != null && !IsDefault(m_State.zClip, 1f))
+                sb.Append($"  ZClip {ConvertState(m_State.zClip, ConvertBool)}\n");
+            if (!IsDefault(m_State.zTest, 4f))
+                sb.Append($"  ZTest {ConvertState(m_State.zTest, x => x == 0f ? "Off" : ConvertCompare(x))}\n");
+            if (!IsDefault(m_State.zWrite, 1f))
+                sb.Append($"  ZWrite {ConvertState(m_State.zWrite, ConvertSwitch)}\n");
+            if (!IsDefault(m_State.culling, 2f))
+                sb.Append($"  Cull {ConvertState(m_State.culling, ConvertCull)}\n");
+            if (m_State.conservative != null && !IsDefault(m_State.conservative, 0f))
+                sb.Append($"  Conservative {ConvertState(m_State.conservative, ConvertBool)}\n");
+            if (!IsDefault(m_State.offsetFactor, 0f) || !IsDefault(m_State.offsetUnits, 0f))
+                sb.Append($"  Offset {ConvertState(m_State.offsetFactor)}, {ConvertState(m_State.offsetUnits)}\n");
 
-            if (m_State.zClip?.val != 1f) //ZClip On
-            {
-                sb.Append("  ZClip Off\n");
-            }
-
-            if (m_State.zTest.val != 4f) //ZTest LEqual
-            {
-                sb.Append("  ZTest ");
-                switch (m_State.zTest.val) //enum CompareFunction
-                {
-                    case 0f: //kFuncDisabled
-                        sb.Append("Off");
-                        break;
-                    case 1f: //kFuncNever
-                        sb.Append("Never");
-                        break;
-                    case 2f: //kFuncLess
-                        sb.Append("Less");
-                        break;
-                    case 3f: //kFuncEqual
-                        sb.Append("Equal");
-                        break;
-                    case 5f: //kFuncGreater
-                        sb.Append("Greater");
-                        break;
-                    case 6f: //kFuncNotEqual
-                        sb.Append("NotEqual");
-                        break;
-                    case 7f: //kFuncGEqual
-                        sb.Append("GEqual");
-                        break;
-                    case 8f: //kFuncAlways
-                        sb.Append("Always");
-                        break;
-                }
-
-                sb.Append("\n");
-            }
-
-            if (m_State.zWrite.val != 1f) //ZWrite On
-            {
-                sb.Append("  ZWrite Off\n");
-            }
-
-            if (m_State.culling.val != 2f) //Cull Back
-            {
-                sb.Append("  Cull ");
-                switch (m_State.culling.val) //enum CullMode
-                {
-                    case 0f: //kCullOff
-                        sb.Append("Off");
-                        break;
-                    case 1f: //kCullFront
-                        sb.Append("Front");
-                        break;
-                }
-                sb.Append("\n");
-            }
-
-            if (m_State.offsetFactor.val != 0f || m_State.offsetUnits.val != 0f)
-            {
-                sb.Append($"  Offset {m_State.offsetFactor.val}, {m_State.offsetUnits.val}\n");
-            }
-
-            if (m_State.stencilRef.val != 0f ||
-                m_State.stencilReadMask.val != 255f ||
-                m_State.stencilWriteMask.val != 255f ||
-                m_State.stencilOp.pass.val != 0f ||
-                m_State.stencilOp.fail.val != 0f ||
-                m_State.stencilOp.zFail.val != 0f ||
-                m_State.stencilOp.comp.val != 8f ||
-                m_State.stencilOpFront.pass.val != 0f ||
-                m_State.stencilOpFront.fail.val != 0f ||
-                m_State.stencilOpFront.zFail.val != 0f ||
-                m_State.stencilOpFront.comp.val != 8f ||
-                m_State.stencilOpBack.pass.val != 0f ||
-                m_State.stencilOpBack.fail.val != 0f ||
-                m_State.stencilOpBack.zFail.val != 0f ||
-                m_State.stencilOpBack.comp.val != 8f)
+            var hasStencil = !IsDefault(m_State.stencilOp);
+            var hasStencilFront = !IsDefault(m_State.stencilOpFront);
+            var hasStencilBack = !IsDefault(m_State.stencilOpBack);
+            if (!IsDefault(m_State.stencilRef, 0f) || !IsDefault(m_State.stencilReadMask, 255f) || !IsDefault(m_State.stencilWriteMask, 255f)
+                || hasStencil || hasStencilFront || hasStencilBack)
             {
                 sb.Append("  Stencil {\n");
-                if (m_State.stencilRef.val != 0f)
-                {
-                    sb.Append($"   Ref {m_State.stencilRef.val}\n");
-                }
-                if (m_State.stencilReadMask.val != 255f)
-                {
-                    sb.Append($"   ReadMask {m_State.stencilReadMask.val}\n");
-                }
-                if (m_State.stencilWriteMask.val != 255f)
-                {
-                    sb.Append($"   WriteMask {m_State.stencilWriteMask.val}\n");
-                }
-                if (m_State.stencilOp.pass.val != 0f ||
-                    m_State.stencilOp.fail.val != 0f ||
-                    m_State.stencilOp.zFail.val != 0f ||
-                    m_State.stencilOp.comp.val != 8f)
-                {
+                if (!IsDefault(m_State.stencilRef, 0f))
+                    sb.Append($"   Ref {ConvertState(m_State.stencilRef)}\n");
+                if (!IsDefault(m_State.stencilReadMask, 255f))
+                    sb.Append($"   ReadMask {ConvertState(m_State.stencilReadMask)}\n");
+                if (!IsDefault(m_State.stencilWriteMask, 255f))
+                    sb.Append($"   WriteMask {ConvertState(m_State.stencilWriteMask)}\n");
+                if (hasStencil)
                     sb.Append(ConvertSerializedStencilOp(m_State.stencilOp, ""));
-                }
-                if (m_State.stencilOpFront.pass.val != 0f ||
-                    m_State.stencilOpFront.fail.val != 0f ||
-                    m_State.stencilOpFront.zFail.val != 0f ||
-                    m_State.stencilOpFront.comp.val != 8f)
-                {
+                if (hasStencilFront)
                     sb.Append(ConvertSerializedStencilOp(m_State.stencilOpFront, "Front"));
-                }
-                if (m_State.stencilOpBack.pass.val != 0f ||
-                    m_State.stencilOpBack.fail.val != 0f ||
-                    m_State.stencilOpBack.zFail.val != 0f ||
-                    m_State.stencilOpBack.comp.val != 8f)
-                {
+                if (hasStencilBack)
                     sb.Append(ConvertSerializedStencilOp(m_State.stencilOpBack, "Back"));
-                }
                 sb.Append("  }\n");
             }
 
@@ -349,19 +264,32 @@ namespace AnimeStudio
             return sb.ToString();
         }
 
+        private static bool IsDefault(SerializedShaderFloatValue state, float value) => !state.IsProperty && state.val == value;
+
+        private static bool IsDefault(SerializedStencilOp op) => IsDefault(op.pass, 0f) && IsDefault(op.fail, 0f) && IsDefault(op.zFail, 0f) && IsDefault(op.comp, 8f);
+
+        private static string ConvertState(SerializedShaderFloatValue state, Func<float, string> convert = null)
+            => state.IsProperty ? $"[{state.name}]" : convert?.Invoke(state.val) ?? state.val.ToString();
+
+        private static string ConvertSwitch(float value) => value > 0f ? "On" : "Off";
+
+        private static string ConvertBool(float value) => value > 0f ? "True" : "False";
+
+        private static string ConvertCull(float value) => value switch { 0f => "Off", 1f => "Front", _ => "Back" };
+
         private static string ConvertSerializedStencilOp(SerializedStencilOp stencilOp, string suffix)
         {
             var sb = new StringBuilder();
-            sb.Append($"   Comp{suffix} {ConvertStencilComp(stencilOp.comp)}\n");
-            sb.Append($"   Pass{suffix} {ConvertStencilOp(stencilOp.pass)}\n");
-            sb.Append($"   Fail{suffix} {ConvertStencilOp(stencilOp.fail)}\n");
-            sb.Append($"   ZFail{suffix} {ConvertStencilOp(stencilOp.zFail)}\n");
+            sb.Append($"   Comp{suffix} {ConvertState(stencilOp.comp, ConvertCompare)}\n");
+            sb.Append($"   Pass{suffix} {ConvertState(stencilOp.pass, ConvertStencilOp)}\n");
+            sb.Append($"   Fail{suffix} {ConvertState(stencilOp.fail, ConvertStencilOp)}\n");
+            sb.Append($"   ZFail{suffix} {ConvertState(stencilOp.zFail, ConvertStencilOp)}\n");
             return sb.ToString();
         }
 
-        private static string ConvertStencilOp(SerializedShaderFloatValue op)
+        private static string ConvertStencilOp(float op)
         {
-            switch (op.val)
+            switch (op)
             {
                 case 0f:
                 default:
@@ -383,9 +311,9 @@ namespace AnimeStudio
             }
         }
 
-        private static string ConvertStencilComp(SerializedShaderFloatValue comp)
+        private static string ConvertCompare(float comp)
         {
-            switch (comp.val)
+            switch (comp)
             {
                 case 0f:
                     return "Disabled";
@@ -415,41 +343,29 @@ namespace AnimeStudio
             for (var i = 0; i < rtBlend.Count; i++)
             {
                 var blend = rtBlend[i];
-                if (blend.srcBlend.val != 1f ||
-                    blend.destBlend.val != 0f ||
-                    blend.srcBlendAlpha.val != 1f ||
-                    blend.destBlendAlpha.val != 0f)
+                var target = i != 0 || rtSeparateBlend ? $"{i} " : string.Empty;
+                var hasAlpha = !IsDefault(blend.srcBlendAlpha, 1f) || !IsDefault(blend.destBlendAlpha, 0f);
+                if (!IsDefault(blend.srcBlend, 1f) || !IsDefault(blend.destBlend, 0f) || hasAlpha)
                 {
-                    sb.Append("  Blend ");
-                    if (i != 0 || rtSeparateBlend)
-                    {
-                        sb.Append($"{i} ");
-                    }
-                    sb.Append($"{ConvertBlendFactor(blend.srcBlend)} {ConvertBlendFactor(blend.destBlend)}");
-                    if (blend.srcBlendAlpha.val != 1f ||
-                        blend.destBlendAlpha.val != 0f)
-                    {
-                        sb.Append($", {ConvertBlendFactor(blend.srcBlendAlpha)} {ConvertBlendFactor(blend.destBlendAlpha)}");
-                    }
+                    sb.Append($"  Blend {target}{ConvertState(blend.srcBlend, ConvertBlendFactor)} {ConvertState(blend.destBlend, ConvertBlendFactor)}");
+                    if (hasAlpha)
+                        sb.Append($", {ConvertState(blend.srcBlendAlpha, ConvertBlendFactor)} {ConvertState(blend.destBlendAlpha, ConvertBlendFactor)}");
                     sb.Append("\n");
                 }
 
-                if (blend.blendOp.val != 0f ||
-                    blend.blendOpAlpha.val != 0f)
+                if (!IsDefault(blend.blendOp, 0f) || !IsDefault(blend.blendOpAlpha, 0f))
                 {
-                    sb.Append("  BlendOp ");
-                    if (i != 0 || rtSeparateBlend)
-                    {
-                        sb.Append($"{i} ");
-                    }
-                    sb.Append(ConvertBlendOp(blend.blendOp));
-                    if (blend.blendOpAlpha.val != 0f)
-                    {
-                        sb.Append($", {ConvertBlendOp(blend.blendOpAlpha)}");
-                    }
+                    sb.Append($"  BlendOp {target}{ConvertState(blend.blendOp, ConvertBlendOp)}");
+                    if (!IsDefault(blend.blendOpAlpha, 0f))
+                        sb.Append($", {ConvertState(blend.blendOpAlpha, ConvertBlendOp)}");
                     sb.Append("\n");
                 }
 
+                if (blend.colMask.IsProperty)
+                {
+                    sb.Append($"  ColorMask [{blend.colMask.name}] {i}\n");
+                    continue;
+                }
                 var val = (int)blend.colMask.val;
                 if (val != 0xf)
                 {
@@ -460,7 +376,7 @@ namespace AnimeStudio
                     }
                     else
                     {
-                        if ((val & 0x2) != 0)
+                        if ((val & 0x8) != 0)
                         {
                             sb.Append("R");
                         }
@@ -468,7 +384,7 @@ namespace AnimeStudio
                         {
                             sb.Append("G");
                         }
-                        if ((val & 0x8) != 0)
+                        if ((val & 0x2) != 0)
                         {
                             sb.Append("B");
                         }
@@ -483,9 +399,9 @@ namespace AnimeStudio
             return sb.ToString();
         }
 
-        private static string ConvertBlendOp(SerializedShaderFloatValue op)
+        private static string ConvertBlendOp(float op)
         {
-            switch (op.val)
+            switch (op)
             {
                 case 0f:
                 default:
@@ -533,9 +449,9 @@ namespace AnimeStudio
             }
         }
 
-        private static string ConvertBlendFactor(SerializedShaderFloatValue factor)
+        private static string ConvertBlendFactor(float factor)
         {
-            switch (factor.val)
+            switch (factor)
             {
                 case 0f:
                     return "Zero";

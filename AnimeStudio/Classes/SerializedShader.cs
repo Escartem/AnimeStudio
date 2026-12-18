@@ -103,6 +103,9 @@ namespace AnimeStudio
         public float val;
         public string name;
 
+        // the state is a property of the material, like Cull [_Cull]
+        public bool IsProperty => !string.IsNullOrEmpty(name) && name != "<noninit>";
+
         public SerializedShaderFloatValue(ref FieldReader f)
         {
             val = f.Single("val");
