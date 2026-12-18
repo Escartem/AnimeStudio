@@ -12,6 +12,7 @@ namespace AnimeStudio
     {
         // meshes and materials of models that don't use the clip
         private const int MaxOthers = 200;
+        private const int MaxDepth = 64;
 
         private static readonly ConditionalWeakTable<SerializedFile, ClipNames> loaded = new();
 
@@ -20,6 +21,7 @@ namespace AnimeStudio
         // hashes that aren't the CRC of the path
         private readonly Dictionary<uint, string> otherPaths = new();
         private readonly Dictionary<string, string> parts = new();
+        private Dictionary<uint, (Transform Last, int Length)> anyPaths;
         private readonly Dictionary<uint, string> shapes = new();
         private readonly Dictionary<uint, string> materialProperties = new();
         private readonly Dictionary<uint, string> parameters = new();
@@ -70,8 +72,47 @@ namespace AnimeStudio
                             AddChildren(gameObject.m_Transform, 0, uint.MaxValue, new());
                     }
                 }
-                return FindPath(hash);
+                return FindPath(hash) ?? FindAnyPath(hash);
             }
+        }
+
+        // the game can also add the animator later
+        private string FindAnyPath(uint hash)
+        {
+            anyPaths ??= AnyPaths();
+            if (!anyPaths.TryGetValue(hash, out var found))
+                return null;
+            var names = new string[found.Length];
+            var transform = found.Last;
+            for (var i = names.Length - 1; i >= 0; i--)
+            {
+                names[i] = transform.m_GameObject.TryGet(out var gameObject) ? gameObject.m_Name : string.Empty;
+                transform.m_Father.TryGet(out transform);
+            }
+            return string.Join('/', names);
+        }
+
+        private Dictionary<uint, (Transform, int)> AnyPaths()
+        {
+            var result = new Dictionary<uint, (Transform, int)>();
+            var names = new List<string>();
+            foreach (var last in All<Transform>(ClassIDType.Transform).Concat(All<Transform>(ClassIDType.RectTransform)))
+            {
+                names.Clear();
+                for (var transform = last; names.Count < MaxDepth && transform.m_Father.TryGet(out var father) && transform.m_GameObject.TryGet(out var gameObject); transform = father)
+                {
+                    names.Add(gameObject.m_Name);
+                    var state = uint.MaxValue;
+                    for (var i = names.Count - 1; i >= 0; i--)
+                    {
+                        state = Update(state, names[i]);
+                        if (i > 0)
+                            state = Update(state, "/");
+                    }
+                    result.TryAdd(~state, (last, names.Count));
+                }
+            }
+            return result;
         }
 
         private string FindPath(uint hash)
