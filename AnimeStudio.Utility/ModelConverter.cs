@@ -1047,8 +1047,9 @@ namespace AnimeStudio
                 CurveSampler.Sample(m_Clip.m_StreamedClip, animationClip.m_SampleRate, animationClip.m_MuscleClip.m_StopTime,
                     (time, values) => AddKeys(firstStreamed, streamCount, time, values, 0));
             }
-            for (int i = 0; i < m_DenseClip.m_FrameCount; i++)
-                AddKeys(firstStreamed + streamCount, denseCount, m_DenseClip.m_BeginTime + i / m_DenseClip.m_SampleRate, m_DenseClip.m_SampleArray, i * denseCount);
+            m_DenseClip.Process(animationClip.m_MuscleClip.m_StopTime, out var samples, out var sampleTimes);
+            for (int i = 0; i < sampleTimes.Length; i++)
+                AddKeys(firstStreamed + streamCount, denseCount, sampleTimes[i], samples, i * denseCount);
             if (m_Clip.m_ConstantClip != null)
             {
                 var data = m_Clip.m_ConstantClip.data;

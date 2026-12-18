@@ -53,26 +53,20 @@ namespace AnimeStudio
             var bindings = animationClip.m_ClipBindingConstant ?? m_Clip.ConvertValueArrayToGenericBinding();
 
             var streamedFrames = m_Clip.m_StreamedClip.ReadFrames();
-            var lastDenseFrame = m_Clip.m_DenseClip.m_FrameCount > 0 ? m_Clip.m_DenseClip.m_FrameCount / m_Clip.m_DenseClip.m_SampleRate : 0;
-            var lastSampleFrame = streamedFrames.Count > 1 ? streamedFrames[streamedFrames.Count - 2].time : 0.0f;
-            var lastFrame = Math.Max(lastDenseFrame, lastSampleFrame);
+            // Star Rail has them after the dense curves, the other games before the streamed ones
+            var aclCount = (int)m_Clip.m_ACLClip.CurveCount;
+            var isAclLast = game.Hooks.AclFormat == AclFormat.StarRail;
+            var firstDense = (int)m_Clip.m_StreamedClip.curveCount + (isAclLast ? 0 : aclCount);
+            var firstConstant = firstDense + (int)m_Clip.m_DenseClip.m_CurveCount + (isAclLast ? aclCount : 0);
 
-            if (m_Clip.m_ACLClip.IsSet && game.Hooks.AclFormat != AclFormat.StarRail)
-            {
-                var lastACLFrame = ProcessACLClip(m_Clip, bindings);
-                lastFrame = Math.Max(lastFrame, lastACLFrame);
-            }
+            if (m_Clip.m_ACLClip.IsSet && !isAclLast)
+                ProcessACLClip(m_Clip, bindings, 0);
             ProcessStreams(streamedFrames, bindings);
-            ProcessDenses(m_Clip, bindings);
-            if (m_Clip.m_ACLClip.IsSet && game.Hooks.AclFormat == AclFormat.StarRail)
-            {
-                var lastACLFrame = ProcessACLClip(m_Clip, bindings);
-                lastFrame = Math.Max(lastFrame, lastACLFrame);
-            }
+            ProcessDenses(m_Clip, bindings, firstDense);
+            if (m_Clip.m_ACLClip.IsSet && isAclLast)
+                ProcessACLClip(m_Clip, bindings, firstConstant - aclCount);
             if (m_Clip.m_ConstantClip != null)
-            {
-                ProcessConstant(m_Clip, bindings, lastFrame);
-            }
+                ProcessConstant(m_Clip, bindings, firstConstant);
             CreateCurves();
         }
 
@@ -139,7 +133,10 @@ namespace AnimeStudio
                         // objects are only stored when they change, the first frame has the one the clip starts with
                         if (binding.isPPtrCurve == 1 && frame.time > 0 && lastKeys.TryGetValue(curve.index, out var first) && first.Frame == 0)
                             AddCurveKey(bindings, binding, path, 0, streamFrames[0].keyList[first.Curve].value);
-                        AddCurveKey(bindings, binding, path, frame.time, curve.value);
+                        var inSlope = 0f;
+                        if (lastKeys.TryGetValue(curve.index, out var last))
+                            inSlope = streamFrames[last.Frame].keyList[last.Curve].CalculateNextInSlope(frame.time - streamFrames[last.Frame].time, curve);
+                        AddCurveKey(bindings, binding, path, frame.time, curve.value, inSlope, curve.outSlope);
                         curveIndex = GetNextCurve(frame, curveIndex);
                     }
                 }
@@ -147,85 +144,69 @@ namespace AnimeStudio
             }
         }
 
-        private void ProcessDenses(Clip clip, AnimationClipBindingConstant bindings)
+        private void ProcessDenses(Clip clip, AnimationClipBindingConstant bindings, int firstCurve)
         {
-            var dense = clip.m_DenseClip;
-            var streamCount = clip.m_StreamedClip.curveCount;
-            var slopeValues = new float[4]; // no slopes - 0 values
-            for (var frameIndex = 0; frameIndex < dense.m_FrameCount; frameIndex++)
+            clip.m_DenseClip.Process(animationClip.m_MuscleClip.m_StopTime, out var values, out var times);
+            ProcessSamples(values, (int)clip.m_DenseClip.m_CurveCount, times, bindings, firstCurve);
+        }
+
+        private void ProcessACLClip(Clip clip, AnimationClipBindingConstant bindings, int firstCurve)
+        {
+            clip.m_ACLClip.Process(game, out var values, out var times);
+            ProcessSamples(values, (int)clip.m_ACLClip.CurveCount, times, bindings, firstCurve);
+        }
+
+        // the game plays straight lines between the samples
+        private void ProcessSamples(float[] values, int count, float[] times, AnimationClipBindingConstant bindings, int firstCurve)
+        {
+            var curveValues = new float[4];
+            var inSlopes = new float[4];
+            var outSlopes = new float[4];
+            for (var curveIndex = 0; curveIndex < count;)
             {
-                var time = frameIndex / dense.m_SampleRate;
-                var frameOffset = frameIndex * (int)dense.m_CurveCount;
-                for (var curveIndex = 0; curveIndex < dense.m_CurveCount;)
+                var (binding, path) = FindBinding(bindings, firstCurve + curveIndex);
+                var isTransform = binding.typeID == ClassIDType.Transform;
+                var dimension = isTransform ? binding.GetDimension() : 1;
+                var isRotation = isTransform && dimension == 4;
+                var sign = 1f;
+                Array.Clear(outSlopes);
+                for (var frame = 0; frame < times.Length; frame++)
                 {
-                    var index = (int)streamCount + curveIndex;
-                    if (game.Hooks.AclFormat != AclFormat.StarRail)
-                        index += (int)clip.m_ACLClip.CurveCount;
-                    var (binding, path) = FindBinding(bindings, index);
-                    var framePosition = frameOffset + curveIndex;
-                    if (binding.typeID == ClassIDType.Transform)
+                    var position = frame * count + curveIndex;
+                    var length = frame + 1 < times.Length ? times[frame + 1] - times[frame] : 0;
+                    // the other sign is the same rotation, but not on the way between the two
+                    var nextSign = isRotation && length > 0 && IsOpposite(values, position, position + count) ? -sign : sign;
+                    (inSlopes, outSlopes) = (outSlopes, inSlopes);
+                    for (var i = 0; i < dimension; i++)
                     {
-                        AddTransformCurve(time, binding.attribute, dense.m_SampleArray, slopeValues, slopeValues, framePosition, path);
-                        curveIndex += binding.GetDimension();
+                        curveValues[i] = values[position + i] * sign;
+                        outSlopes[i] = length > 0 ? (values[position + count + i] * nextSign - curveValues[i]) / length : 0;
                     }
+                    sign = nextSign;
+                    if (isTransform)
+                        AddTransformCurve(times[frame], binding.attribute, curveValues, inSlopes, outSlopes, 0, path);
                     else
-                    {
-                        AddCurveKey(bindings, binding, path, time, dense.m_SampleArray[framePosition]);
-                        curveIndex++;
-                    }
+                        AddCurveKey(bindings, binding, path, times[frame], curveValues[0], inSlopes[0], outSlopes[0]);
                 }
+                curveIndex += dimension;
             }
         }
-        private float ProcessACLClip(Clip clip, AnimationClipBindingConstant bindings)
-        {
-            var acl = clip.m_ACLClip;
-            acl.Process(game, out var values, out var times);
-            float[] slopeValues = new float[4]; // no slopes - 0 values
 
-            int frameCount = times.Length;
-            for (int frameIndex = 0; frameIndex < frameCount; frameIndex++)
-            {
-                float time = times[frameIndex];
-                int frameOffset = frameIndex * (int)acl.CurveCount;
-                for (int curveIndex = 0; curveIndex < acl.CurveCount;)
-                {
-                    var index = curveIndex;
-                    if (game.Hooks.AclFormat == AclFormat.StarRail)
-                        index += (int)(clip.m_DenseClip.m_CurveCount + clip.m_StreamedClip.curveCount);
-                    var (binding, path) = FindBinding(bindings, index);
-                    int framePosition = frameOffset + curveIndex;
-                    if (binding.typeID == ClassIDType.Transform)
-                    {
-                        AddTransformCurve(time, binding.attribute, values, slopeValues, slopeValues, framePosition, path);
-                        curveIndex += binding.GetDimension();
-                    }
-                    else
-                    {
-                        AddCurveKey(bindings, binding, path, time, values[framePosition]);
-                        curveIndex++;
-                    }
-                }
-            }
+        private static bool IsOpposite(float[] values, int a, int b)
+            => values[a] * values[b] + values[a + 1] * values[b + 1] + values[a + 2] * values[b + 2] + values[a + 3] * values[b + 3] < 0;
 
-            return frameCount > 0 ? times[frameCount - 1] : 0;
-        }
-        private void ProcessConstant(Clip clip, AnimationClipBindingConstant bindings, float lastFrame)
+        private void ProcessConstant(Clip clip, AnimationClipBindingConstant bindings, int firstCurve)
         {
             var constant = clip.m_ConstantClip;
-            var streamCount = clip.m_StreamedClip.curveCount;
-            var denseCount = clip.m_DenseClip.m_CurveCount;
             var slopeValues = new float[4]; // no slopes - 0 values
 
             // only first and last frames
-            var time = 0.0f;
-            for (var i = 0; i < 2; i++, time += lastFrame)
+            var stop = animationClip.m_MuscleClip.m_StopTime;
+            foreach (var time in stop > 0 ? new[] { 0, stop } : new[] { 0f })
             {
                 for (var curveIndex = 0; curveIndex < constant.data.Length;)
                 {
-                    var index = (int)(streamCount + denseCount + curveIndex);
-                    if (clip.m_ACLClip.IsSet)
-                        index += (int)clip.m_ACLClip.CurveCount;
-                    var (binding, path) = FindBinding(bindings, index);
+                    var (binding, path) = FindBinding(bindings, firstCurve + curveIndex);
                     if (binding.typeID == ClassIDType.Transform)
                     {
                         AddTransformCurve(time, binding.attribute, constant.data, slopeValues, slopeValues, curveIndex, path);
@@ -240,7 +221,7 @@ namespace AnimeStudio
             }
         }
 
-        private void AddCurveKey(AnimationClipBindingConstant bindings, GenericBinding binding, string path, float time, float value)
+        private void AddCurveKey(AnimationClipBindingConstant bindings, GenericBinding binding, string path, float time, float value, float inSlope = 0, float outSlope = 0)
         {
             if (binding.isPPtrCurve == 1)
             {
@@ -267,7 +248,7 @@ namespace AnimeStudio
                     m_floats.Add(added, floats = added);
                 m_floatsOf.Add(binding, floats);
             }
-            floats.curve.m_Curve.Add(new Keyframe<Float>(time, value, default, default, AnimationClipExtensions.DefaultFloatWeight));
+            floats.curve.m_Curve.Add(new Keyframe<Float>(time, value, inSlope, outSlope, AnimationClipExtensions.DefaultFloatWeight));
         }
 
         private string NameOf(GenericBinding binding, string path) =>

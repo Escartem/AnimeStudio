@@ -123,6 +123,31 @@ namespace AnimeStudio
 
         public DenseClip() { }
 
+        // there are up to two frames after the end, the clip would be longer with them
+        public void Process(float stop, out float[] values, out float[] times)
+        {
+            const float SameTime = 1e-4f;
+
+            var count = (int)m_CurveCount;
+            values = m_SampleArray;
+            times = new float[count > 0 ? Math.Clamp(m_FrameCount, 0, values.Length / count) : 0];
+            for (var i = 0; i < times.Length; i++)
+                times[i] = m_BeginTime + i / m_SampleRate;
+
+            var last = Array.FindIndex(times, x => x > stop - SameTime);
+            if (last < 0 || times[0] > stop + SameTime)
+                return;
+            if (times[last] > stop + SameTime)
+            {
+                var amount = (stop - times[last - 1]) * m_SampleRate;
+                values = values.AsSpan(0, (last + 1) * count).ToArray();
+                for (var i = last * count; i < values.Length; i++)
+                    values[i] = values[i - count] + (values[i] - values[i - count]) * amount;
+            }
+            Array.Resize(ref times, last + 1);
+            times[last] = stop;
+        }
+
         public DenseClip(ref FieldReader f)
         {
             m_FrameCount = f.Int32("m_FrameCount");
