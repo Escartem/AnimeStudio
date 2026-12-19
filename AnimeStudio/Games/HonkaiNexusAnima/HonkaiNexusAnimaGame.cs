@@ -8,7 +8,6 @@ namespace AnimeStudio
         public void Register(GameRegistry registry)
         {
             registry.AddLayout("hna.layout");
-            registry.AddLayout("hna.dumps.layout");
             registry.Add(new Game("HNA_CB1", "CBT 1", GameCategory.Hoyo) { Hooks = this, Family = "Nexus Anima" });
         }
 

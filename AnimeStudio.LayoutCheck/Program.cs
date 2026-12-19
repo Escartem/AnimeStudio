@@ -607,7 +607,6 @@ namespace AnimeStudio.LayoutCheck
             return 0;
         }
 
-        // export, to compare dumps with it.
         private static int Export(string[] args)
         {
             var paths = Positional(args, "--game", "--version", "--out");

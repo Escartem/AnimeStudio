@@ -8,7 +8,6 @@ namespace AnimeStudio
         public void Register(GameRegistry registry)
         {
             registry.AddLayout("hk4e.layout");
-            registry.AddLayout("hk4e.dumps.layout");
             registry.AddFormat(new BlkFormat());
             registry.AddFormat(new MhyFormat());
             var hooks = new GenshinHooks { UsesAssetIndex = true, StoresRawShaderBlobs = true };

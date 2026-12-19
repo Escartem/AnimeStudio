@@ -9,7 +9,6 @@ namespace AnimeStudio
         public void Register(GameRegistry registry)
         {
             registry.AddLayout("akef.layout");
-            registry.AddLayout("akef.dumps.layout");
             registry.AddFormat(new VfsFormat());
             registry.Add(new Game("ArknightsEndfield", "Arknights Endfield") { Hooks = new EndfieldHooks(EndfieldVersion.Live, null, manualOffsets: true, bundlesInBlocks: false) });
             registry.Add(new Game("ArknightsEndfieldCB3", "Arknights Endfield CBT3") { Hooks = new EndfieldHooks(EndfieldVersion.CB3, null, manualOffsets: true, bundlesInBlocks: false) });

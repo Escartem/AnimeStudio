@@ -1,5 +1,5 @@
 # Arknights: Endfield, live and closed betas. Field names come from the type trees of CB3 and 1.0.
-# CB2 has none, only what is known to differ is listed. CB1 has no known change. More fields in akef.dumps.layout.
+# CB2 has none, only what is known to differ is listed. CB1 has no known change.
 game ArknightsEndfield ArknightsEndfieldCB3 ArknightsEndfieldCB2 ArknightsEndfieldCB1
 unity 2021.3.34f1
 versions ArknightsEndfield 1.0
@@ -698,3 +698,2307 @@ after m_LODs
 					float z
 					float w
 
+# Other classes.
+class GameObject
+when ArknightsEndfieldCB3 ArknightsEndfield
+remove m_Tag
+after m_Name
+	UInt8 m_Tag
+	UInt8 m_ArtTag
+
+class AudioManager
+when ArknightsEndfieldCB3 ArknightsEndfield
+set m_RealVoiceCount noalign
+
+class GraphicsSettings
+when ArknightsEndfieldCB3 ArknightsEndfield
+set m_LogWhenShaderIsCompiled noalign
+after m_LogWhenShaderIsCompiled
+	bool m_LogWhenKeywordNotBestMatch // align
+
+class QualitySettings
+when ArknightsEndfieldCB3 ArknightsEndfield
+set m_QualitySettings.Array.data version=4
+after m_QualitySettings.vSyncCount
+	bool allowTearing // align
+after m_QualitySettings.lodBias
+	int lodOffset
+after m_QualitySettings.streamingMipmapsMaxFileIORequests
+	float streamingMipmapsMaxFileIOTimeout
+after m_QualitySettings.customRenderPipeline
+	int perParticleSystemLightingResultSize
+	int vertexSkinBufferSize
+
+class MeshCollider
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=5
+set m_Enabled noalign
+after m_GameObject
+	int m_ColliderOptions
+	int m_TagConfig
+after m_Material
+	UInt8 m_SurfaceType
+after m_Enabled
+	bool m_EnableDither // align
+
+class BoxCollider
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=3
+set m_Enabled noalign
+after m_GameObject
+	int m_ColliderOptions
+	int m_TagConfig
+after m_Material
+	UInt8 m_SurfaceType
+after m_Enabled
+	bool m_EnableDither // align
+
+class TagManager
+when ArknightsEndfieldCB3 ArknightsEndfield
+after layers
+	vector textureGroupNames
+		Array Array // align array
+			int size
+			string data
+
+class RenderSettings
+when ArknightsEndfieldCB3 ArknightsEndfield
+after m_CustomReflection
+	SphericalHarmonicsL2 m_CustomReflectionSH
+		float sh[ 0]
+		float sh[ 1]
+		float sh[ 2]
+		float sh[ 3]
+		float sh[ 4]
+		float sh[ 5]
+		float sh[ 6]
+		float sh[ 7]
+		float sh[ 8]
+		float sh[ 9]
+		float sh[10]
+		float sh[11]
+		float sh[12]
+		float sh[13]
+		float sh[14]
+		float sh[15]
+		float sh[16]
+		float sh[17]
+		float sh[18]
+		float sh[19]
+		float sh[20]
+		float sh[21]
+		float sh[22]
+		float sh[23]
+		float sh[24]
+		float sh[25]
+		float sh[26]
+
+class Light
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=13
+set m_Shadows version=13
+set m_UseColorTemperature noalign
+remove m_Lightmapping
+after m_Intensity
+	float m_SpecularIntensity
+after m_SpotAngle
+	float m_LinearLightLength
+	float m_SoftSourceRadius
+	bool m_UseCullingDistance // align
+	float m_CullingDistance
+	float m_FalloffDistance
+after m_LightShadowCasterMode
+	PlatformSpecificParam m_PlatformSpecificLightmapping
+		int defaultParam
+after m_UseColorTemperature
+	bool m_IsSunSourceLight
+	bool m_ShadowOnly
+	bool m_EnableOBBCullingBox
+	bool m_OBBCullingBoxMode // align
+	Vector3f m_CullingBoxRelativePosition
+		float x
+		float y
+		float z
+	Vector3f m_CullingBoxHalfExtents
+		float x
+		float y
+		float z
+	Vector3f m_CullingBoxOrientation
+		float x
+		float y
+		float z
+	float m_CullingBoxFalloffThreshold
+	int m_LightPriority
+after m_UseViewFrustumForShadowCasterCull
+	LightAnimationSetting m_LightAnimationSetting
+		bool enableLightAnimation
+		bool enableMultiState // align
+		LightAnimatedData lightAnimatedData
+			LightFlickerData flickerData
+				PPtr<LightFlickerStyle> flickerStyle
+				float flickerSpeed
+				float flickerTimeDelay
+				bool randomDelay
+				bool enableFlicker // align
+			LightSpinData spinData
+				Vector3f spinAxis
+					float x
+					float y
+					float z
+				Vector3f spinAnchor
+					float x
+					float y
+					float z
+				float spinSpeed
+				float spinTimeDelay
+				bool randomDelay
+				bool enableSpin // align
+		vector additionalRenderers
+			Array Array // align array
+				int size
+				PPtr<GameObject> data
+		vector lightState
+			Array Array // align array
+				int size
+				LightState data
+					string tagName
+					LightStateData stateData
+						float intensity
+						bool useColorTemperature // align
+						float colorTemperature
+						ColorRGBA color
+							float r
+							float g
+							float b
+							float a
+						LightAnimatedData animatedData
+							LightFlickerData flickerData
+								PPtr<LightFlickerStyle> flickerStyle
+								float flickerSpeed
+								float flickerTimeDelay
+								bool randomDelay
+								bool enableFlicker // align
+							LightSpinData spinData
+								Vector3f spinAxis
+									float x
+									float y
+									float z
+								Vector3f spinAnchor
+									float x
+									float y
+									float z
+								float spinSpeed
+								float spinTimeDelay
+								bool randomDelay
+								bool enableSpin // align
+		vector lightStateTransition
+			Array Array // align array
+				int size
+				LightStateTransition data
+					string tagName
+					PPtr<LightStateTransitionPreset> transitionPreset
+		int lightStateEntryIdx
+remove m_Shadows.m_Type
+before m_Shadows.m_Resolution
+	PlatformSpecificParam m_PlatformSpecificType
+		int defaultParam
+after m_Shadows.m_UseCullingMatrixOverride
+	float m_FarPlane
+	float m_ShadowCullDistance
+	float m_ShadowFadeRatio
+	float m_ShadowGuardAngle
+	int m_PointLightShadowCasterFaces
+	int m_CasterProperties // align
+
+class MonoScript
+when ArknightsEndfieldCB3 ArknightsEndfield
+remove m_AssemblyName
+
+class NavMeshProjectSettings
+when ArknightsEndfieldCB3 ArknightsEndfield
+after m_Settings.preserveTilesOutsideBounds
+	int erodeAgainstWallSpans
+	int cliffIndent
+
+class PlayerSettings
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=27
+remove mobileMTRenderingBaked
+remove AID
+remove playerMinOpenGLESVersion
+after useFlipModelSwapchain
+	bool enableSkinnedVertexCompression
+after useMacAppStoreValidation
+	int skinningType
+after virtualTexturingSupportEnabled
+	bool hgUseZSTDForShaderCompression // align
+	int hgShaderCompressionLevel
+
+class SphereCollider
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=3
+set m_Enabled noalign
+after m_GameObject
+	int m_ColliderOptions
+	int m_TagConfig
+after m_Material
+	UInt8 m_SurfaceType
+after m_Enabled
+	bool m_EnableDither // align
+
+class CapsuleCollider
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=2
+set m_Enabled noalign
+after m_GameObject
+	int m_ColliderOptions
+	int m_TagConfig
+after m_Material
+	UInt8 m_SurfaceType
+after m_Enabled
+	bool m_EnableDither // align
+
+class CharacterController
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=3
+set m_Enabled noalign
+after m_GameObject
+	int m_ColliderOptions
+	int m_TagConfig
+after m_Material
+	UInt8 m_SurfaceType
+after m_Enabled
+	bool m_EnableDither // align
+
+class WheelCollider
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=2
+
+class TerrainCollider
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=2
+set m_Enabled noalign
+set m_EnableTreeColliders align
+after m_GameObject
+	int m_ColliderOptions
+	int m_TagConfig
+after m_Material
+	UInt8 m_SurfaceType
+after m_Enabled
+	bool m_EnableDither // align
+after m_EnableTreeColliders
+	PPtr<Texture2D> m_Heightmap
+	Vector3f m_HeightmapScale
+		float x
+		float y
+		float z
+
+class TerrainData
+when ArknightsEndfieldCB3 ArknightsEndfield
+after m_SplatDatabase.m_TerrainLayers
+	PPtr<Texture2D> m_WetnessTexture
+	PPtr<Texture2D> m_ColorVariationTexture
+
+class ParticleSystem
+when ArknightsEndfieldCB3 ArknightsEndfield
+set autoRandomSeed noalign
+after emitterVelocityMode
+	float maxAliveDistance
+after autoRandomSeed
+	bool limitAliveDistance // align
+after ShapeModule.m_TextureClipThreshold
+	float m_TextureClipThresholdUpper
+
+class ParticleSystemRenderer
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=8
+after m_MaskInteraction
+	PPtr<Texture2D> m_CutoutTexture
+	int m_CutOutTextureOpacityMode
+	int m_CutOutMode
+	float m_CutOutThreshold
+	bool m_DisableCutOutAnimation // align
+	vector m_CutoutGeomUV
+		Array Array // align array
+			int size
+			Vector2f data
+				float x
+				float y
+
+class 201 HGNavMeshAgent : Behaviour when ArknightsEndfieldCB3 ArknightsEndfield
+	HGNavMeshAgent Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		int m_AgentTypeID
+		float m_Radius
+		float m_Speed
+		float m_Acceleration
+		float m_AngularSpeed
+		float m_StoppingDistance
+		bool m_AutoTraverseOffMeshLink
+		bool m_AutoBraking
+		bool m_AutoRepath // align
+		float m_Height
+		float m_BaseOffset
+		unsigned int m_WalkableMask
+
+class NavMeshObstacle
+when ArknightsEndfield
+set Base version=4
+after m_TimeToStationary
+	int m_CarveArea
+	float m_MinHeight
+	float m_MaxHeight // align
+	vector m_Verts
+		Array Array // align array
+			int size
+			Vector3f data
+				float x
+				float y
+				float z
+
+class ReflectionProbe
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=6
+set m_CustomBakedTexture align
+remove m_BakedTexture
+after m_BoxOffset
+	Vector3f m_BoxRotation
+		float x
+		float y
+		float z
+	Vector3f m_BoxInfluenceScale
+		float x
+		float y
+		float z
+	int m_ShapeType
+	float m_SphereRadius
+	float m_SphereInfluenceScale
+	int m_ScopeType
+	Vector3f m_rotatedExtents
+		float x
+		float y
+		float z
+	Matrix4x4f m_TRS
+		float e00
+		float e01
+		float e02
+		float e03
+		float e10
+		float e11
+		float e12
+		float e13
+		float e20
+		float e21
+		float e22
+		float e23
+		float e30
+		float e31
+		float e32
+		float e33
+	Matrix4x4f m_TRInverse
+		float e00
+		float e01
+		float e02
+		float e03
+		float e10
+		float e11
+		float e12
+		float e13
+		float e20
+		float e21
+		float e22
+		float e23
+		float e30
+		float e31
+		float e32
+		float e33
+	float m_falloffDistance
+	float m_cullingDistance
+after m_BlendDistance
+	unsigned int m_Oriented
+	Matrix4x4f m_Transform
+		float e00
+		float e01
+		float e02
+		float e03
+		float e10
+		float e11
+		float e12
+		float e13
+		float e20
+		float e21
+		float e22
+		float e23
+		float e30
+		float e31
+		float e32
+		float e33
+after m_Importance
+	string m_TexturePath
+	Hash128 m_ProbeHash
+		UInt8 bytes[0]
+		UInt8 bytes[1]
+		UInt8 bytes[2]
+		UInt8 bytes[3]
+		UInt8 bytes[4]
+		UInt8 bytes[5]
+		UInt8 bytes[6]
+		UInt8 bytes[7]
+		UInt8 bytes[8]
+		UInt8 bytes[9]
+		UInt8 bytes[10]
+		UInt8 bytes[11]
+		UInt8 bytes[12]
+		UInt8 bytes[13]
+		UInt8 bytes[14]
+		UInt8 bytes[15]
+	SInt64 m_TexturePathHash
+	SphericalHarmonicsL2 m_BakedProbeSH
+		float sh[ 0]
+		float sh[ 1]
+		float sh[ 2]
+		float sh[ 3]
+		float sh[ 4]
+		float sh[ 5]
+		float sh[ 6]
+		float sh[ 7]
+		float sh[ 8]
+		float sh[ 9]
+		float sh[10]
+		float sh[11]
+		float sh[12]
+		float sh[13]
+		float sh[14]
+		float sh[15]
+		float sh[16]
+		float sh[17]
+		float sh[18]
+		float sh[19]
+		float sh[20]
+		float sh[21]
+		float sh[22]
+		float sh[23]
+		float sh[24]
+		float sh[25]
+		float sh[26]
+	SphericalHarmonicsL2 m_CustomBakedProbeSH
+		float sh[ 0]
+		float sh[ 1]
+		float sh[ 2]
+		float sh[ 3]
+		float sh[ 4]
+		float sh[ 5]
+		float sh[ 6]
+		float sh[ 7]
+		float sh[ 8]
+		float sh[ 9]
+		float sh[10]
+		float sh[11]
+		float sh[12]
+		float sh[13]
+		float sh[14]
+		float sh[15]
+		float sh[16]
+		float sh[17]
+		float sh[18]
+		float sh[19]
+		float sh[20]
+		float sh[21]
+		float sh[22]
+		float sh[23]
+		float sh[24]
+		float sh[25]
+		float sh[26]
+after m_CustomBakedTexture
+	SInt64 m_SerializedIdentifier
+
+class Terrain
+when ArknightsEndfieldCB3 ArknightsEndfield
+set m_StaticShadowCaster noalign
+after m_StaticShadowCaster
+	bool m_RealtimeShadowCaster // align
+after m_AllowAutoConnect
+	bool m_bHGEditorTerrainDrawSeparately
+
+class AnimatorOverrideController
+when ArknightsEndfieldCB3 ArknightsEndfield
+set Base version=2
+after m_Clips
+	bool m_EnableOptClipBindings
+	UInt8 m_ReserveCount // align
+
+class CanvasGroup
+when ArknightsEndfieldCB3 ArknightsEndfield
+after m_Enabled
+	ColorRGBA m_Color
+		float r
+		float g
+		float b
+		float a
+
+class NavMeshData
+when ArknightsEndfield
+after m_OffMeshLinks
+	vector m_ExtOffMeshLinks
+		Array Array // align array
+			int size
+			AutoNavMeshLinkData data
+				int m_IsExt
+				Vector3f m_StartLeft
+					float x
+					float y
+					float z
+				Vector3f m_StartRight
+					float x
+					float y
+					float z
+				Vector3f m_EndRight
+					float x
+					float y
+					float z
+				Vector3f m_EndLeft
+					float x
+					float y
+					float z
+				float m_CostModifier
+				int m_Bidirectional
+				int m_Area
+	map m_Neighbors
+		Array Array // array
+			int size
+			pair data
+				UInt64 first
+				SurfTileData second
+					set m_Connects
+						Array Array // array
+							int size
+							UInt64 data
+					Vector3f m_Position
+						float x
+						float y
+						float z
+when ArknightsEndfieldCB3
+after m_AgentTypeID
+	vector m_ExtOffMeshLinks
+		Array Array // align array
+			int size
+			AutoNavMeshLinkData data
+				int m_IsExt
+				Vector3f m_StartLeft
+					float x
+					float y
+					float z
+				Vector3f m_StartRight
+					float x
+					float y
+					float z
+				Vector3f m_EndRight
+					float x
+					float y
+					float z
+				Vector3f m_EndLeft
+					float x
+					float y
+					float z
+				float m_CostModifier
+				int m_Bidirectional
+				int m_Area
+	map m_Neighbors
+		Array Array // array
+			int size
+			pair data
+				UInt64 first
+				SurfTileData second
+					set m_Connects
+						Array Array // array
+							int size
+							UInt64 data
+					Vector3f m_Position
+						float x
+						float y
+						float z
+when ArknightsEndfieldCB3 ArknightsEndfield
+after m_NavMeshBuildSettings.preserveTilesOutsideBounds
+	int erodeAgainstWallSpans
+	int cliffIndent
+
+class 400 RuntimeAnimatorStateOverride : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	RuntimeAnimatorStateOverride Base
+		string m_Name
+		vector m_OverrideClips
+			Array Array // align array
+				int size
+				AnimationClipOverride data
+					unsigned int m_stateID
+					PPtr<AnimationClip> m_OverrideClip
+		vector m_OverrideTransition
+			Array Array // align array
+				int size
+				AnimationStateTransitionOverride data
+					unsigned int m_UserNameID
+					float m_TransitionDuration
+					float m_TransitionOffset
+					float m_ExitTime
+		vector m_AnimationClips
+			Array Array // align array
+				int size
+				PPtr<AnimationClip> data
+		vector m_SyncGroupCurves
+			Array Array // align array
+				int size
+				AnimationClipCurve data
+					unsigned int m_ClipNameID
+
+class 128415592 LodBoneMask : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	LodBoneMask Base
+		string m_Name
+		vector m_Elements
+			Array Array // align array
+				int size
+				LodTransformMaskElement data
+					string m_Path
+					int m_MinLod
+					int m_MaxLod
+
+class 131939406 HGSkeletalMorphAvatar : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	HGSkeletalMorphAvatar Base
+		string m_Name
+		PPtr<Avatar> m_Avatar
+		vector m_Elements
+			Array Array // align array
+				int size
+				HGSkeletalMorphTransformElement data
+					unsigned int m_BoneID
+					string m_Path
+					float m_Weight
+
+class 135183052 MultiCollider : Collider when ArknightsEndfieldCB3 ArknightsEndfield
+	MultiCollider Base // version=2
+		PPtr<GameObject> m_GameObject
+		int m_ColliderOptions
+		int m_TagConfig
+		PPtr<PhysicMaterial> m_Material
+		UInt8 m_SurfaceType
+		bool m_IsTrigger
+		bool m_Enabled
+		bool m_EnableDither // align
+		PPtr<Mesh> m_ComplexMesh
+		vector m_ConvexMeshColliders
+			Array Array // align array
+				int size
+				MultiColliderMeshComponent data
+					PPtr<Mesh> mesh
+					int gameplayOption
+					Vector3f position
+						float x
+						float y
+						float z
+					Quaternionf rotation
+						float x
+						float y
+						float z
+						float w
+					int tagConfig
+					Vector3f scale
+						float x
+						float y
+						float z
+					UInt8 surfaceType
+					bool isTrigger // align
+		vector m_MeshColliders
+			Array Array // align array
+				int size
+				MultiColliderMeshComponent data
+					PPtr<Mesh> mesh
+					int gameplayOption
+					Vector3f position
+						float x
+						float y
+						float z
+					Quaternionf rotation
+						float x
+						float y
+						float z
+						float w
+					int tagConfig
+					Vector3f scale
+						float x
+						float y
+						float z
+					UInt8 surfaceType
+					bool isTrigger // align
+		vector m_BoxColliders
+			Array Array // align array
+				int size
+				MultiColliderBoxComponent data
+					int tagConfig
+					Vector3f position
+						float x
+						float y
+						float z
+					Vector3f size
+						float x
+						float y
+						float z
+					int gameplayOption
+					Quaternionf rotation
+						float x
+						float y
+						float z
+						float w
+					UInt8 surfaceType
+					bool isTrigger // align
+		vector m_CapsuleColliders
+			Array Array // align array
+				int size
+				MultiColliderCapsuleComponnet data
+					int tagConfig
+					int gameplayOption
+					float radius
+					float height
+					Vector3f position
+						float x
+						float y
+						float z
+					Quaternionf rotation
+						float x
+						float y
+						float z
+						float w
+					UInt8 surfaceType
+					bool isTrigger // align
+		vector m_SphereColliders
+			Array Array // align array
+				int size
+				MultiColliderSphereComponent data
+					int tagConfig
+					int gameplayOption
+					Vector3f position
+						float x
+						float y
+						float z
+					float radius
+					UInt8 surfaceType
+					bool isTrigger // align
+		int m_MultiColliderSet
+		int m_FactoryBuildingIdentifier
+		int m_CookingOptions // align
+
+class 201193751 HGOccluder : Component when ArknightsEndfieldCB3 ArknightsEndfield
+	HGOccluder Base
+		PPtr<GameObject> m_GameObject
+		bool m_Enabled // align
+		PPtr<HGSoftwareOcclusionCullingData> m_OccluderData
+
+class 222900709 HGRibbonRenderer : Renderer when ArknightsEndfieldCB3 ArknightsEndfield
+	HGRibbonRenderer Base
+		PPtr<GameObject> m_GameObject
+		bool m_Enabled
+		UInt8 m_CastShadows
+		UInt8 m_ReceiveShadows
+		UInt8 m_DynamicOccludee
+		UInt8 m_StaticShadowCaster
+		UInt8 m_RealtimeShadowCaster
+		UInt8 m_SubMeshRenderMode
+		UInt8 m_CharacterIndex
+		UInt8 m_MotionVectors
+		UInt8 m_LightProbeUsage
+		UInt8 m_ReflectionProbeUsage
+		UInt8 m_RayTracingMode
+		UInt8 m_RayTraceProcedural
+		UInt8 m_RenderFoliageOccluder // align
+		PlatformSpecificParam m_PlatformSpecificCastShadows
+			unsigned int defaultParam
+		unsigned int m_RenderingLayerMask
+		int m_RendererPriority
+		UInt16 m_LightmapIndex
+		UInt16 m_LightmapIndexDynamic
+		Vector4f m_LightmapTilingOffset
+			float x
+			float y
+			float z
+			float w
+		Vector4f m_LightmapTilingOffsetDynamic
+			float x
+			float y
+			float z
+			float w
+		vector m_Materials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+		StaticBatchInfo m_StaticBatchInfo
+			UInt16 firstSubMesh
+			UInt16 subMeshCount
+		PPtr<Transform> m_StaticBatchRoot
+		PPtr<Transform> m_ProbeAnchor
+		PPtr<GameObject> m_LightProbeVolumeOverride
+		PPtr<Mesh> m_ShadowProxyMesh // align
+		int m_SortingLayerID
+		SInt16 m_SortingLayer
+		SInt16 m_SortingOrder
+		bool m_EnableCharacterOutline
+		bool m_EnablePerRendererLighting // align
+		Vector3f m_PerRendererLightingOffset
+			float x
+			float y
+			float z
+		PPtr<Transform> m_PerRendererLightingAnchor
+		unsigned int m_LightModeMask
+		float m_RendererSortingFudge
+		RibbonParameters m_Parameters
+			bool generateLightingData // align
+			int tessellationMode
+			int shapeMode
+			RibbonUVDistributionSetting uv0Setting
+				int distributionMode
+				float tilingLength
+				Vector2f offset
+					float x
+					float y
+				Vector2f scale
+					float x
+					float y
+			float normalizationRatio
+		bool m_UseWorldSpace // align
+
+class 248459975 HGSoftwareOcclusionCullingData : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	HGSoftwareOcclusionCullingData Base
+		string m_Name
+		vector m_CenterXs
+			Array Array // align array
+				int size
+				float data
+		vector m_CenterYs
+			Array Array // align array
+				int size
+				float data
+		vector m_CenterZs
+			Array Array // align array
+				int size
+				float data
+		vector m_ExtentXs
+			Array Array // align array
+				int size
+				float data
+		vector m_ExtentYs
+			Array Array // align array
+				int size
+				float data
+		vector m_ExtentZs
+			Array Array // align array
+				int size
+				float data
+		vector m_VertexData // align
+			Array Array // align array
+				int size
+				Vector3f data
+					float x
+					float y
+					float z
+
+class 298811561 HGAnimationCurveMask : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	HGAnimationCurveMask Base
+		string m_Name
+		vector m_Mask
+			Array Array // align array
+				int size
+				unsigned int data
+		vector m_CurveNames
+			Array Array // align array
+				int size
+				string data
+		vector m_GenericBindings
+			Array Array // align array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve // align
+
+class 298811568 HGAnimationSetBindings : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	HGAnimationSetBindings Base
+		string m_Name
+		vector genericBindings
+			Array Array // align array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve // align
+		vector genericIntBindings
+			Array Array // align array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve // align
+		vector genericPPtrBindings
+			Array Array // align array
+				int size
+				GenericBinding data // version=2
+					unsigned int path
+					unsigned int attribute
+					PPtr<Object> script
+					int typeID
+					UInt8 customType
+					UInt8 isPPtrCurve // align
+		unsigned int transformBindingsNonConstantSize
+		vector transformBindings
+			Array Array // align array
+				int size
+				TransformBinding data
+					unsigned int path
+					int bindType // align
+		vector constantCurveValues
+			Array Array // align array
+				int size
+				float data
+		unsigned int constantDefaultCurveValueCount
+		vector clipBindingsData
+			Array Array // align array
+				int size
+				ClipBindingsData data
+					vector bitmap // align
+						Array Array // align array
+							int size
+							SInt16 data
+					vector nonDefaultBindings // align
+						Array Array // align array
+							int size
+							SInt16 data
+					unsigned int totalUsedOptimizedCurveCount // align
+					int positionCount
+					int rotationCount
+					int scaleCount
+					int genericCount
+					int genericPPtrCount
+					int genericIntCount
+		bool hasRootMotionCurves // align
+		UInt16 m_DynamicBindingsReserveCount
+
+class 298811569 HGSubsurfaceProfile : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	HGSubsurfaceProfile Base
+		string m_Name
+		ColorRGBA m_surfaceAlbedo
+			float r
+			float g
+			float b
+			float a
+		Vector4f m_diffuseMeanFreePath
+			float x
+			float y
+			float z
+			float w
+		Vector3f m_subsurfaceNormalLerp
+			float x
+			float y
+			float z
+		float m_curvatureScale
+		float m_penumbraScale
+		PPtr<Texture2D> m_scatterLut
+		PPtr<Texture2D> m_penumbraLut
+		PPtr<Texture2D> m_indirectLut
+
+class 342910633 LightFlickerStyle : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	LightFlickerStyle Base
+		string m_Name
+		AnimationCurve m_FlickerScaleCurve // version=2
+			vector m_Curve
+				Array Array // align array
+					int size
+					Keyframe data // version=3
+						float time
+						float value
+						float inSlope
+						float outSlope
+						int weightedMode
+						float inWeight
+						float outWeight
+			int m_PreInfinity
+			int m_PostInfinity
+			int m_RotationOrder
+
+class 345140692 HGPsoWarmupCollection : NamedObject when ArknightsEndfieldCB3
+	HGPsoWarmupCollection Base
+		string m_Name
+		vector m_infos
+			Array Array // align array
+				int size
+				HGPsoRecordInfo data // version=7
+					int version
+					int availableGpuPrograms
+					HGPsoShadersInfo shaderInfos
+						PPtr<Shader> shader
+						int subProgramCount
+					UInt8 blendState_rt_i_writeMask_id_0
+					UInt8 blendState_rt_i_srcBlend_id_0
+					UInt8 blendState_rt_i_dstBlend_id_0
+					UInt8 blendState_rt_i_srcBlendAlpha_id_0
+					UInt8 blendState_rt_i_dstBlendAlpha_id_0
+					UInt8 blendState_rt_i_blendOp_id_0
+					UInt8 blendState_rt_i_blendOpAlpha_id_0
+					UInt8 blendState_rt_i_writeMask_id_1
+					UInt8 blendState_rt_i_srcBlend_id_1
+					UInt8 blendState_rt_i_dstBlend_id_1
+					UInt8 blendState_rt_i_srcBlendAlpha_id_1
+					UInt8 blendState_rt_i_dstBlendAlpha_id_1
+					UInt8 blendState_rt_i_blendOp_id_1
+					UInt8 blendState_rt_i_blendOpAlpha_id_1
+					UInt8 blendState_rt_i_writeMask_id_2
+					UInt8 blendState_rt_i_srcBlend_id_2
+					UInt8 blendState_rt_i_dstBlend_id_2
+					UInt8 blendState_rt_i_srcBlendAlpha_id_2
+					UInt8 blendState_rt_i_dstBlendAlpha_id_2
+					UInt8 blendState_rt_i_blendOp_id_2
+					UInt8 blendState_rt_i_blendOpAlpha_id_2
+					UInt8 blendState_rt_i_writeMask_id_3
+					UInt8 blendState_rt_i_srcBlend_id_3
+					UInt8 blendState_rt_i_dstBlend_id_3
+					UInt8 blendState_rt_i_srcBlendAlpha_id_3
+					UInt8 blendState_rt_i_dstBlendAlpha_id_3
+					UInt8 blendState_rt_i_blendOp_id_3
+					UInt8 blendState_rt_i_blendOpAlpha_id_3
+					UInt8 blendState_rt_i_writeMask_id_4
+					UInt8 blendState_rt_i_srcBlend_id_4
+					UInt8 blendState_rt_i_dstBlend_id_4
+					UInt8 blendState_rt_i_srcBlendAlpha_id_4
+					UInt8 blendState_rt_i_dstBlendAlpha_id_4
+					UInt8 blendState_rt_i_blendOp_id_4
+					UInt8 blendState_rt_i_blendOpAlpha_id_4
+					UInt8 blendState_rt_i_writeMask_id_5
+					UInt8 blendState_rt_i_srcBlend_id_5
+					UInt8 blendState_rt_i_dstBlend_id_5
+					UInt8 blendState_rt_i_srcBlendAlpha_id_5
+					UInt8 blendState_rt_i_dstBlendAlpha_id_5
+					UInt8 blendState_rt_i_blendOp_id_5
+					UInt8 blendState_rt_i_blendOpAlpha_id_5
+					UInt8 blendState_rt_i_writeMask_id_6
+					UInt8 blendState_rt_i_srcBlend_id_6
+					UInt8 blendState_rt_i_dstBlend_id_6
+					UInt8 blendState_rt_i_srcBlendAlpha_id_6
+					UInt8 blendState_rt_i_dstBlendAlpha_id_6
+					UInt8 blendState_rt_i_blendOp_id_6
+					UInt8 blendState_rt_i_blendOpAlpha_id_6
+					UInt8 blendState_rt_i_writeMask_id_7
+					UInt8 blendState_rt_i_srcBlend_id_7
+					UInt8 blendState_rt_i_dstBlend_id_7
+					UInt8 blendState_rt_i_srcBlendAlpha_id_7
+					UInt8 blendState_rt_i_dstBlendAlpha_id_7
+					UInt8 blendState_rt_i_blendOp_id_7
+					UInt8 blendState_rt_i_blendOpAlpha_id_7
+					UInt8 blendState_separateMRTBlend
+					UInt8 blendState_alphaToMask // align
+					int rasterState_cullMode
+					int rasterState_depthBias
+					float rasterState_slopeScaled
+					UInt8 rasterState_depthClip
+					UInt8 rasterState_conservative
+					SInt8 depthState_depthFunc
+					UInt8 depthState_depthWrite
+					UInt8 stencilState_stencilEnable
+					UInt8 stencilState_readMask
+					UInt8 stencilState_writeMask
+					UInt8 stencilState_stencilFuncFront
+					UInt8 stencilState_stencilPass
+					UInt8 stencilState_stencilFailOpFront
+					UInt8 stencilState_stencilZFailOpFront
+					UInt8 stencilState_stencilFuncBack
+					UInt8 stencilState_stencilPassOpBack
+					UInt8 stencilState_stencilFailOpBack
+					UInt8 stencilState_stencilZFailOpBack
+					UInt8 vertexChannelsInfo_i_stream_id_0
+					UInt8 vertexChannelsInfo_i_offset_id_0
+					UInt8 vertexChannelsInfo_i_format_id_0
+					UInt8 vertexChannelsInfo_i_dimension_id:0
+					UInt8 vertexChannelsInfo_i_originalDim_id:0
+					UInt8 vertexChannelsInfo_i_stream_id_1
+					UInt8 vertexChannelsInfo_i_offset_id_1
+					UInt8 vertexChannelsInfo_i_format_id_1
+					UInt8 vertexChannelsInfo_i_dimension_id:1
+					UInt8 vertexChannelsInfo_i_originalDim_id:1
+					UInt8 vertexChannelsInfo_i_stream_id_2
+					UInt8 vertexChannelsInfo_i_offset_id_2
+					UInt8 vertexChannelsInfo_i_format_id_2
+					UInt8 vertexChannelsInfo_i_dimension_id:2
+					UInt8 vertexChannelsInfo_i_originalDim_id:2
+					UInt8 vertexChannelsInfo_i_stream_id_3
+					UInt8 vertexChannelsInfo_i_offset_id_3
+					UInt8 vertexChannelsInfo_i_format_id_3
+					UInt8 vertexChannelsInfo_i_dimension_id:3
+					UInt8 vertexChannelsInfo_i_originalDim_id:3
+					UInt8 vertexChannelsInfo_i_stream_id_4
+					UInt8 vertexChannelsInfo_i_offset_id_4
+					UInt8 vertexChannelsInfo_i_format_id_4
+					UInt8 vertexChannelsInfo_i_dimension_id:4
+					UInt8 vertexChannelsInfo_i_originalDim_id:4
+					UInt8 vertexChannelsInfo_i_stream_id_5
+					UInt8 vertexChannelsInfo_i_offset_id_5
+					UInt8 vertexChannelsInfo_i_format_id_5
+					UInt8 vertexChannelsInfo_i_dimension_id:5
+					UInt8 vertexChannelsInfo_i_originalDim_id:5
+					UInt8 vertexChannelsInfo_i_stream_id_6
+					UInt8 vertexChannelsInfo_i_offset_id_6
+					UInt8 vertexChannelsInfo_i_format_id_6
+					UInt8 vertexChannelsInfo_i_dimension_id:6
+					UInt8 vertexChannelsInfo_i_originalDim_id:6
+					UInt8 vertexChannelsInfo_i_stream_id_7
+					UInt8 vertexChannelsInfo_i_offset_id_7
+					UInt8 vertexChannelsInfo_i_format_id_7
+					UInt8 vertexChannelsInfo_i_dimension_id:7
+					UInt8 vertexChannelsInfo_i_originalDim_id:7
+					UInt8 vertexChannelsInfo_i_stream_id_8
+					UInt8 vertexChannelsInfo_i_offset_id_8
+					UInt8 vertexChannelsInfo_i_format_id_8
+					UInt8 vertexChannelsInfo_i_dimension_id:8
+					UInt8 vertexChannelsInfo_i_originalDim_id:8
+					UInt8 vertexChannelsInfo_i_stream_id_9
+					UInt8 vertexChannelsInfo_i_offset_id_9
+					UInt8 vertexChannelsInfo_i_format_id_9
+					UInt8 vertexChannelsInfo_i_dimension_id:9
+					UInt8 vertexChannelsInfo_i_originalDim_id:9
+					UInt8 vertexChannelsInfo_i_stream_id_10
+					UInt8 vertexChannelsInfo_i_offset_id_10
+					UInt8 vertexChannelsInfo_i_format_id_10
+					UInt8 vertexChannelsInfo_i_dimension_id:10
+					UInt8 vertexChannelsInfo_i_originalDim_id:10
+					UInt8 vertexChannelsInfo_i_stream_id_11
+					UInt8 vertexChannelsInfo_i_offset_id_11
+					UInt8 vertexChannelsInfo_i_format_id_11
+					UInt8 vertexChannelsInfo_i_dimension_id:11
+					UInt8 vertexChannelsInfo_i_originalDim_id:11
+					UInt8 vertexChannelsInfo_i_stream_id_12
+					UInt8 vertexChannelsInfo_i_offset_id_12
+					UInt8 vertexChannelsInfo_i_format_id_12
+					UInt8 vertexChannelsInfo_i_dimension_id:12
+					UInt8 vertexChannelsInfo_i_originalDim_id:12
+					UInt8 vertexChannelsInfo_i_stream_id_13
+					UInt8 vertexChannelsInfo_i_offset_id_13
+					UInt8 vertexChannelsInfo_i_format_id_13
+					UInt8 vertexChannelsInfo_i_dimension_id:13
+					UInt8 vertexChannelsInfo_i_originalDim_id:13
+					UInt8 hgRenderPassState_attachmentCount
+					UInt8 hgRenderPassState_subpassCount
+					UInt8 hgRenderPassState_dependencyCount
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:0
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:0
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:1
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:1
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:2
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:2
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:3
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:3
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:4
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:4
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:5
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:5
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:6
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:6
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:7
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:7
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:8
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:8
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:9
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:9
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:10
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:10
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:11
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:11
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:12
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:12
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:13
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:13
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:14
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:14
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:15
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:15
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:16
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:16
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:17
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:17
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:18
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:18
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:19
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:19
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:20
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:20
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:21
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:21
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:22
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:22
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:23
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:23
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:24
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:24
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:25
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:25
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:26
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:26
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:27
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:27
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:28
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:28
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:29
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:29
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:30
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:30
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:31
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:31
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:32
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:32
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:33
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:33
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:34
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:34
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:35
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:35
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:36
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:36
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:37
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:37
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:38
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:38
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:39
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:39
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:40
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:40
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:41
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:41
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:42
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:42
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:43
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:43
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:44
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:44
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:45
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:45
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:46
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:46
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:47
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:47
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:48
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:48
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:49
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:49
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:50
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:50
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:51
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:51
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:52
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:52
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:53
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:53
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:54
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:54
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:55
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:55
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:56
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:56
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:57
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:57
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:58
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:58
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:59
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:59
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:60
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:60
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:61
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:61
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:62
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:62
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:63
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:63
+					unsigned int subpass
+					unsigned int colorAttachmentCount
+					UInt8 packedVertexStrides_i_id_0
+					UInt8 packedVertexStrides_i_id_1
+					UInt8 packedVertexStrides_i_id_2
+					UInt8 packedVertexStrides_i_id_3
+					UInt8 packedVertexStrides_i_id_4
+					UInt8 packedVertexStrides_i_id_5
+					UInt8 packedVertexStrides_i_id_6
+					UInt8 packedVertexStrides_i_id_7
+					UInt8 packedTopology
+					UInt8 packedForceCullMode
+					UInt8 userBackfaceMode
+					UInt8 appBackfaceMode
+					UInt8 invertProjectionMatrix
+					UInt8 wireframe
+					UInt8 dynamicDepthBias
+					UInt8 preTransform
+					UInt8 sceneViewWireframeMode
+					UInt8 fragmentSizeX
+					UInt8 fragmentSizeY
+					UInt8 transparentOffscreenBlendMode
+					UInt8 isVertexDeclNull
+
+class 345140692 HGPsoWarmupCollection : NamedObject when ArknightsEndfield
+	HGPsoWarmupCollection Base // version=3
+		string m_Name
+		int m_collectionType
+		int m_maxCompilingIndex
+		vector m_infos
+			Array Array // align array
+				int size
+				HGPsoRecordInfo data // version=11
+					int version
+					int availableGpuPrograms
+					HGPsoShadersInfo shaderInfos // version=2
+						PPtr<Shader> shader
+						int subProgramCount
+						vector subProgramInfos
+							Array Array // align array
+								int size
+								HGPsoSubProgramInfo data // version=4
+									string shaderName
+									int keywordCount
+									vector shaderKeywords
+										Array Array // align array
+											int size
+											string data
+									int subShaderIndex
+									int passIndex
+									int programIndex
+									int subProgramIndex
+									bool requireRaytracingSupport
+									bool isSplitOnePassDeferred
+									bool isOnePassDeferred // align
+						vector availableStateIndexes
+							Array Array // align array
+								int size
+								int data
+					UInt8 blendState_rt_i_writeMask_id_0
+					UInt8 blendState_rt_i_srcBlend_id_0
+					UInt8 blendState_rt_i_dstBlend_id_0
+					UInt8 blendState_rt_i_srcBlendAlpha_id_0
+					UInt8 blendState_rt_i_dstBlendAlpha_id_0
+					UInt8 blendState_rt_i_blendOp_id_0
+					UInt8 blendState_rt_i_blendOpAlpha_id_0
+					UInt8 blendState_rt_i_writeMask_id_1
+					UInt8 blendState_rt_i_srcBlend_id_1
+					UInt8 blendState_rt_i_dstBlend_id_1
+					UInt8 blendState_rt_i_srcBlendAlpha_id_1
+					UInt8 blendState_rt_i_dstBlendAlpha_id_1
+					UInt8 blendState_rt_i_blendOp_id_1
+					UInt8 blendState_rt_i_blendOpAlpha_id_1
+					UInt8 blendState_rt_i_writeMask_id_2
+					UInt8 blendState_rt_i_srcBlend_id_2
+					UInt8 blendState_rt_i_dstBlend_id_2
+					UInt8 blendState_rt_i_srcBlendAlpha_id_2
+					UInt8 blendState_rt_i_dstBlendAlpha_id_2
+					UInt8 blendState_rt_i_blendOp_id_2
+					UInt8 blendState_rt_i_blendOpAlpha_id_2
+					UInt8 blendState_rt_i_writeMask_id_3
+					UInt8 blendState_rt_i_srcBlend_id_3
+					UInt8 blendState_rt_i_dstBlend_id_3
+					UInt8 blendState_rt_i_srcBlendAlpha_id_3
+					UInt8 blendState_rt_i_dstBlendAlpha_id_3
+					UInt8 blendState_rt_i_blendOp_id_3
+					UInt8 blendState_rt_i_blendOpAlpha_id_3
+					UInt8 blendState_rt_i_writeMask_id_4
+					UInt8 blendState_rt_i_srcBlend_id_4
+					UInt8 blendState_rt_i_dstBlend_id_4
+					UInt8 blendState_rt_i_srcBlendAlpha_id_4
+					UInt8 blendState_rt_i_dstBlendAlpha_id_4
+					UInt8 blendState_rt_i_blendOp_id_4
+					UInt8 blendState_rt_i_blendOpAlpha_id_4
+					UInt8 blendState_rt_i_writeMask_id_5
+					UInt8 blendState_rt_i_srcBlend_id_5
+					UInt8 blendState_rt_i_dstBlend_id_5
+					UInt8 blendState_rt_i_srcBlendAlpha_id_5
+					UInt8 blendState_rt_i_dstBlendAlpha_id_5
+					UInt8 blendState_rt_i_blendOp_id_5
+					UInt8 blendState_rt_i_blendOpAlpha_id_5
+					UInt8 blendState_rt_i_writeMask_id_6
+					UInt8 blendState_rt_i_srcBlend_id_6
+					UInt8 blendState_rt_i_dstBlend_id_6
+					UInt8 blendState_rt_i_srcBlendAlpha_id_6
+					UInt8 blendState_rt_i_dstBlendAlpha_id_6
+					UInt8 blendState_rt_i_blendOp_id_6
+					UInt8 blendState_rt_i_blendOpAlpha_id_6
+					UInt8 blendState_rt_i_writeMask_id_7
+					UInt8 blendState_rt_i_srcBlend_id_7
+					UInt8 blendState_rt_i_dstBlend_id_7
+					UInt8 blendState_rt_i_srcBlendAlpha_id_7
+					UInt8 blendState_rt_i_dstBlendAlpha_id_7
+					UInt8 blendState_rt_i_blendOp_id_7
+					UInt8 blendState_rt_i_blendOpAlpha_id_7
+					UInt8 blendState_separateMRTBlend
+					UInt8 blendState_alphaToMask // align
+					int rasterState_cullMode
+					int rasterState_depthBias
+					float rasterState_slopeScaled
+					UInt8 rasterState_depthClip
+					UInt8 rasterState_conservative
+					SInt8 depthState_depthFunc
+					UInt8 depthState_depthWrite
+					UInt8 stencilState_stencilEnable
+					UInt8 stencilState_readMask
+					UInt8 stencilState_writeMask
+					UInt8 stencilState_stencilFuncFront
+					UInt8 stencilState_stencilPass
+					UInt8 stencilState_stencilFailOpFront
+					UInt8 stencilState_stencilZFailOpFront
+					UInt8 stencilState_stencilFuncBack
+					UInt8 stencilState_stencilPassOpBack
+					UInt8 stencilState_stencilFailOpBack
+					UInt8 stencilState_stencilZFailOpBack
+					UInt8 vertexChannelsInfo_i_stream_id_0
+					UInt8 vertexChannelsInfo_i_offset_id_0
+					UInt8 vertexChannelsInfo_i_format_id_0
+					UInt8 vertexChannelsInfo_i_dimension_id:0
+					UInt8 vertexChannelsInfo_i_originalDim_id:0
+					UInt8 vertexChannelsInfo_i_stream_id_1
+					UInt8 vertexChannelsInfo_i_offset_id_1
+					UInt8 vertexChannelsInfo_i_format_id_1
+					UInt8 vertexChannelsInfo_i_dimension_id:1
+					UInt8 vertexChannelsInfo_i_originalDim_id:1
+					UInt8 vertexChannelsInfo_i_stream_id_2
+					UInt8 vertexChannelsInfo_i_offset_id_2
+					UInt8 vertexChannelsInfo_i_format_id_2
+					UInt8 vertexChannelsInfo_i_dimension_id:2
+					UInt8 vertexChannelsInfo_i_originalDim_id:2
+					UInt8 vertexChannelsInfo_i_stream_id_3
+					UInt8 vertexChannelsInfo_i_offset_id_3
+					UInt8 vertexChannelsInfo_i_format_id_3
+					UInt8 vertexChannelsInfo_i_dimension_id:3
+					UInt8 vertexChannelsInfo_i_originalDim_id:3
+					UInt8 vertexChannelsInfo_i_stream_id_4
+					UInt8 vertexChannelsInfo_i_offset_id_4
+					UInt8 vertexChannelsInfo_i_format_id_4
+					UInt8 vertexChannelsInfo_i_dimension_id:4
+					UInt8 vertexChannelsInfo_i_originalDim_id:4
+					UInt8 vertexChannelsInfo_i_stream_id_5
+					UInt8 vertexChannelsInfo_i_offset_id_5
+					UInt8 vertexChannelsInfo_i_format_id_5
+					UInt8 vertexChannelsInfo_i_dimension_id:5
+					UInt8 vertexChannelsInfo_i_originalDim_id:5
+					UInt8 vertexChannelsInfo_i_stream_id_6
+					UInt8 vertexChannelsInfo_i_offset_id_6
+					UInt8 vertexChannelsInfo_i_format_id_6
+					UInt8 vertexChannelsInfo_i_dimension_id:6
+					UInt8 vertexChannelsInfo_i_originalDim_id:6
+					UInt8 vertexChannelsInfo_i_stream_id_7
+					UInt8 vertexChannelsInfo_i_offset_id_7
+					UInt8 vertexChannelsInfo_i_format_id_7
+					UInt8 vertexChannelsInfo_i_dimension_id:7
+					UInt8 vertexChannelsInfo_i_originalDim_id:7
+					UInt8 vertexChannelsInfo_i_stream_id_8
+					UInt8 vertexChannelsInfo_i_offset_id_8
+					UInt8 vertexChannelsInfo_i_format_id_8
+					UInt8 vertexChannelsInfo_i_dimension_id:8
+					UInt8 vertexChannelsInfo_i_originalDim_id:8
+					UInt8 vertexChannelsInfo_i_stream_id_9
+					UInt8 vertexChannelsInfo_i_offset_id_9
+					UInt8 vertexChannelsInfo_i_format_id_9
+					UInt8 vertexChannelsInfo_i_dimension_id:9
+					UInt8 vertexChannelsInfo_i_originalDim_id:9
+					UInt8 vertexChannelsInfo_i_stream_id_10
+					UInt8 vertexChannelsInfo_i_offset_id_10
+					UInt8 vertexChannelsInfo_i_format_id_10
+					UInt8 vertexChannelsInfo_i_dimension_id:10
+					UInt8 vertexChannelsInfo_i_originalDim_id:10
+					UInt8 vertexChannelsInfo_i_stream_id_11
+					UInt8 vertexChannelsInfo_i_offset_id_11
+					UInt8 vertexChannelsInfo_i_format_id_11
+					UInt8 vertexChannelsInfo_i_dimension_id:11
+					UInt8 vertexChannelsInfo_i_originalDim_id:11
+					UInt8 vertexChannelsInfo_i_stream_id_12
+					UInt8 vertexChannelsInfo_i_offset_id_12
+					UInt8 vertexChannelsInfo_i_format_id_12
+					UInt8 vertexChannelsInfo_i_dimension_id:12
+					UInt8 vertexChannelsInfo_i_originalDim_id:12
+					UInt8 vertexChannelsInfo_i_stream_id_13
+					UInt8 vertexChannelsInfo_i_offset_id_13
+					UInt8 vertexChannelsInfo_i_format_id_13
+					UInt8 vertexChannelsInfo_i_dimension_id:13
+					UInt8 vertexChannelsInfo_i_originalDim_id:13
+					UInt8 hgRenderPassState_attachmentCount
+					UInt8 hgRenderPassState_subpassCount
+					UInt8 hgRenderPassState_dependencyCount
+					UInt8 hgRenderPassState_attachments_i_format_id_0
+					UInt8 hgRenderPassState_attachments_i_samples_id_0
+					UInt8 hgRenderPassState_attachments_i_loadOp_id_0
+					UInt8 hgRenderPassState_attachments_i_storeOp_id_0
+					UInt8 hgRenderPassState_attachments_i_stencilLoadOp_id_0
+					UInt8 hgRenderPassState_attachments_i_stencilStoreOp_id_0
+					UInt8 hgRenderPassState_attachments_i_initialLayout_id_0
+					UInt8 hgRenderPassState_attachments_i_finalLayout_id_0
+					UInt8 hgRenderPassState_attachments_i_format_id_1
+					UInt8 hgRenderPassState_attachments_i_samples_id_1
+					UInt8 hgRenderPassState_attachments_i_loadOp_id_1
+					UInt8 hgRenderPassState_attachments_i_storeOp_id_1
+					UInt8 hgRenderPassState_attachments_i_stencilLoadOp_id_1
+					UInt8 hgRenderPassState_attachments_i_stencilStoreOp_id_1
+					UInt8 hgRenderPassState_attachments_i_initialLayout_id_1
+					UInt8 hgRenderPassState_attachments_i_finalLayout_id_1
+					UInt8 hgRenderPassState_attachments_i_format_id_2
+					UInt8 hgRenderPassState_attachments_i_samples_id_2
+					UInt8 hgRenderPassState_attachments_i_loadOp_id_2
+					UInt8 hgRenderPassState_attachments_i_storeOp_id_2
+					UInt8 hgRenderPassState_attachments_i_stencilLoadOp_id_2
+					UInt8 hgRenderPassState_attachments_i_stencilStoreOp_id_2
+					UInt8 hgRenderPassState_attachments_i_initialLayout_id_2
+					UInt8 hgRenderPassState_attachments_i_finalLayout_id_2
+					UInt8 hgRenderPassState_attachments_i_format_id_3
+					UInt8 hgRenderPassState_attachments_i_samples_id_3
+					UInt8 hgRenderPassState_attachments_i_loadOp_id_3
+					UInt8 hgRenderPassState_attachments_i_storeOp_id_3
+					UInt8 hgRenderPassState_attachments_i_stencilLoadOp_id_3
+					UInt8 hgRenderPassState_attachments_i_stencilStoreOp_id_3
+					UInt8 hgRenderPassState_attachments_i_initialLayout_id_3
+					UInt8 hgRenderPassState_attachments_i_finalLayout_id_3
+					UInt8 hgRenderPassState_attachments_i_format_id_4
+					UInt8 hgRenderPassState_attachments_i_samples_id_4
+					UInt8 hgRenderPassState_attachments_i_loadOp_id_4
+					UInt8 hgRenderPassState_attachments_i_storeOp_id_4
+					UInt8 hgRenderPassState_attachments_i_stencilLoadOp_id_4
+					UInt8 hgRenderPassState_attachments_i_stencilStoreOp_id_4
+					UInt8 hgRenderPassState_attachments_i_initialLayout_id_4
+					UInt8 hgRenderPassState_attachments_i_finalLayout_id_4
+					UInt8 hgRenderPassState_attachments_i_format_id_5
+					UInt8 hgRenderPassState_attachments_i_samples_id_5
+					UInt8 hgRenderPassState_attachments_i_loadOp_id_5
+					UInt8 hgRenderPassState_attachments_i_storeOp_id_5
+					UInt8 hgRenderPassState_attachments_i_stencilLoadOp_id_5
+					UInt8 hgRenderPassState_attachments_i_stencilStoreOp_id_5
+					UInt8 hgRenderPassState_attachments_i_initialLayout_id_5
+					UInt8 hgRenderPassState_attachments_i_finalLayout_id_5
+					UInt8 hgRenderPassState_attachments_i_format_id_6
+					UInt8 hgRenderPassState_attachments_i_samples_id_6
+					UInt8 hgRenderPassState_attachments_i_loadOp_id_6
+					UInt8 hgRenderPassState_attachments_i_storeOp_id_6
+					UInt8 hgRenderPassState_attachments_i_stencilLoadOp_id_6
+					UInt8 hgRenderPassState_attachments_i_stencilStoreOp_id_6
+					UInt8 hgRenderPassState_attachments_i_initialLayout_id_6
+					UInt8 hgRenderPassState_attachments_i_finalLayout_id_6
+					UInt8 hgRenderPassState_attachments_i_format_id_7
+					UInt8 hgRenderPassState_attachments_i_samples_id_7
+					UInt8 hgRenderPassState_attachments_i_loadOp_id_7
+					UInt8 hgRenderPassState_attachments_i_storeOp_id_7
+					UInt8 hgRenderPassState_attachments_i_stencilLoadOp_id_7
+					UInt8 hgRenderPassState_attachments_i_stencilStoreOp_id_7
+					UInt8 hgRenderPassState_attachments_i_initialLayout_id_7
+					UInt8 hgRenderPassState_attachments_i_finalLayout_id_7
+					UInt8 hgRenderPassState_dependencies_i_srcSubpass_id_0
+					UInt8 hgRenderPassState_dependencies_i_dstSubpass_id_0
+					UInt8 hgRenderPassState_dependencies_i_dependencyFlags_id_0 // align
+					unsigned int hgRenderPassState_dependencies_i_srcStageMask_id_0
+					unsigned int hgRenderPassState_dependencies_i_dstStageMask_id_0
+					unsigned int hgRenderPassState_dependencies_i_srcAccessMask_id_0
+					unsigned int hgRenderPassState_dependencies_i_dstAccessMask_id_0
+					UInt8 hgRenderPassState_dependencies_i_srcSubpass_id_1
+					UInt8 hgRenderPassState_dependencies_i_dstSubpass_id_1
+					UInt8 hgRenderPassState_dependencies_i_dependencyFlags_id_1 // align
+					unsigned int hgRenderPassState_dependencies_i_srcStageMask_id_1
+					unsigned int hgRenderPassState_dependencies_i_dstStageMask_id_1
+					unsigned int hgRenderPassState_dependencies_i_srcAccessMask_id_1
+					unsigned int hgRenderPassState_dependencies_i_dstAccessMask_id_1
+					UInt8 hgRenderPassState_dependencies_i_srcSubpass_id_2
+					UInt8 hgRenderPassState_dependencies_i_dstSubpass_id_2
+					UInt8 hgRenderPassState_dependencies_i_dependencyFlags_id_2 // align
+					unsigned int hgRenderPassState_dependencies_i_srcStageMask_id_2
+					unsigned int hgRenderPassState_dependencies_i_dstStageMask_id_2
+					unsigned int hgRenderPassState_dependencies_i_srcAccessMask_id_2
+					unsigned int hgRenderPassState_dependencies_i_dstAccessMask_id_2
+					UInt8 hgRenderPassState_dependencies_i_srcSubpass_id_3
+					UInt8 hgRenderPassState_dependencies_i_dstSubpass_id_3
+					UInt8 hgRenderPassState_dependencies_i_dependencyFlags_id_3 // align
+					unsigned int hgRenderPassState_dependencies_i_srcStageMask_id_3
+					unsigned int hgRenderPassState_dependencies_i_dstStageMask_id_3
+					unsigned int hgRenderPassState_dependencies_i_srcAccessMask_id_3
+					unsigned int hgRenderPassState_dependencies_i_dstAccessMask_id_3
+					UInt8 hgRenderPassState_dependencies_i_srcSubpass_id_4
+					UInt8 hgRenderPassState_dependencies_i_dstSubpass_id_4
+					UInt8 hgRenderPassState_dependencies_i_dependencyFlags_id_4 // align
+					unsigned int hgRenderPassState_dependencies_i_srcStageMask_id_4
+					unsigned int hgRenderPassState_dependencies_i_dstStageMask_id_4
+					unsigned int hgRenderPassState_dependencies_i_srcAccessMask_id_4
+					unsigned int hgRenderPassState_dependencies_i_dstAccessMask_id_4
+					UInt8 hgRenderPassState_dependencies_i_srcSubpass_id_5
+					UInt8 hgRenderPassState_dependencies_i_dstSubpass_id_5
+					UInt8 hgRenderPassState_dependencies_i_dependencyFlags_id_5 // align
+					unsigned int hgRenderPassState_dependencies_i_srcStageMask_id_5
+					unsigned int hgRenderPassState_dependencies_i_dstStageMask_id_5
+					unsigned int hgRenderPassState_dependencies_i_srcAccessMask_id_5
+					unsigned int hgRenderPassState_dependencies_i_dstAccessMask_id_5
+					UInt8 hgRenderPassState_dependencies_i_srcSubpass_id_6
+					UInt8 hgRenderPassState_dependencies_i_dstSubpass_id_6
+					UInt8 hgRenderPassState_dependencies_i_dependencyFlags_id_6 // align
+					unsigned int hgRenderPassState_dependencies_i_srcStageMask_id_6
+					unsigned int hgRenderPassState_dependencies_i_dstStageMask_id_6
+					unsigned int hgRenderPassState_dependencies_i_srcAccessMask_id_6
+					unsigned int hgRenderPassState_dependencies_i_dstAccessMask_id_6
+					UInt8 hgRenderPassState_dependencies_i_srcSubpass_id_7
+					UInt8 hgRenderPassState_dependencies_i_dstSubpass_id_7
+					UInt8 hgRenderPassState_dependencies_i_dependencyFlags_id_7 // align
+					unsigned int hgRenderPassState_dependencies_i_srcStageMask_id_7
+					unsigned int hgRenderPassState_dependencies_i_dstStageMask_id_7
+					unsigned int hgRenderPassState_dependencies_i_srcAccessMask_id_7
+					unsigned int hgRenderPassState_dependencies_i_dstAccessMask_id_7
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentCount_id:0
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentBegin_id:0
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentCount_id:0
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentBegin_id:0
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentCount_id:0
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentBegin_id:0
+					UInt8 hgRenderPassState_subpasses_i_depthStencilAttachment_id:0
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentCount_id:1
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentBegin_id:1
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentCount_id:1
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentBegin_id:1
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentCount_id:1
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentBegin_id:1
+					UInt8 hgRenderPassState_subpasses_i_depthStencilAttachment_id:1
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentCount_id:2
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentBegin_id:2
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentCount_id:2
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentBegin_id:2
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentCount_id:2
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentBegin_id:2
+					UInt8 hgRenderPassState_subpasses_i_depthStencilAttachment_id:2
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentCount_id:3
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentBegin_id:3
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentCount_id:3
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentBegin_id:3
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentCount_id:3
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentBegin_id:3
+					UInt8 hgRenderPassState_subpasses_i_depthStencilAttachment_id:3
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentCount_id:4
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentBegin_id:4
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentCount_id:4
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentBegin_id:4
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentCount_id:4
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentBegin_id:4
+					UInt8 hgRenderPassState_subpasses_i_depthStencilAttachment_id:4
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentCount_id:5
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentBegin_id:5
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentCount_id:5
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentBegin_id:5
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentCount_id:5
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentBegin_id:5
+					UInt8 hgRenderPassState_subpasses_i_depthStencilAttachment_id:5
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentCount_id:6
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentBegin_id:6
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentCount_id:6
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentBegin_id:6
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentCount_id:6
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentBegin_id:6
+					UInt8 hgRenderPassState_subpasses_i_depthStencilAttachment_id:6
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentCount_id:7
+					UInt8 hgRenderPassState_subpasses_i_inputAttachmentBegin_id:7
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentCount_id:7
+					UInt8 hgRenderPassState_subpasses_i_colorAttachmentBegin_id:7
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentCount_id:7
+					UInt8 hgRenderPassState_subpasses_i_preserveAttachmentBegin_id:7
+					UInt8 hgRenderPassState_subpasses_i_depthStencilAttachment_id:7
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:0
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:0
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:1
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:1
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:2
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:2
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:3
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:3
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:4
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:4
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:5
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:5
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:6
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:6
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:7
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:7
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:8
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:8
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:9
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:9
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:10
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:10
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:11
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:11
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:12
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:12
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:13
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:13
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:14
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:14
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:15
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:15
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:16
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:16
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:17
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:17
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:18
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:18
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:19
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:19
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:20
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:20
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:21
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:21
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:22
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:22
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:23
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:23
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:24
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:24
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:25
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:25
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:26
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:26
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:27
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:27
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:28
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:28
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:29
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:29
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:30
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:30
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:31
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:31
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:32
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:32
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:33
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:33
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:34
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:34
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:35
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:35
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:36
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:36
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:37
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:37
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:38
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:38
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:39
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:39
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:40
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:40
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:41
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:41
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:42
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:42
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:43
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:43
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:44
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:44
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:45
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:45
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:46
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:46
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:47
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:47
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:48
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:48
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:49
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:49
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:50
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:50
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:51
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:51
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:52
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:52
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:53
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:53
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:54
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:54
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:55
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:55
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:56
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:56
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:57
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:57
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:58
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:58
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:59
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:59
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:60
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:60
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:61
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:61
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:62
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:62
+					UInt8 hgRenderPassState_attachmentReferences_i_attachment_id:63
+					UInt8 hgRenderPassState_attachmentReferences_i_layout_id:63 // align
+					unsigned int subpass
+					unsigned int colorAttachmentCount
+					UInt8 packedVertexStrides_i_id_0
+					UInt8 packedVertexStrides_i_id_1
+					UInt8 packedVertexStrides_i_id_2
+					UInt8 packedVertexStrides_i_id_3
+					UInt8 packedVertexStrides_i_id_4
+					UInt8 packedVertexStrides_i_id_5
+					UInt8 packedVertexStrides_i_id_6
+					UInt8 packedVertexStrides_i_id_7
+					UInt8 packedTopology
+					UInt8 packedForceCullMode
+					UInt8 userBackfaceMode
+					UInt8 appBackfaceMode
+					UInt8 invertProjectionMatrix
+					UInt8 wireframe
+					UInt8 dynamicDepthBias
+					UInt8 preTransform
+					UInt8 sceneViewWireframeMode
+					UInt8 fragmentSizeX
+					UInt8 fragmentSizeY
+					UInt8 transparentOffscreenBlendMode
+					UInt8 isVertexDeclNull // align
+
+class 416702132 HGTransformAnimatedBehaviour : Behaviour when ArknightsEndfieldCB3 ArknightsEndfield
+	HGTransformAnimatedBehaviour Base // version=2
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		HGTransformAnimatedProfile profileData
+			vector motionPhaseProfiles
+				Array Array // align array
+					int size
+					TransformMotionPhase data
+						Vector3f translationSpeed
+							float x
+							float y
+							float z
+						Vector3f eulerAngleSpeed
+							float x
+							float y
+							float z
+						Vector3f rotAnchorPosition
+							float x
+							float y
+							float z
+						float duration
+			TransformAnimatedCurveData animClipData
+				vector data
+					Array Array // align array
+						int size
+						UInt8 data
+				float duration
+			int phasePlayMode // align
+		PPtr<Renderer> shadowProxyRenderer
+		bool useLogicDeltaTime // align
+
+class 578588575 HGSoftwareOcclusionCullingManager : LevelGameManager when ArknightsEndfieldCB3 ArknightsEndfield
+	HGSoftwareOcclusionCullingManager Base // version=0
+		PPtr<HGSoftwareOcclusionCullingData> m_OcclusionCullingData
+
+class 584024241 HGWaterSectorDataCPP : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	HGWaterSectorDataCPP Base
+		string m_Name
+		PPtr<Texture2D> m_WaterSectorTexture0
+		vector m_RippleLayerBuffer
+			Array Array // align array
+				int size
+				Vector4f data
+					float x
+					float y
+					float z
+					float w
+
+class 620548517 HGDecalProjector : Behaviour when ArknightsEndfieldCB3 ArknightsEndfield
+	HGDecalProjector Base // version=2
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		int m_ShapeType
+		int m_CullingOption
+		PPtr<Material> m_Material
+		ColorRGBA m_BaseColor
+			float r
+			float g
+			float b
+			float a
+		float m_BaseColorIntensity
+		Vector2f m_UvTilling
+			float x
+			float y
+		Vector2f m_UvOffset
+			float x
+			float y
+		float m_SectorAngle
+		int m_SortOrderOffset
+		float m_LODScreenSizeMin
+		PPtr<Mesh> m_CustomMesh
+
+class 849312072 LightStateTransitionPreset : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	LightStateTransitionPreset Base
+		string m_Name
+		LightStateTransitionData m_data
+			int intensityTransitionMethod
+			float transitionDuration
+			LightAnimatedData animatedData
+				LightFlickerData flickerData
+					PPtr<LightFlickerStyle> flickerStyle
+					float flickerSpeed
+					float flickerTimeDelay
+					bool randomDelay
+					bool enableFlicker // align
+				LightSpinData spinData
+					Vector3f spinAxis
+						float x
+						float y
+						float z
+					Vector3f spinAnchor
+						float x
+						float y
+						float z
+					float spinSpeed
+					float spinTimeDelay
+					bool randomDelay
+					bool enableSpin // align
+
+class 909844636 HGGlobalGameManager : GlobalGameManager when ArknightsEndfieldCB3 ArknightsEndfield
+	HGGlobalGameManager Base
+		staticvector m_GlobalGameManagerAssets
+			Array Array // array
+				int size
+				PPtr<MonoBehaviour> data
+
+class 966519959 SubShaderBinaryData : NamedObject when ArknightsEndfieldCB3 ArknightsEndfield
+	SubShaderBinaryData Base
+		string m_Name
+		vector m_CompressedBlob
+			Array Array // align array
+				int size
+				UInt8 data
+		vector m_Offsets
+			Array Array // align array
+				int size
+				vector data
+					Array Array // align array
+						int size
+						unsigned int data
+		vector m_CompressedLengths
+			Array Array // align array
+				int size
+				vector data
+					Array Array // align array
+						int size
+						unsigned int data
+		vector m_DecompressedLengths
+			Array Array // align array
+				int size
+				vector data
+					Array Array // align array
+						int size
+						unsigned int data
+
+class 1186182244 HGCorrectiveBoneData : NamedObject when ArknightsEndfield
+	HGCorrectiveBoneData Base
+		vector controlPoints
+			Array Array // align array
+				int size
+				ControlPoint data
+					string name
+					float twistStrength
+					BindPoseMatrix bindPose
+						float m00
+						float m10
+						float m20
+						float m30
+						float m01
+						float m11
+						float m21
+						float m31
+						float m02
+						float m12
+						float m22
+						float m32
+						float m03
+						float m13
+						float m23
+						float m33
+					Children children
+						string tzPlus
+						Attr tzPlusAttr
+							float pullStrength
+							float pushStrength
+						BindPoseMatrix tzPlusBindPose
+							float m00
+							float m10
+							float m20
+							float m30
+							float m01
+							float m11
+							float m21
+							float m31
+							float m02
+							float m12
+							float m22
+							float m32
+							float m03
+							float m13
+							float m23
+							float m33
+						string tzMinus
+						Attr tzMinusAttr
+							float pullStrength
+							float pushStrength
+						BindPoseMatrix tzMinusBindPose
+							float m00
+							float m10
+							float m20
+							float m30
+							float m01
+							float m11
+							float m21
+							float m31
+							float m02
+							float m12
+							float m22
+							float m32
+							float m03
+							float m13
+							float m23
+							float m33
+						string tyPlus
+						Attr tyPlusAttr
+							float pullStrength
+							float pushStrength
+						BindPoseMatrix tyPlusBindPose
+							float m00
+							float m10
+							float m20
+							float m30
+							float m01
+							float m11
+							float m21
+							float m31
+							float m02
+							float m12
+							float m22
+							float m32
+							float m03
+							float m13
+							float m23
+							float m33
+						string tyMinus
+						Attr tyMinusAttr
+							float pullStrength
+							float pushStrength
+						BindPoseMatrix tyMinusBindPose
+							float m00
+							float m10
+							float m20
+							float m30
+							float m01
+							float m11
+							float m21
+							float m31
+							float m02
+							float m12
+							float m22
+							float m32
+							float m03
+							float m13
+							float m23
+							float m33
+
+class 1380585599 HGBeamRenderer : HGRibbonRenderer when ArknightsEndfieldCB3 ArknightsEndfield
+	HGBeamRenderer Base
+		PPtr<GameObject> m_GameObject
+		bool m_Enabled
+		UInt8 m_CastShadows
+		UInt8 m_ReceiveShadows
+		UInt8 m_DynamicOccludee
+		UInt8 m_StaticShadowCaster
+		UInt8 m_RealtimeShadowCaster
+		UInt8 m_SubMeshRenderMode
+		UInt8 m_CharacterIndex
+		UInt8 m_MotionVectors
+		UInt8 m_LightProbeUsage
+		UInt8 m_ReflectionProbeUsage
+		UInt8 m_RayTracingMode
+		UInt8 m_RayTraceProcedural
+		UInt8 m_RenderFoliageOccluder // align
+		PlatformSpecificParam m_PlatformSpecificCastShadows
+			unsigned int defaultParam
+		unsigned int m_RenderingLayerMask
+		int m_RendererPriority
+		UInt16 m_LightmapIndex
+		UInt16 m_LightmapIndexDynamic
+		Vector4f m_LightmapTilingOffset
+			float x
+			float y
+			float z
+			float w
+		Vector4f m_LightmapTilingOffsetDynamic
+			float x
+			float y
+			float z
+			float w
+		vector m_Materials
+			Array Array // align array
+				int size
+				PPtr<Material> data
+		StaticBatchInfo m_StaticBatchInfo
+			UInt16 firstSubMesh
+			UInt16 subMeshCount
+		PPtr<Transform> m_StaticBatchRoot
+		PPtr<Transform> m_ProbeAnchor
+		PPtr<GameObject> m_LightProbeVolumeOverride
+		PPtr<Mesh> m_ShadowProxyMesh // align
+		int m_SortingLayerID
+		SInt16 m_SortingLayer
+		SInt16 m_SortingOrder
+		bool m_EnableCharacterOutline
+		bool m_EnablePerRendererLighting // align
+		Vector3f m_PerRendererLightingOffset
+			float x
+			float y
+			float z
+		PPtr<Transform> m_PerRendererLightingAnchor
+		unsigned int m_LightModeMask
+		float m_RendererSortingFudge
+		RibbonParameters m_Parameters
+			bool generateLightingData // align
+			int tessellationMode
+			int shapeMode
+			RibbonUVDistributionSetting uv0Setting
+				int distributionMode
+				float tilingLength
+				Vector2f offset
+					float x
+					float y
+				Vector2f scale
+					float x
+					float y
+			float normalizationRatio
+		bool m_UseWorldSpace // align
+		BeamParameters m_BeamParameters
+			int numSegments
+			Vector3f beamStart
+				float x
+				float y
+				float z
+			Vector3f beamEnd
+				float x
+				float y
+				float z
+			Vector3f beamStartTangent
+				float x
+				float y
+				float z
+			float beamStartTangentMultiplier
+			Vector3f beamEndTangent
+				float x
+				float y
+				float z
+			float beamEndTangentMultiplier
+			AnimationCurve widthCurve // version=2
+				vector m_Curve
+					Array Array // align array
+						int size
+						Keyframe data // version=3
+							float time
+							float value
+							float inSlope
+							float outSlope
+							int weightedMode
+							float inWeight
+							float outWeight
+				int m_PreInfinity
+				int m_PostInfinity
+				int m_RotationOrder
+			float widthMultiplier
+			bool useBeamTangent
+			bool useAbsoluteTangent // align
+
+class 1496140955 HGCapsuleBindingComponent : Component when ArknightsEndfieldCB3 ArknightsEndfield
+	HGCapsuleBindingComponent Base
+		PPtr<GameObject> m_GameObject
+		bool m_Enabled // align
+		float m_CapsuleRadius
+		float m_CapsuleHeight
+		Vector3f m_LocalOffset
+			float x
+			float y
+			float z
+		Vector3f m_LocalRotation
+			float x
+			float y
+			float z
+		float m_IntensityScale
+
+class 1938796435 HGWindFoliageSyncTransformBehaviour : Behaviour when ArknightsEndfieldCB3 ArknightsEndfield
+	HGWindFoliageSyncTransformBehaviour Base
+		PPtr<GameObject> m_GameObject
+		UInt8 m_Enabled // align
+		PPtr<MeshRenderer> m_windPlant
+		int m_vertexIndex
+		PPtr<MeshRenderer> m_windPlantMobile
+		int m_vertexIndexMobile
+		PPtr<MeshRenderer> m_shadowProxyRenderer
+
+class TerrainLayer
+when ArknightsEndfieldCB3 ArknightsEndfield
+remove m_TileSize
+after m_MaskMapTexture
+	PPtr<Texture2D> m_ConeMapTexture
+	float m_ParallaxOcclusionStrength
+	float m_TileSize
+after m_MaskMapRemapMax
+	float m_HeightTransition
+	int m_ExtraUserData
+	ColorRGBA m_AverageColor
+		float r
+		float g
+		float b
+		float a
+	float m_DeformBottom
+	float m_DeformTop
+	unsigned int m_PackedDeformParam0
+	unsigned int m_PackedDeformParam1
+	PPtr<Texture2D> m_SubsurfaceNormalMapTexture
+	float m_SubsurfaceNormalStrength
+
+class 2077799989 HGSOCChunk : Component when ArknightsEndfieldCB3 ArknightsEndfield
+	HGSOCChunk Base
+		PPtr<GameObject> m_GameObject
+		vector centerXs
+			Array Array // align array
+				int size
+				float data
+		vector centerYs
+			Array Array // align array
+				int size
+				float data
+		vector centerZs
+			Array Array // align array
+				int size
+				float data
+		vector extentXs
+			Array Array // align array
+				int size
+				float data
+		vector extentYs
+			Array Array // align array
+				int size
+				float data
+		vector extentZs
+			Array Array // align array
+				int size
+				float data
+
+class 2091354445 HGTextureGroupSettings : GlobalGameManager when ArknightsEndfieldCB3 ArknightsEndfield
+	HGTextureGroupSettings Base // version=0
+		vector m_TextureGroupSettings
+			Array Array // align array
+				int size
+				TextureGroupSetting data // version=0
+					int maxTextureSize
+					float mipMapBias
+					int skippedMips
+					int anisoLevel
+					int filterMode
+					bool overrideStreamingMipMaps
+					bool overrideStreamingMipMapsPriority
+					bool streamingMipMaps // align
+					int streamingMipMapsPriority

@@ -5,7 +5,6 @@ namespace AnimeStudio
         public void Register(GameRegistry registry)
         {
             registry.AddLayout("rc.layout");
-            registry.AddLayout("rc.dumps.layout");
             registry.Add(new Game("RewindingCadence", "Rewinding Cadence"));
         }
     }

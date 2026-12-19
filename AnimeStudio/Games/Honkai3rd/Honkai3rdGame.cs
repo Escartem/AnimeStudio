@@ -7,7 +7,6 @@ namespace AnimeStudio
         public void Register(GameRegistry registry)
         {
             registry.AddLayout("bh3.layout");
-            registry.AddLayout("bh3.dumps.layout");
             var hooks = new Honkai3rdHooks();
             registry.Add(new Mr0k("BH3", "Live", BH3ExpansionKey, BH3SBox, BH3InitVector, BH3BlockKey) { Hooks = hooks, Family = "Honkai Impact 3rd" });
             registry.Add(new Mr0k("BH3Pre", "Pre", PackExpansionKey, blockKey: PackBlockKey) { Hooks = hooks, Family = "Honkai Impact 3rd" });
