@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AnimeStudio.GUI.ViewModels"
              xmlns:core="using:AnimeStudio.GUI.Core"
+             xmlns:c="using:AnimeStudio.GUI.Controls"
              x:Class="AnimeStudio.GUI.Views.AboutView"
              x:DataType="vm:AboutViewModel">
     <UserControl.Styles>
@@ -38,6 +39,7 @@
                         <Button Content="Discord" Command="{Binding OpenCommand}" CommandParameter="https://discord.gg/hoyotoon" />
                         <Button Content="Report a bug" Command="{Binding OpenCommand}" CommandParameter="https://github.com/Escartem/AnimeStudio/issues/new?template=bug_report.md" />
                         <Button Content="Check for updates" Command="{Binding OpenCommand}" CommandParameter="https://nightly.link/Escartem/AnimeStudio/workflows/build/master" />
+                        <Button Content="Donate" Command="{Binding OpenCommand}" CommandParameter="https://ko-fi.com/Escartem" />
                     </WrapPanel>
 
                     <TextBlock Classes="title" Text="Contributors" IsVisible="{Binding Contributors.Count}" />
@@ -70,6 +72,10 @@
                     </ItemsControl>
 
                     <TextBlock Classes="title" Text="Special thanks to" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <HyperlinkButton Content="HoyoToon" Padding="0,2" Command="{Binding OpenCommand}" CommandParameter="https://discord.gg/hoyotoon" />
+                        <TextBlock Classes="sub" VerticalAlignment="Center" Text="and hrothgar for the help &lt;3" />
+                    </StackPanel>
                     <ItemsControl ItemsSource="{Binding Credits}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:Credit">
@@ -84,13 +90,13 @@
             </ScrollViewer>
         </TabItem>
         <TabItem Header="License">
-            <ScrollViewer>
-                <SelectableTextBlock Text="{Binding License}" Margin="12" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap" />
+            <ScrollViewer BringIntoViewOnFocusChange="False">
+                <c:MarkdownView Text="{Binding License}" LinkCommand="{Binding OpenCommand}" Margin="16" />
             </ScrollViewer>
         </TabItem>
         <TabItem Header="Third party">
-            <ScrollViewer>
-                <SelectableTextBlock Text="{Binding Notices}" Margin="12" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap" />
+            <ScrollViewer BringIntoViewOnFocusChange="False">
+                <c:MarkdownView Text="{Binding Notices}" LinkCommand="{Binding OpenCommand}" Margin="16" />
             </ScrollViewer>
         </TabItem>
     </TabControl>

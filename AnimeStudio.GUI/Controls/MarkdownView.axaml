@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AnimeStudio.GUI.Controls.MarkdownView">
+    <UserControl.Styles>
+        <Style Selector="SelectableTextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="LineHeight" Value="18" />
+            <!-- Without a background the space between the lines can't be clicked. -->
+            <Setter Property="Background" Value="Transparent" />
+            <!-- Tab would stop at every paragraph. -->
+            <Setter Property="IsTabStop" Value="False" />
+        </Style>
+        <Style Selector="SelectableTextBlock.h1">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="LineHeight" Value="26" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="SelectableTextBlock.h2">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="LineHeight" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,10,0,0" />
+        </Style>
+        <Style Selector="SelectableTextBlock.h3">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <Style Selector="SelectableTextBlock.h4">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style Selector="Run.bold">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Run.italic">
+            <Setter Property="FontStyle" Value="Italic" />
+        </Style>
+        <Style Selector="Run.code">
+            <Setter Property="FontFamily" Value="Consolas,Menlo,monospace" />
+            <Setter Property="Background" Value="{DynamicResource AppWorkbenchBrush}" />
+        </Style>
+        <Style Selector="Run.link">
+            <Setter Property="Foreground" Value="{DynamicResource HyperlinkButtonForeground}" />
+        </Style>
+
+        <Style Selector="Border.code">
+            <Setter Property="Background" Value="{DynamicResource AppEditorBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+        <Style Selector="Border.code SelectableTextBlock">
+            <Setter Property="FontFamily" Value="Consolas,Menlo,monospace" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="LineHeight" Value="16" />
+        </Style>
+        <Style Selector="Border.quote">
+            <Setter Property="BorderBrush" Value="{DynamicResource AppGroupBorderBrush}" />
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="Padding" Value="10,0,0,0" />
+        </Style>
+        <Style Selector="Border.quote SelectableTextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AppSubtleForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.rule">
+            <Setter Property="Background" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="Height" Value="1" />
+        </Style>
+        <Style Selector="Border.cell">
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="0,3,12,3" />
+        </Style>
+        <Style Selector="Border.header SelectableTextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.marker">
+            <Setter Property="LineHeight" Value="18" />
+            <Setter Property="MinWidth" Value="16" />
+            <Setter Property="Margin" Value="4,0,4,0" />
+        </Style>
+    </UserControl.Styles>
+</UserControl>

@@ -26,7 +26,6 @@ namespace AnimeStudio.GUI.ViewModels
             new Credit("Asset Studio", "Razmoth", "https://github.com/RazTools/Studio"),
             new Credit("Original Studio", "Perfare", "https://github.com/Perfare/AssetStudio"),
             new Credit("Asset Studio Mod", "aelurum", "https://github.com/aelurum/AssetStudio"),
-            new Credit("HoyoToon", "hrothgar", "https://discord.gg/hoyotoon"),
         };
 
         public AboutViewModel(StudioSession session) : base(ToolIds.About, "About")
