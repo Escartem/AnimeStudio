@@ -9,7 +9,12 @@ namespace AnimeStudio.GUI
 {
     public partial class App : Application
     {
-        public override void Initialize() => AvaloniaXamlLoader.Load(this);
+        public override void Initialize()
+        {
+            // The fade of Dock often stops at 0.85, the panel then stays half transparent
+            Dock.Controls.DeferredContentControl.DeferredContentPresentationSettings.RevealDuration = System.TimeSpan.Zero;
+            AvaloniaXamlLoader.Load(this);
+        }
 
         public override void OnFrameworkInitializationCompleted()
         {
