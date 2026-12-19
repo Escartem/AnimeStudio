@@ -13,7 +13,7 @@ namespace AnimeStudio
     // body:
     //   varint string count, each: varint byte length, utf-8
     //   varint tree count, each: varint byte length of the rest, varint node count, then per node:
-    //     u8 level, varint type, varint name, varint byte size + 1 (0 = variable), varint zigzag(index - position), varint version, u8 type flags, varint meta flag
+    //     u8 level, varint type, varint name, varint byte size + 1 (0 = variable), varint version, u8 type flags, varint meta flag
     //   varint class table count, each: varint class count, then per class, sorted by id:
     //     varint class id, varint name, varint base name + 1 (0 = none), varint (tree + 1) << 1 | abstract (tree + 1 = 0: no tree)
     //   varint version count, oldest first, each: varint name, varint class table
@@ -21,7 +21,7 @@ namespace AnimeStudio
     public sealed class UnityTypeTrees
     {
         private const string ResourceName = "AnimeStudio.TypeTrees.unity.astt";
-        private const uint FormatVersion = 1;
+        private const uint FormatVersion = 2;
 
         private static readonly Lazy<UnityTypeTrees> bundled = new(LoadBundled, LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -196,8 +196,6 @@ namespace AnimeStudio
                 var type = strings[r.Varint()];
                 var name = strings[r.Varint()];
                 var byteSize = r.Varint() - 1;
-                var zigzag = r.Varint();
-                var nodeIndex = position + ((zigzag & 1) == 0 ? zigzag >> 1 : -(zigzag >> 1) - 1);
                 var version = r.Varint();
                 var typeFlags = body[r.Position++];
                 var metaFlag = r.Varint();
@@ -207,7 +205,7 @@ namespace AnimeStudio
                     m_Type = type,
                     m_Name = name,
                     m_ByteSize = byteSize,
-                    m_Index = nodeIndex,
+                    m_Index = position,
                     m_Version = version,
                     m_TypeFlags = typeFlags,
                     m_MetaFlag = metaFlag,

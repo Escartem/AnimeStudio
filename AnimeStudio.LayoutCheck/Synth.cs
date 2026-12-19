@@ -37,7 +37,7 @@ namespace AnimeStudio.LayoutCheck
 
         private static readonly HashSet<string> ReadOnDemand = new() { "m_ParsedForm", "compressedBlob", "m_SubProgramInfoBlob", "m_CompressedCodeBlob" };
 
-        private static readonly string[] SampledMinors = { "5.6.", "2017.4.", "2018.4.", "2019.4.", "2020.3.", "2021.3.", "2022.3.", "2023.2.", "6000.0.", "6000.2." };
+        private static readonly string[] SampledVersions = { "5.6.7f1", "2017.4.40f1", "2018.4.36f1", "2019.4.40f1", "2020.3.49f1", "2021.3.58f1", "2022.3.71f1", "2023.2.22f1", "6000.0.67f1", "6000.2.15f1" };
 
         private static bool Trace;
         private static string Only;
@@ -134,10 +134,7 @@ namespace AnimeStudio.LayoutCheck
         private static IEnumerable<string> UnityVersionsOf(Game game)
         {
             var own = GameLayout.For(game).Select(l => l.UnityBase).Where(v => v != null).Distinct().ToArray();
-            if (own.Length > 0)
-                return own;
-            var bundled = UnityTypeTrees.Bundled.Versions;
-            return SampledMinors.Select(m => bundled.LastOrDefault(v => v.StartsWith(m, StringComparison.Ordinal))).Where(v => v != null);
+            return own.Length > 0 ? own : SampledVersions;
         }
 
         private static List<TypeTree> TreesFor(Game game, string unity, int classID)
