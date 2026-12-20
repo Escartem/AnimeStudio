@@ -10,6 +10,7 @@ namespace AnimeStudio
         public Game Game { get; init; }
         // for stripped files
         public string UnityVersion { get; init; }
+        public string GameVersion { get; init; }
 
         public string CabMapPath { get; init; }
 

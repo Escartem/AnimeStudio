@@ -33,7 +33,7 @@ namespace AnimeStudio
         {
             this.request = request;
             this.token = token;
-            manager = new AssetsManager { SkipProcess = true, Game = request.Game, SpecifyUnityVersion = request.UnityVersion };
+            manager = new AssetsManager { SkipProcess = true, Game = request.Game, SpecifyUnityVersion = request.UnityVersion, SpecifyGameVersion = request.GameVersion };
             scanner = new AssetMapScanner(manager, request, token);
             stop = token.Register(manager.Abort);
         }

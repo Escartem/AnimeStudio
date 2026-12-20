@@ -16,6 +16,8 @@ namespace AnimeStudio
         public bool SkipProcess = false;
         public bool ResolveDependencies = false;
         public string SpecifyUnityVersion;
+        // one of GameLayout.VersionsOf, for files that don't tell which layouts they use
+        public string SpecifyGameVersion;
         // map builds release each bundle before the next one
         public Action AfterBundleLoaded;
 

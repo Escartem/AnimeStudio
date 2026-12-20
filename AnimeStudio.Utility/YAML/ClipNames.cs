@@ -359,7 +359,7 @@ namespace AnimeStudio
         public static string PropertyOf(AnimationClip clip, ClassIDType type, uint hash)
         {
             var file = clip.assetsFile;
-            return PropertyNames.Find(Layouts.Resolve(file.unityVersion, (int)type, file.m_Types?.Find(x => x.classID == (int)type), file.game).Tree, hash);
+            return PropertyNames.Find(Layouts.Resolve(file.unityVersion, (int)type, file.m_Types?.Find(x => x.classID == (int)type), file.game, file.gameVersion).Tree, hash);
         }
 
         public string ScriptFieldOf(GenericBinding binding, uint hash, AssemblyLoader assemblies)

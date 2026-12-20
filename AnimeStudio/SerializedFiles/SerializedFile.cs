@@ -10,6 +10,7 @@ namespace AnimeStudio
     {
         public AssetsManager assetsManager;
         public Game game;
+        public string gameVersion;
         public long offset = 0;
         // files of a container share their directory
         public string fullName => fullNameDirectory != null ? Path.Combine(fullNameDirectory, fileName) : fullNamePath;
@@ -39,6 +40,7 @@ namespace AnimeStudio
             this.assetsManager = assetsManager;
             openReader = reader;
             game = assetsManager.Game;
+            gameVersion = assetsManager.SpecifyGameVersion;
             fileName = assetsManager.Intern(reader.FileName);
             SetFullName(reader.FullPath);
             ReadMetadata(reader, reopening: false);

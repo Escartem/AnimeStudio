@@ -55,18 +55,21 @@ namespace AnimeStudio
 
         public static bool IsUsedBy(ClassIDType type) => classes.Contains(type);
 
-        // in order: the file's own tree, the one its type hash names, the one that fits the object's bytes
+        // in order: the file's own tree, the one its type hash names, the one of the picked game version, the one that fits
+        // the object's bytes
         public static (TypeTree Tree, LayoutSource Source) Resolve(ObjectReader reader)
         {
             // the fields after the name depend on the script
             if (reader.type == ClassIDType.MonoBehaviour && reader.platform != BuildTarget.NoTarget)
                 return (UnityTree(reader.assetsFile.unityVersion, reader.info.classID), LayoutSource.Unity);
 
-            var (tree, source) = Resolve(reader.assetsFile.unityVersion, reader.info.classID, reader.serializedType, reader.Game);
+            var (tree, source) = Resolve(reader.assetsFile.unityVersion, reader.info.classID, reader.serializedType, reader.Game, reader.assetsFile.gameVersion);
             if (source is LayoutSource.File or LayoutSource.GameVerified or LayoutSource.UnityVerified)
                 return (tree, source);
 
             var candidates = GameLayout.CandidatesFor(reader.Game, reader.assetsFile.unityVersion, reader.info.classID);
+            if (reader.assetsFile.gameVersion is { } gameVersion && PickedVersion(reader, candidates, gameVersion) is { } picked)
+                return picked;
             foreach (var candidate in candidates)
                 if (Fits(reader, candidate.Tree) == Fit.Exact)
                     return (candidate.Tree, candidate.Changed ? LayoutSource.GameFitted : LayoutSource.UnityFitted);
@@ -84,7 +87,27 @@ namespace AnimeStudio
 
         public enum Fit { None, Prefix, Exact }
 
-        public static (TypeTree Tree, LayoutSource Source) Resolve(string unityVersion, int classID, SerializedType type, Game game)
+        private static (TypeTree, LayoutSource)? PickedVersion(ObjectReader reader, GameLayout.Candidate[] candidates, string gameVersion)
+        {
+            GameLayout.Candidate prefix = null;
+            foreach (var candidate in candidates)
+            {
+                if (!candidate.IsFor(gameVersion))
+                    continue;
+                var fit = Fits(reader, candidate.Tree);
+                if (fit == Fit.Exact)
+                    return (candidate.Tree, candidate.Changed ? LayoutSource.GameFitted : LayoutSource.UnityFitted);
+                if (fit == Fit.Prefix)
+                    prefix ??= candidate;
+            }
+            if (prefix != null)
+                return (prefix.Tree, LayoutSource.GamePrefix);
+            if (candidates.Length > 0)
+                Warn(reader, $"can't be read as version {gameVersion} of the game, looking for another one");
+            return null;
+        }
+
+        public static (TypeTree Tree, LayoutSource Source) Resolve(string unityVersion, int classID, SerializedType type, Game game, string gameVersion = null)
         {
             var own = type?.m_Type;
             if (own?.m_Nodes != null && own.m_Nodes.Count > 0)
@@ -106,7 +129,10 @@ namespace AnimeStudio
                     return (unityTree, LayoutSource.UnityVerified);
             }
             if (candidates.Length > 0)
-                return (candidates[0].Tree, candidates[0].Changed ? LayoutSource.Game : LayoutSource.Unity);
+            {
+                var chosen = (gameVersion != null ? Array.Find(candidates, c => c.IsFor(gameVersion)) : null) ?? candidates[0];
+                return (chosen.Tree, chosen.Changed ? LayoutSource.Game : LayoutSource.Unity);
+            }
             return unityTree != null ? (unityTree, LayoutSource.Unity) : (null, LayoutSource.None);
         }
 

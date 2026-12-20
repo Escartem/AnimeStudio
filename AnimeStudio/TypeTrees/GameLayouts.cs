@@ -14,7 +14,7 @@ namespace AnimeStudio
     //   # comment
     //   game GI GI_CB1 GI_CB2             games the file is for
     //   unity 2017.4.30f1                 Unity version of the game, only used by LayoutCheck
-    //   versions GI 1.0 1.1 1.2 ...       game versions, oldest first
+    //   versions GI 1.0 1.1 1.2 ...       game versions, oldest first, also the choices of the Game panel
     //   class Renderer [when ...]         changes a class and the ones deriving from it
     //   class Texture2D only [when ...]   changes this class alone
     //   when GI 1.5..                     condition on the next operations, "when" alone clears it
@@ -602,6 +602,9 @@ namespace AnimeStudio
             public bool Changed;
             internal int Newest;
 
+            // labels can have more after the version ("4.6 noblob")
+            public bool IsFor(string version) => Versions.Exists(v => v == version || v.StartsWith(version + " ", StringComparison.Ordinal));
+
             public string VersionText => Versions.Count == 0 ? "" : Versions.Count == 1 ? Versions[0] : $"{Versions[0]}..{Versions[^1]}" + (Versions.Count > 2 ? $" ({Versions.Count})" : "");
         }
 
@@ -954,13 +957,15 @@ namespace AnimeStudio
             return Order(byName.Values);
         }
 
-        // the generated .dumps.layout files last, they only fill in what the others leave out
         public static List<GameLayout> Order(IEnumerable<GameLayout> layouts) =>
-            layouts.OrderBy(l => l.Name.EndsWith(".dumps.layout", StringComparison.OrdinalIgnoreCase) ? 1 : 0).ThenBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            layouts.OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
         private static readonly ConcurrentDictionary<string, GameLayout[]> byGame = new();
 
         public static GameLayout[] For(string game) => byGame.GetOrAdd(game, type => All.Where(l => l.games.Contains(type) || l.games.Contains("*")).ToArray());
+
+        public static IReadOnlyList<string> VersionsOf(Game game) =>
+            For(game).Select(l => l.VersionsOf(game.Name)).FirstOrDefault(v => v != null) ?? Array.Empty<string>();
 
         public static GameLayout[] For(Game game) => game == null ? Array.Empty<GameLayout>() : For(game.Name);
     }

@@ -238,6 +238,7 @@ namespace AnimeStudio
         {
             this.assetsManager = assetsManager;
             game = assetsManager.Game;
+            gameVersion = assetsManager.SpecifyGameVersion;
             header = new SerializedFileHeader();
             Restored = true;
         }
