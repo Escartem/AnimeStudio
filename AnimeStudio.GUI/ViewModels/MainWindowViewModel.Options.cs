@@ -293,7 +293,7 @@ namespace AnimeStudio.GUI.ViewModels
                 AiVersions.Add(new AiVersion(null, "Could not reach GitHub, see the Log"));
                 return;
             }
-            foreach (var (version, cached) in AIVersionManager.GetVersions())
+            foreach (var (version, _, cached) in AIVersionManager.GetVersions())
                 AiVersions.Add(new AiVersion(version, version + (cached ? " (cached)" : "")));
         }
 

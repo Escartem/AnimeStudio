@@ -31,64 +31,117 @@ namespace AnimeStudio
             Versions = new Dictionary<string, VersionIndex>();
         }
 
-        public static List<(string, bool)> GetVersions()
-        {
-            var versions = new List<(string, bool)>();
-            var cachedVersions = LoadVersions();
-            foreach (var version in Versions)
-            {
-                versions.Add((version.Key, cachedVersions.ContainsKey(version.Key)));
-            }
-            return versions;
-        }
+        // Coverage: how many of the paths are known, in percent
+        public static IReadOnlyList<(string Version, double Coverage, bool Downloaded)> GetVersions() =>
+            Versions.Values.Select(x => (x.Version, x.Coverage, File.Exists(GetPath(x.Version)))).ToList();
+
         public static async Task<bool> FetchVersions()
         {
-            var versions = "";
             var url = Path.Combine(BaseUrl, VersionIndexName);
             var path = GetPath(VersionIndexKey);
             if (await NeedDownload(VersionIndexKey, VersionIndexName))
             {
-                versions = await DownloadString(url, TimeSpan.FromSeconds(5));
-                if (string.IsNullOrEmpty(versions))
+                var json = await DownloadString(url, TimeSpan.FromSeconds(5));
+                if (string.IsNullOrEmpty(json))
                 {
                     Logger.Warning("Could not load AI versions !!");
                     return false;
                 }
+                // read first, so a wrong answer isn't kept
+                Versions = ReadVersions(json);
                 Directory.CreateDirectory(BaseAIFolder);
-                File.WriteAllText(path, versions);
+                File.WriteAllText(path, json);
                 await StoreCommit(VersionIndexKey, VersionIndexName);
             }
             else
             {
-                versions = File.ReadAllText(path);
+                Versions = ReadVersions(File.ReadAllText(path));
             }
-            Versions = JsonConvert.DeserializeObject<List<VersionIndex>>(versions).ToDictionary(x => x.Version, x => x);
             return Versions.Count > 0;
         }
 
+        private static Dictionary<string, VersionIndex> ReadVersions(string json) =>
+            JsonConvert.DeserializeObject<List<VersionIndex>>(json).ToDictionary(x => x.Version, x => x);
+
+        // empty when it can't be downloaded
         public static async Task<string> FetchAI(string version, CancellationToken token = default)
         {
-            var path = "";
-            if (Versions.TryGetValue(version, out var versionIndex))
+            if (!Versions.TryGetValue(version, out var index))
             {
-                var url = Path.Combine(BaseUrl, versionIndex.MappedPath);
-                path = GetPath(version);
-                if (await NeedDownload(version, versionIndex.MappedPath))
+                return "";
+            }
+            // GitHub refuses files over 100 MB, the bigger ones are only there in parts
+            var parts = index.MappedParts is { Count: > 0 } ? index.MappedParts : new List<string> { index.MappedPath };
+            var path = GetPath(version);
+            if (await NeedDownload(version, parts[0]))
+            {
+                Logger.Info("Downloading...");
+                // not on the UI thread, it comes in thousands of small reads
+                if (!await Task.Run(() => DownloadFile(parts, path, token), token))
                 {
-                    Logger.Info("Downloading...");
-                    var json = await DownloadString(url, TimeSpan.FromMinutes(2), token);
-                    if (string.IsNullOrEmpty(json))
-                    {
-                        Logger.Warning("Could not load AI !!");
-                        return "";
-                    }
-                    Directory.CreateDirectory(BaseAIFolder);
-                    File.WriteAllText(path, json);
-                    await StoreCommit(version, versionIndex.MappedPath);
+                    return "";
                 }
+                await StoreCommit(version, parts[0]);
             }
             return path;
         }
+
+        private static async Task<bool> DownloadFile(List<string> parts, string path, CancellationToken token)
+        {
+            var temp = path + ".tmp";
+            try
+            {
+                Directory.CreateDirectory(BaseAIFolder);
+                Progress.Reset();
+                using (var output = File.Create(temp))
+                {
+                    for (var i = 0; i < parts.Count; i++)
+                    {
+                        var before = i;
+                        await DownloadPart(parts[i], output, x => Progress.Report((int)((before + x) * 1000 / parts.Count), 1000), token);
+                    }
+                }
+                File.Move(temp, path, true);
+                return true;
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            {
+                Logger.Warning($"Timeout occured while trying to download {Path.GetFileName(path)}");
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException)
+            {
+                Logger.Warning($"Failed to download {Path.GetFileName(path)}, {ex.Message}");
+            }
+            finally
+            {
+                File.Delete(temp);
+            }
+            return false;
+        }
+
+        // report: from 0 to 1. It only times out when nothing comes anymore, slow connections need minutes.
+        private static async Task DownloadPart(string part, Stream output, Action<double> report, CancellationToken token)
+        {
+            var stall = TimeSpan.FromSeconds(30);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
+            cts.CancelAfter(stall);
+            using var response = await Client.GetAsync(BaseUrl + part, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+            response.EnsureSuccessStatusCode();
+            var size = response.Content.Headers.ContentLength ?? 0;
+            using var input = await response.Content.ReadAsStreamAsync(cts.Token);
+            var buffer = new byte[1 << 17];
+            long done = 0;
+            int read;
+            while ((read = await input.ReadAsync(buffer, cts.Token)) > 0)
+            {
+                cts.CancelAfter(stall);
+                await output.WriteAsync(buffer.AsMemory(0, read), cts.Token);
+                done += read;
+                if (size > 0)
+                    report(Math.Min(1, (double)done / size));
+            }
+        }
+
         private static bool CreateUri(string source, out Uri result) => Uri.TryCreate(source, UriKind.Absolute, out result) && result.Scheme == Uri.UriSchemeHttps;
 
         private static async Task<string> DownloadString(string url, TimeSpan timeout, CancellationToken token = default)
@@ -211,7 +264,7 @@ namespace AnimeStudio
         internal record VersionIndex
         {
             public string MappedPath = "";
-            public string RawPath = "";
+            public List<string> MappedParts = new();
             public string Version = "";
             public double Coverage = 0;
         }

@@ -6,7 +6,6 @@ namespace AnimeStudio
 {
     public static class ResourceIndex
     {
-        private static AssetIndex Instance = new();
         private static Dictionary<uint, Dictionary<uint, string>> BundleMap = new Dictionary<uint, Dictionary<uint, string>>();
         public static void FromFile(string path)
         {
@@ -14,9 +13,11 @@ namespace AnimeStudio
             Clear();
             try
             {
+                // not kept, the last versions take a lot of memory
+                var index = new AssetIndex();
                 using var reader = File.OpenText(path);
-                JsonSerializer.Create(new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }).Populate(reader, Instance);
-                BuildBundleMap();
+                JsonSerializer.Create(new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }).Populate(reader, index);
+                BuildBundleMap(index);
             }
             catch
             {
@@ -27,15 +28,15 @@ namespace AnimeStudio
                 throw new InvalidDataException($"{Path.GetFileName(path)} isn't an asset index");
             Logger.Info("Loaded !!");
         }
-        private static void BuildBundleMap()
+        private static void BuildBundleMap(AssetIndex index)
         {
-            foreach(var asset in Instance.Assets)
+            foreach(var asset in index.Assets)
             {
                 if (!BundleMap.ContainsKey(asset.Value.Id))
                 {
                     BundleMap[asset.Value.Id] = new Dictionary<uint, string>();
                 }
-                if (Instance.SubAssets.TryGetValue(asset.Key, out var subAssets))
+                if (index.SubAssets.TryGetValue(asset.Key, out var subAssets))
                 {
                     foreach(var subAsset in subAssets)
                     {
@@ -46,13 +47,6 @@ namespace AnimeStudio
         }
         public static void Clear()
         {
-            Instance.Types.Clear();
-            Instance.SubAssets.Clear();
-            Instance.Dependencies.Clear();
-            Instance.PreloadBlocks.Clear();
-            Instance.PreloadShaderBlocks.Clear();
-            Instance.Assets.Clear();
-            Instance.SortList.Clear();
             BundleMap.Clear();
         }
         public static string GetContainer(uint id, uint last)
