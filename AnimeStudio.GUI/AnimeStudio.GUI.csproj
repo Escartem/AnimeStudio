@@ -18,6 +18,7 @@
 		<EmbeddedResource Include="Core\Code\*.xshd" LogicalName="AnimeStudio.GUI.Code.%(Filename)%(Extension)" />
 		<EmbeddedResource Include="..\.all-contributorsrc" LogicalName="AnimeStudio.GUI.Contributors.json" />
 		<EmbeddedResource Include="obj\avatars\*.img" LogicalName="AnimeStudio.GUI.Contributors.%(Filename)" />
+		<EmbeddedResource Include="..\LICENSE;..\NOTICE.md" LogicalName="AnimeStudio.GUI.%(Filename)%(Extension)" />
 		<EmbeddedResource Include="Themes\*.astheme" LogicalName="AnimeStudio.GUI.Themes.%(Filename)%(Extension)" />
 	</ItemGroup>
 

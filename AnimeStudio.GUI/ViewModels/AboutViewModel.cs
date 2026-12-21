@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using AnimeStudio.App;
@@ -13,8 +12,8 @@ namespace AnimeStudio.GUI.ViewModels
     {
         // v2.0.0 (abc1234), win-x64, built on 2026-01-31
         public string Build { get; } = $"v{AppInfo.DisplayVersion}, {AppInfo.Platform}" + (AppInfo.BuildDate.Length > 0 ? $", built on {AppInfo.BuildDate}" : string.Empty);
-        public string License { get; } = ReadText("LICENSE") ?? "MIT License";
-        public string Notices { get; } = ReadText("NOTICE.md") ?? "See NOTICE.md on the project page.";
+        public string License { get; } = ReadText("LICENSE");
+        public string Notices { get; } = ReadText("NOTICE.md");
 
         private IReadOnlyList<Contributor> contributors;
         public IReadOnlyList<Contributor> Contributors => contributors ??= Core.Contributors.Load();
@@ -34,8 +33,8 @@ namespace AnimeStudio.GUI.ViewModels
 
         private static string ReadText(string name)
         {
-            var path = Path.Combine(AppContext.BaseDirectory, name);
-            return File.Exists(path) ? File.ReadAllText(path) : null;
+            using var reader = new StreamReader(typeof(AboutViewModel).Assembly.GetManifestResourceStream($"AnimeStudio.GUI.{name}"));
+            return reader.ReadToEnd();
         }
 
         [RelayCommand]
