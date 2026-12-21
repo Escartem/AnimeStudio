@@ -1,0 +1,36 @@
+<v:BoundView x:TypeArguments="vm:AssetIndexViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             xmlns:v="using:AnimeStudio.GUI.Views"
+             x:Class="AnimeStudio.GUI.Views.AssetIndexView"
+             x:DataType="vm:AssetIndexViewModel">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="8" Spacing="4">
+            <TextBlock TextWrapping="Wrap" Text="Genshin Impact files only have the hashes of the asset paths. An asset index has the paths of one version of the game, they are shown in the Container column." />
+            <TextBlock Classes="note" Margin="0" Text="The list comes from github.com/14eyes/gi-asset-indexes" />
+            <TextBlock Classes="failed" TextWrapping="Wrap" Text="{Binding OtherGame}" IsVisible="{Binding OtherGame, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Refresh" Command="{Binding RefreshCommand}" />
+                <Button Content="Load from file..." Command="{Binding LoadFileCommand}" />
+                <Button Content="Load" Command="{Binding LoadCommand}" Classes="accent" />
+            </StackPanel>
+            <Panel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{DynamicResource AppAccentBrush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Loaded}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNull}}" TextTrimming="CharacterEllipsis" />
+            </Panel>
+        </DockPanel>
+        <Panel>
+            <DataGrid x:Name="VersionGrid" ItemsSource="{Binding Versions}" SelectedItem="{Binding Selected}" SelectionMode="Single" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*" x:DataType="vm:AssetIndexVersion" />
+                    <DataGridTextColumn Header="Known paths" Binding="{Binding CoverageText}" Width="120" x:DataType="vm:AssetIndexVersion" />
+                    <DataGridTextColumn Header="Downloaded" Binding="{Binding DownloadedText}" Width="120" x:DataType="vm:AssetIndexVersion" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Classes="hint" Text="{Binding Message}" />
+        </Panel>
+    </DockPanel>
+</v:BoundView>

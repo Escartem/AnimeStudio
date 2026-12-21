@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AnimeStudio.GUI.ViewModels"
+             xmlns:v="using:AnimeStudio.GUI.Views"
+             x:Class="AnimeStudio.GUI.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Reset tab" Command="{Binding ResetCommand}" ToolTip.Tip="Put the default values of this tab back, they still have to be applied" />
+                <Button Content="Revert" Command="{Binding RevertCommand}" ToolTip.Tip="Discard the changes that aren't applied, in every tab" />
+                <Button Content="Apply" Command="{Binding ApplyCommand}" Classes="accent" ToolTip.Tip="Use and save the changes of every tab" />
+            </StackPanel>
+            <TextBlock Text="{Binding Message}" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Message}" />
+        </DockPanel>
+        <!-- The tabs are in the order of SettingsTab. -->
+        <TabControl SelectedIndex="{Binding SelectedTab}" Padding="0">
+            <TabItem Header="Export">
+                <v:ExportOptionsView DataContext="{Binding Export}" />
+            </TabItem>
+
+            <TabItem Header="Loading">
+                <ScrollViewer>
+                    <v:ColumnsPanel Margin="8" MinColumnWidth="400" Spacing="12">
+                        <HeaderedContentControl Classes="group" Header="Files">
+                            <StackPanel Spacing="6">
+                                <CheckBox Content="Resolve dependencies" IsChecked="{Binding Draft.ResolveDependencies}"
+                                          ToolTip.Tip="Also loads the files that the loaded ones need, from the CAB map or from the same folder" />
+                                <CheckBox Content="Use the script DLLs of the loaded game" IsChecked="{Binding Draft.FindGameAssemblies}"
+                                          ToolTip.Tip="When no folder is picked in Script DLLs, takes the Managed folder next to the loaded files" />
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Classes="group" Header="Containers">
+                            <StackPanel Spacing="6">
+                                <CheckBox Content="Use bundle container name" IsChecked="{Binding Draft.UseBundleContainerName}" />
+                                <CheckBox Content="Skip container recovery" IsChecked="{Binding Draft.SkipContainer}"
+                                          ToolTip.Tip="Hashed paths stay as they are, asset indexes aren't used" />
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Classes="group" Header="Memory usage">
+                            <StackPanel Spacing="2">
+                                <RadioButton GroupName="memory" Content="Maximum RAM (fastest)" IsChecked="{Binding MemoryRam}" />
+                                <TextBlock Classes="note" Text="Keeps decoded data and every opened asset in memory, nothing is read twice." />
+                                <RadioButton GroupName="memory" Content="Balanced" IsChecked="{Binding MemoryBalanced}" />
+                                <TextBlock Classes="note" Text="Keeps the scene and the asset list in memory, assets are read from the game files when opened." />
+                                <RadioButton GroupName="memory" Content="Minimum RAM (uses disk)" IsChecked="{Binding MemoryDisk}" />
+                                <TextBlock Classes="note" Text="Keeps only the asset list and the tree, large blocks are decoded to the cache folder. Opening assets is slower." />
+                                <DockPanel Margin="0,4,0,0">
+                                    <Button DockPanel.Dock="Right" Content="Open cache folder" Command="{Binding OpenCacheFolderCommand}" />
+                                    <TextBlock Classes="note" Margin="0" Text="Fully applies to the next load" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                    </v:ColumnsPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Sessions">
+                <ScrollViewer>
+                    <v:ColumnsPanel Margin="8" MinColumnWidth="400" Spacing="12">
+                        <HeaderedContentControl Classes="group" Header="Opening">
+                            <StackPanel Spacing="2">
+                                <CheckBox Content="Restore the last session" IsChecked="{Binding Draft.RestoreState}" />
+                                <TextBlock Classes="note" Text="Opens the saved session of the game when AnimeStudio starts and when the game is selected. Load state in the File menu does it by hand." />
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Classes="group" Header="Saving">
+                            <StackPanel Spacing="2">
+                                <CheckBox Content="Save after each load" IsChecked="{Binding Draft.AutoSaveState}" />
+                                <TextBlock Classes="note" Text="A crash doesn't lose what is loaded. Only for games that already have a saved session." />
+                                <TextBlock Text="When closing :" Margin="0,4,0,0" />
+                                <RadioButton GroupName="closesave" Content="Ask to save the session" IsChecked="{Binding CloseSaveAsk}" />
+                                <RadioButton GroupName="closesave" Content="Always save the session" IsChecked="{Binding CloseSaveAlways}"
+                                             ToolTip.Tip="The file is only picked the first time" />
+                                <RadioButton GroupName="closesave" Content="Never save the session" IsChecked="{Binding CloseSaveNever}" />
+                            </StackPanel>
+                        </HeaderedContentControl>
+                    </v:ColumnsPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Interface">
+                <ScrollViewer>
+                    <v:ColumnsPanel Margin="8" MinColumnWidth="400" Spacing="12">
+                        <HeaderedContentControl Classes="group" Header="Theme">
+                            <StackPanel Spacing="6">
+                                <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" DisplayMemberBinding="{Binding Name}" HorizontalAlignment="Stretch" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Open themes folder" Command="{Binding OpenThemesFolderCommand}"
+                                            ToolTip.Tip="Each .astheme file there is a theme" />
+                                    <Button Content="Reload themes" Command="{Binding ReloadThemesCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Classes="group" Header="Panels">
+                            <StackPanel Spacing="6">
+                                <CheckBox Content="Keep floating panels on top" IsChecked="{Binding Draft.FloatingPanelsOnTop}"
+                                          ToolTip.Tip="On: floating panels stay above the main window and minimize with it. Off: each is a window of its own, with a taskbar button." />
+                                <CheckBox Content="Show the Log on errors" IsChecked="{Binding Draft.ShowErrorMessages}" />
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Classes="group" Header="Preview">
+                            <StackPanel Spacing="6">
+                                <CheckBox Content="Preview enabled" IsChecked="{Binding Draft.EnablePreview}" />
+                                <CheckBox Content="Model preview enabled" IsChecked="{Binding Draft.EnableModelPreview}" />
+                                <CheckBox Content="Display asset information" IsChecked="{Binding Draft.DisplayInfo}" />
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Classes="group" Header="Asset list">
+                            <StackPanel Spacing="6">
+                                <CheckBox Content="Show hidden assets" IsChecked="{Binding Draft.DisplayAll}"
+                                          ToolTip.Tip="Also lists the types that can't be exported" />
+                                <CheckBox Content="Filter models only" IsChecked="{Binding Draft.ModelsOnly}" />
+                            </StackPanel>
+                        </HeaderedContentControl>
+                    </v:ColumnsPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="UnityCN Keys">
+                <v:UnityCNKeysView DataContext="{Binding UnityCNKeys}" />
+            </TabItem>
+
+            <TabItem Header="Debug">
+                <ScrollViewer>
+                    <v:ColumnsPanel Margin="8" MinColumnWidth="400" Spacing="12">
+                        <HeaderedContentControl Classes="group" Header="Output">
+                            <StackPanel Spacing="6">
+                                <CheckBox Content="Enable file logging" IsChecked="{Binding Draft.EnableFileLogging}" />
+                                <DockPanel IsVisible="{Binding IsWindows}">
+                                    <Button DockPanel.Dock="Right" Content="Clear console" Command="{Binding ClearConsoleCommand}" IsEnabled="{Binding Shell.EnableConsole}" />
+                                    <CheckBox Content="Enable console" IsChecked="{Binding Draft.EnableConsole}" />
+                                </DockPanel>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Classes="group" Header="Logged events">
+                            <ItemsControl ItemsSource="{Binding LoggerEvents}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LoggerEventOption">
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,0,0,6" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </HeaderedContentControl>
+                    </v:ColumnsPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

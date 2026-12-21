@@ -202,6 +202,12 @@
         <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
 
+    <Style Selector="TextBlock.note">
+        <Setter Property="Foreground" Value="{DynamicResource AppSubtleForegroundBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="20,0,0,4" />
+    </Style>
+
     <Style Selector="TextBlock.hint">
         <Setter Property="Foreground" Value="{DynamicResource AppSubtleForegroundBrush}" />
         <Setter Property="HorizontalAlignment" Value="Center" />

@@ -27,24 +27,11 @@
             <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=TwoWay}" />
             <Setter Property="StaysOpenOnClick" Value="True" />
         </ControlTheme>
-        <ControlTheme x:Key="LoggerEventItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:LoggerEventOption">
-            <Setter Property="Header" Value="{Binding Name}" />
-            <Setter Property="ToggleType" Value="CheckBox" />
-            <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=TwoWay}" />
-            <Setter Property="StaysOpenOnClick" Value="True" />
-        </ControlTheme>
         <ControlTheme x:Key="CabMapItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:MapEntry">
             <Setter Property="Header" Value="{Binding Display}" />
             <Setter Property="ToggleType" Value="Radio" />
             <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
             <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectCabMapCommand}" />
-            <Setter Property="CommandParameter" Value="{Binding}" />
-        </ControlTheme>
-        <ControlTheme x:Key="ThemeItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:ThemeEntry">
-            <Setter Property="Header" Value="{Binding Header}" />
-            <Setter Property="ToggleType" Value="Radio" />
-            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
-            <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectThemeCommand}" />
             <Setter Property="CommandParameter" Value="{Binding}" />
         </ControlTheme>
         <ControlTheme x:Key="RecentItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:RecentEntry">
@@ -56,12 +43,6 @@
             <Setter Property="Header" Value="{Binding Title}" />
             <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowToolCommand}" />
             <Setter Property="CommandParameter" Value="{Binding Id}" />
-        </ControlTheme>
-        <ControlTheme x:Key="AiVersionItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:AiVersion">
-            <Setter Property="Header" Value="{Binding Display}" />
-            <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LoadAiVersionCommand}" />
-            <Setter Property="IsEnabled" Value="{Binding Version, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <Setter Property="CommandParameter" Value="{Binding}" />
         </ControlTheme>
     </Window.Resources>
 
@@ -86,26 +67,10 @@
                 <MenuItem Icon="{StaticResource CodiconSignOut}" Header="Exit" Click="OnExit" />
             </MenuItem>
 
-            <MenuItem Header="_Options">
-                <MenuItem Icon="{StaticResource CodiconGame}" Header="Game">
-                    <MenuItem Icon="{StaticResource CodiconGame}" Header="Select Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
-                    <MenuItem Icon="{StaticResource CodiconVersions}" Header="Specify Unity version" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
-                    <MenuItem Icon="{StaticResource CodiconKey}" Header="Edit UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="UnityCNKeys" />
-                </MenuItem>
-                <MenuItem Icon="{StaticResource CodiconPackage}" Header="Asset loading">
-                    <MenuItem Header="Resolve dependencies" ToggleType="CheckBox" IsChecked="{Binding ResolveDependencies, Mode=TwoWay}" />
-                    <MenuItem Header="Allow duplicates" ToggleType="CheckBox" IsChecked="{Binding AllowDuplicates, Mode=TwoWay}" />
-                    <MenuItem Header="Use bundle container name" ToggleType="CheckBox" IsChecked="{Binding UseBundleContainerName, Mode=TwoWay}" />
-                    <MenuItem Header="Skip container recovery" ToggleType="CheckBox" IsChecked="{Binding SkipContainer, Mode=TwoWay}" />
-                    <MenuItem Header="Save state after each load" ToggleType="CheckBox" IsChecked="{Binding AutoSaveState, Mode=TwoWay}"
-                              ToolTip.Tip="Saves what is loaded to the game's state file right after each load, so a crash or a hang doesn't lose it. Needs a state saved once for the game (File > Save state)." />
-                    <MenuItem Header="When closing">
-                        <MenuItem Header="Ask to save the session" ToggleType="Radio" GroupName="closesave" IsChecked="{Binding CloseSaveAsk, Mode=TwoWay}" />
-                        <MenuItem Header="Always save the session" ToggleType="Radio" GroupName="closesave" IsChecked="{Binding CloseSaveAlways, Mode=TwoWay}"
-                                  ToolTip.Tip="Saves to the game's state file without asking, the file is only picked the first time." />
-                        <MenuItem Header="Never save the session" ToggleType="Radio" GroupName="closesave" IsChecked="{Binding CloseSaveNever, Mode=TwoWay}" />
-                    </MenuItem>
-                </MenuItem>
+            <MenuItem Header="_Settings">
+                <MenuItem Icon="{StaticResource CodiconGame}" Header="Select game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
+                <MenuItem Icon="{StaticResource CodiconSettingsGear}" Header="All settings" Command="{Binding ShowToolCommand}" CommandParameter="Settings" />
+                <Separator />
                 <MenuItem Icon="{StaticResource CodiconCode}" Header="Script DLLs">
                     <MenuItem Header="{Binding AssembliesText}" IsEnabled="False" />
                     <Separator />
@@ -113,44 +78,13 @@
                               ToolTip.Tip="The Managed folder of the game, or the DummyDll folder of Il2CppDumper. It is kept for the next games until it is unloaded." />
                     <MenuItem Icon="{StaticResource CodiconRefresh}" Header="Reload" Command="{Binding ReloadAssembliesCommand}" />
                     <MenuItem Icon="{StaticResource CodiconTrash}" Header="Unload" Command="{Binding UnloadAssembliesCommand}" />
-                    <Separator />
-                    <MenuItem Header="Use the ones of the loaded game" ToggleType="CheckBox" IsChecked="{Binding FindGameAssemblies, Mode=TwoWay}"
-                              ToolTip.Tip="When no folder is picked, takes the Managed folder next to the loaded files" />
                 </MenuItem>
-                <MenuItem Icon="{StaticResource CodiconSettingsGear}" Header="General">
-                    <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
-                    <MenuItem Icon="{StaticResource CodiconColorMode}" Header="App Theme" ItemsSource="{Binding Themes}" ItemContainerTheme="{StaticResource ThemeItem}" />
-                    <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Open themes folder" Command="{Binding OpenThemesFolderCommand}"
-                              ToolTip.Tip="Each .astheme file there is a theme" />
-                    <MenuItem Icon="{StaticResource CodiconRefresh}" Header="Reload themes" Command="{Binding ReloadThemesCommand}" />
-                    <MenuItem Icon="{StaticResource CodiconDatabase}" Header="Memory usage">
-                        <MenuItem Header="Applies to the next load" IsEnabled="False" />
-                        <MenuItem Header="Maximum RAM (fastest)" ToggleType="Radio" GroupName="memory" IsChecked="{Binding MemoryRam, Mode=TwoWay}"
-                                  ToolTip.Tip="Keeps decoded data and every asset opened in memory, nothing is read twice." />
-                        <MenuItem Header="Balanced" ToggleType="Radio" GroupName="memory" IsChecked="{Binding MemoryBalanced, Mode=TwoWay}"
-                                  ToolTip.Tip="Keeps the scene and the asset list in memory, assets are read from the game files when opened." />
-                        <MenuItem Header="Minimum RAM (uses disk)" ToggleType="Radio" GroupName="memory" IsChecked="{Binding MemoryDisk, Mode=TwoWay}"
-                                  ToolTip.Tip="Keeps only the asset list and the tree: scene objects and object tables are read again from the game files, large blocks are decoded to the cache folder. Opening assets is slower." />
-                        <Separator />
-                        <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Open cache folder" Command="{Binding OpenCacheFolderCommand}" />
-                    </MenuItem>
-                </MenuItem>
-                <MenuItem Icon="{StaticResource CodiconEllipsis}" Header="Misc.">
-                    <MenuItem Header="Advanced" IsEnabled="False" />
-                    <MenuItem Header="Show hidden assets" ToggleType="CheckBox" IsChecked="{Binding DisplayAll, Mode=TwoWay}" />
-                    <MenuItem Header="Preview enabled" ToggleType="CheckBox" IsChecked="{Binding EnablePreview, Mode=TwoWay}" />
-                    <MenuItem Header="Model preview enabled" ToggleType="CheckBox" IsChecked="{Binding EnableModelPreview, Mode=TwoWay}" />
-                    <MenuItem Header="Filter models only" ToggleType="CheckBox" IsChecked="{Binding ModelsOnly, Mode=TwoWay}" />
-                    <MenuItem Header="Display asset information" ToggleType="CheckBox" IsChecked="{Binding DisplayInfo, Mode=TwoWay}" />
-                </MenuItem>
-                <MenuItem Icon="{StaticResource CodiconBug}" Header="Debug">
-                    <MenuItem Header="Show the Log on errors" ToggleType="CheckBox" IsChecked="{Binding ShowErrorMessages, Mode=TwoWay}" />
-                    <MenuItem Icon="{StaticResource CodiconSymbolClass}" Header="Export class structures" Command="{Binding ExportClassStructuresCommand}" />
-                    <MenuItem Header="Enable Console" ToggleType="CheckBox" IsChecked="{Binding EnableConsole, Mode=TwoWay}" />
-                    <MenuItem Icon="{StaticResource CodiconClearAll}" Header="Clear Console" Command="{Binding ClearConsoleCommand}" />
-                    <MenuItem Header="Enable file logging" ToggleType="CheckBox" IsChecked="{Binding EnableFileLogging, Mode=TwoWay}" />
-                    <MenuItem Icon="{StaticResource CodiconOutput}" Header="Logged events" ItemsSource="{Binding LoggerEvents}" ItemContainerTheme="{StaticResource LoggerEventItem}" />
-                </MenuItem>
+                <Separator />
+                <MenuItem Header="Preview enabled" ToggleType="CheckBox" IsChecked="{Binding EnablePreview, Mode=TwoWay}" />
+                <MenuItem Header="Model preview enabled" ToggleType="CheckBox" IsChecked="{Binding EnableModelPreview, Mode=TwoWay}" />
+                <MenuItem Header="Display asset information" ToggleType="CheckBox" IsChecked="{Binding DisplayInfo, Mode=TwoWay}" />
+                <MenuItem Header="Show hidden assets" ToggleType="CheckBox" IsChecked="{Binding DisplayAll, Mode=TwoWay}" />
+                <MenuItem Header="Filter models only" ToggleType="CheckBox" IsChecked="{Binding ModelsOnly, Mode=TwoWay}" />
             </MenuItem>
 
             <MenuItem Header="_Export">
@@ -183,6 +117,7 @@
                         <MenuItem Icon="{StaticResource CodiconFilter}" Header="Filtered assets" Command="{Binding ExportCommand}" CommandParameter="Filtered|List" />
                     </MenuItem>
                     <MenuItem Icon="{StaticResource CodiconTypeHierarchy}" Header="Scene hierarchy" Command="{Binding ExportSceneHierarchyCommand}" />
+                    <MenuItem Icon="{StaticResource CodiconSymbolClass}" Header="Class structures" Command="{Binding ExportClassStructuresCommand}" />
                 </MenuItem>
                 <MenuItem Icon="{StaticResource CodiconLayers}" Header="Models">
                     <MenuItem Header="Include AnimationClips" ToggleType="CheckBox" IsChecked="{Binding ModelsIncludeAnimationClips, Mode=TwoWay}" StaysOpenOnClick="True" />
@@ -195,11 +130,13 @@
                     <MenuItem Header="Models - Nodes" IsEnabled="False" />
                     <MenuItem Icon="{StaticResource CodiconTypeHierarchy}" Header="Export selected" Command="{Binding ExportSelectedNodesCommand}" />
                 </MenuItem>
+                <Separator />
+                <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export options" Command="{Binding ShowSettingsCommand}" CommandParameter="{x:Static vm:SettingsTab.Export}" />
             </MenuItem>
 
-            <MenuItem Header="Filter _Type" ItemsSource="{Binding AssetList.TypeFilters}" ItemContainerTheme="{StaticResource TypeFilterItem}" />
+            <MenuItem Header="Filter _Type" IsEnabled="{Binding AssetList.HasTypeFilters}" ItemsSource="{Binding AssetList.TypeFilters}" ItemContainerTheme="{StaticResource TypeFilterItem}" />
 
-            <MenuItem Header="_Maps">
+            <MenuItem x:Name="MapsMenu" Header="_Maps">
                 <MenuItem Header="Build maps" IsEnabled="False" />
                 <MenuItem Icon="{StaticResource CodiconTools}" Header="Build..." Command="{Binding BuildMapsCommand}" />
                 <MenuItem Icon="{StaticResource CodiconOutput}" Header="Outputs">
@@ -211,7 +148,7 @@
                 </MenuItem>
                 <Separator />
                 <MenuItem Header="CAB Map" IsEnabled="False" />
-                <MenuItem x:Name="CabMapMenu" Icon="{StaticResource CodiconMap}" Header="Selected map" ItemsSource="{Binding CabMaps}" ItemContainerTheme="{StaticResource CabMapItem}" />
+                <MenuItem Icon="{StaticResource CodiconMap}" Header="Selected map" ItemsSource="{Binding CabMaps}" ItemContainerTheme="{StaticResource CabMapItem}" />
                 <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load from file..." Command="{Binding LoadCabMapFileCommand}" />
                 <MenuItem Icon="{StaticResource CodiconTrash}" Header="Delete selected" Command="{Binding DeleteCabMapCommand}" />
                 <MenuItem Icon="{StaticResource CodiconFolder}" Header="Open maps folder" Command="{Binding OpenMapsFolderCommand}" />
@@ -220,8 +157,9 @@
                 <MenuItem Icon="{StaticResource CodiconSearch}" Header="Open Asset Browser" Command="{Binding ShowToolCommand}" CommandParameter="AssetBrowser" />
                 <Separator />
                 <MenuItem Header="Asset Index" IsEnabled="False" />
-                <MenuItem x:Name="AiMenu" Icon="{StaticResource CodiconGithub}" Header="Load from GitHub" ToolTip.Tip="Genshin Impact only: restores the asset paths of the Container column from 14eyes/gi-asset-indexes" ItemsSource="{Binding AiVersions}" ItemContainerTheme="{StaticResource AiVersionItem}" />
-                <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load from file" Command="{Binding LoadAiFileCommand}" />
+                <MenuItem Icon="{StaticResource CodiconGithub}" Header="Load from GitHub..." Command="{Binding ShowToolCommand}" CommandParameter="AssetIndex"
+                          ToolTip.Tip="Genshin Impact only: restores the asset paths of the Container column" />
+                <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load from file..." Command="{Binding AssetIndex.LoadFileCommand}" />
             </MenuItem>
 
             <MenuItem Header="_View">
@@ -233,15 +171,13 @@
                 <MenuItem Icon="{StaticResource CodiconFileCode}" Header="Dump" Command="{Binding ShowToolCommand}" CommandParameter="Dump" />
                 <MenuItem Icon="{StaticResource CodiconOutput}" Header="Log" Command="{Binding ShowToolCommand}" CommandParameter="Log" />
                 <MenuItem Icon="{StaticResource CodiconSearch}" Header="Asset Browser" Command="{Binding ShowToolCommand}" CommandParameter="AssetBrowser" />
-                <MenuItem Icon="{StaticResource CodiconSettings}" Header="Export Options" Command="{Binding ShowToolCommand}" CommandParameter="ExportOptions" />
+                <MenuItem Icon="{StaticResource CodiconGithub}" Header="Asset Index" Command="{Binding ShowToolCommand}" CommandParameter="AssetIndex" />
+                <MenuItem Icon="{StaticResource CodiconSettingsGear}" Header="Settings" Command="{Binding ShowToolCommand}" CommandParameter="Settings" />
                 <MenuItem Icon="{StaticResource CodiconGame}" Header="Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
-                <MenuItem Icon="{StaticResource CodiconKey}" Header="UnityCN Keys" Command="{Binding ShowToolCommand}" CommandParameter="UnityCNKeys" />
                 <MenuItem Icon="{StaticResource CodiconLibrary}" Header="Plugins" Command="{Binding ShowToolCommand}" CommandParameter="Plugins" />
                 <MenuItem Icon="{StaticResource CodiconLayout}" Header="Plugin panels" ItemsSource="{Binding PluginPanels}" IsVisible="{Binding HasPluginPanels}" ItemContainerTheme="{StaticResource PluginPanelItem}" />
                 <Separator />
                 <MenuItem Icon="{StaticResource CodiconMirror}" Header="Dock floating panels" Command="{Binding DockFloatingCommand}" />
-                <MenuItem Header="Keep floating panels on top" ToggleType="CheckBox" IsChecked="{Binding FloatingPanelsOnTop, Mode=TwoWay}"
-                          ToolTip.Tip="On: floating panels stay above the main window and minimize with it. Off: each is a window of its own, with a taskbar button." />
                 <MenuItem Icon="{StaticResource CodiconLayout}" Header="Reset layout" Command="{Binding ResetLayoutCommand}" />
             </MenuItem>
 

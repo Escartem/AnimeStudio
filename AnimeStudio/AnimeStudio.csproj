@@ -25,10 +25,4 @@
 		<EmbeddedResource Include="Games\**\*.layout" LogicalName="AnimeStudio.Layouts.%(Filename)%(Extension)" />
 	</ItemGroup>
 
-	<ItemGroup>
-		<Content Include="CNKeys.json">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-	</ItemGroup>
-
 </Project>

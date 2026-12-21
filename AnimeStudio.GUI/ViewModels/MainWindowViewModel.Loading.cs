@@ -158,6 +158,9 @@ namespace AnimeStudio.GUI.ViewModels
         }
 
         #region Saved state
+        // what the state file of the game has
+        private AssetCatalog savedCatalog;
+
         private string GameStatePath => Settings.GameStates.GetValueOrDefault(Session.Game.Name);
 
         private string StateFolder => Path.GetDirectoryName(GameStatePath) ?? Settings.StatesFolder ?? Directory.CreateDirectory(AppPaths.StatesDirectory).FullName;
@@ -184,6 +187,7 @@ namespace AnimeStudio.GUI.ViewModels
         private async Task<bool> SaveStateToAsync(string path, CancellationToken token = default)
         {
             Session.Status.SetStatus($"Saving state to {path}...");
+            var catalog = Session.Catalog;
             try
             {
                 await Session.SaveStateAsync(path, token);
@@ -195,6 +199,7 @@ namespace AnimeStudio.GUI.ViewModels
                 return false;
             }
             SetGameStatePath(path);
+            savedCatalog = catalog;
             Session.Status.SetStatus($"State saved to {path}");
             return true;
         }
@@ -220,6 +225,12 @@ namespace AnimeStudio.GUI.ViewModels
             var summary = Session.Status.Status;
             await SaveStateToAsync(path, StudioTask.Current?.Token ?? default);
             Session.Status.SetStatus(summary);
+        }
+
+        public Task OnContainersChangedAsync()
+        {
+            savedCatalog = null;
+            return AutoSaveStateAsync();
         }
 
         [RelayCommand]
@@ -249,13 +260,20 @@ namespace AnimeStudio.GUI.ViewModels
                         await Dialogs.ShowMessageAsync("Load state", e.Message);
                     return;
                 }
+                if (quiet && header.GameVersion != Session.GameVersion)
+                {
+                    Session.Status.SetStatus($"The {Session.Game.Name} state was saved with version {header.GameVersion ?? "Auto"} of the game, not {Session.GameVersion ?? "Auto"}, so it isn't restored");
+                    return;
+                }
 
                 var restore = Session.RestoreStateAsync(path, header, task.Token);
                 ClearViews();
                 ShowLoaded(await restore);
                 Game.Refresh();
-                if (!task.IsCancellationRequested)
-                    SetGameStatePath(path);
+                if (task.IsCancellationRequested)
+                    return;
+                SetGameStatePath(path);
+                savedCatalog = Session.Catalog;
             });
         }
 
@@ -282,7 +300,7 @@ namespace AnimeStudio.GUI.ViewModels
 
         public async Task RestoreGameStateAsync()
         {
-            if (GameStatePath is { } path && File.Exists(path))
+            if (Settings.RestoreState && GameStatePath is { } path && File.Exists(path))
                 await LoadStateFileAsync(path, quiet: true);
         }
 
@@ -299,7 +317,11 @@ namespace AnimeStudio.GUI.ViewModels
                 if (running.Count > 0 && !await Dialogs.ConfirmAsync("Close",
                     $"These tasks aren't finished:{System.Environment.NewLine}{System.Environment.NewLine}{string.Join(System.Environment.NewLine, running)}{System.Environment.NewLine}{System.Environment.NewLine}Close anyway ?"))
                     return false;
+                if (!await AskSaveSettingsAsync())
+                    return false;
                 if (IsWorking || Session.CannotSaveStateReason() != null)
+                    return true;
+                if (Session.Catalog == savedCatalog && File.Exists(GameStatePath))
                     return true;
                 var save = Settings.CloseSave switch
                 {
@@ -321,11 +343,28 @@ namespace AnimeStudio.GUI.ViewModels
             }
         }
 
+        private async Task<bool> AskSaveSettingsAsync()
+        {
+            var panels = new ToolViewModel[] { SettingsPanel.IsChanged ? SettingsPanel : null, Plugins.IsChanged ? Plugins : null }.Where(x => x != null).Select(x => x.Title).ToList();
+            if (panels.Count == 0)
+                return true;
+            switch (await Dialogs.ChooseAsync("Unsaved changes", $"The changes in {string.Join(" and ", panels)} aren't saved, save them ?", "Save", "Don't save", "Cancel"))
+            {
+                case "Save":
+                    if (SettingsPanel.IsChanged)
+                        SettingsPanel.Apply();
+                    return !Plugins.IsChanged || Plugins.SaveChanges();
+                case "Don't save":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         private async Task<bool?> AskSaveOnCloseAsync()
         {
-            var choice = await Dialogs.ChooseAsync("Save session ?",
-                $"Save the loaded session as the {Session.Game.Name} state, so it opens again the next time {Session.Game.Name} is selected, without loading the game files ?" + System.Environment.NewLine + System.Environment.NewLine +
-                "Options > Asset loading > When closing changes this.",
+            var choice = await Dialogs.ChooseAsync("Save session",
+                "Save the loaded session ? It opens again in a moment, without loading the game files.",
                 "Save", "Don't save", "Cancel");
             return choice switch { "Save" => true, "Don't save" => false, _ => null };
         }
@@ -400,11 +439,12 @@ namespace AnimeStudio.GUI.ViewModels
                 Session.Status.SetStatus($"Finished extracting {count} files.");
         }
 
-        public async Task<bool> ChangeGameAsync(Game game)
+        public async Task<bool> ChangeGameAsync(Game game, string version = null)
         {
             var changed = await RunTaskAsync(TaskKind.Unload, "Unloading for the new game", async _ =>
             {
                 await ResetViewAsync();
+                Session.SetGameVersion(game, version);
                 Session.SetGame(game);
             });
             if (changed)
@@ -464,7 +504,8 @@ namespace AnimeStudio.GUI.ViewModels
         [RelayCommand]
         private void UnloadAssemblies()
         {
-            Set(() => Settings.AssemblyFolder = null, Session.Context.AssemblyLoader.Unload);
+            Set(() => Settings.AssemblyFolder = null);
+            Session.Context.AssemblyLoader.Unload();
             Session.Status.SetStatus("DLLs unloaded");
             RefreshScripts();
         }

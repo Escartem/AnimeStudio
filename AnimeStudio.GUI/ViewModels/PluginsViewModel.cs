@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using AnimeStudio.App;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,13 +12,11 @@ namespace AnimeStudio.GUI.ViewModels
     public sealed partial class PluginItem : ObservableObject
     {
         private readonly PluginInfo plugin;
-        private readonly Action changed;
 
-        public PluginItem(PluginInfo plugin, Action changed)
+        public PluginItem(PluginInfo plugin)
         {
             this.plugin = plugin;
-            this.changed = changed;
-            isEnabled = plugin.IsEnabled;
+            isEnabled = WasEnabled = plugin.IsEnabled;
         }
 
         public string Name => plugin.Name;
@@ -27,31 +26,57 @@ namespace AnimeStudio.GUI.ViewModels
         public string Adds => plugin.Error == null ? plugin.Adds : null;
         public string Error => plugin.Error == null ? null : $"Not loaded: {plugin.Error}";
 
+        public bool WasEnabled { get; set; }
         [ObservableProperty] private bool isEnabled;
-
-        partial void OnIsEnabledChanged(bool value)
-        {
-            try
-            {
-                PluginManager.SetEnabled(plugin, value);
-                changed();
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                Logger.Error("Unable to save the list of disabled plugins", e);
-            }
-        }
+        public bool NeedsRestart => IsEnabled != plugin.IsEnabled;
     }
 
     public partial class PluginsViewModel : ToolViewModel
     {
         public IReadOnlyList<PluginItem> Plugins { get; }
         public bool HasNone => Plugins.Count == 0;
-        [ObservableProperty] private bool needsRestart;
+        [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand))] private bool isChanged;
 
         public PluginsViewModel() : base(ToolIds.Plugins, "Plugins")
         {
-            Plugins = PluginManager.Plugins.Select(x => new PluginItem(x, () => NeedsRestart = true)).ToList();
+            Plugins = PluginManager.Plugins.Select(x => new PluginItem(x)).ToList();
+            foreach (var plugin in Plugins)
+                plugin.PropertyChanged += (_, _) => RefreshChanges();
+        }
+
+        private void RefreshChanges() => IsChanged = Plugins.Any(x => x.IsEnabled != x.WasEnabled);
+
+        [RelayCommand(CanExecute = nameof(IsChanged))]
+        private async Task Save()
+        {
+            if (!SaveChanges())
+            {
+                await Shell.Dialogs.ShowMessageAsync("Plugins", "The changes can't be saved, see the Log.");
+                return;
+            }
+            if (!Plugins.Any(x => x.NeedsRestart))
+                ShowNotice("Plugins saved, they are the ones that run now");
+            else if (await Shell.Dialogs.ChooseAsync("Restart needed", "The changes are saved, AnimeStudio has to restart to use them.", "Restart now", "Later") == "Restart now")
+                Shell.Restart();
+            else
+                ShowNotice("The plugins change at the next start");
+        }
+
+        internal bool SaveChanges()
+        {
+            try
+            {
+                PluginManager.SaveEnabled(Plugins.Where(x => x.IsEnabled).Select(x => x.FileName).ToList());
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Logger.Error("Unable to save the list of disabled plugins", e);
+                return false;
+            }
+            foreach (var plugin in Plugins)
+                plugin.WasEnabled = plugin.IsEnabled;
+            RefreshChanges();
+            return true;
         }
 
         [RelayCommand]

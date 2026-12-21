@@ -115,6 +115,7 @@ namespace AnimeStudio.GUI.Core
                 BaseFolder = gameFolder,
                 Game = session.Game,
                 UnityVersion = session.UnityVersion,
+                GameVersion = session.GameVersion,
                 ContainerPaths = session.Context.Z3Paths,
                 OnlyExportable = session.Settings.MinimalAssetMap,
                 CabMapPath = cabPath,

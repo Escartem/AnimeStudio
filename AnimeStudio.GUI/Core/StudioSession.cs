@@ -25,12 +25,16 @@ namespace AnimeStudio.GUI.Core
 
         public AssetsManager AssetsManager => Context.AssetsManager;
         public Game Game => Context.Game;
+        public string GameVersion => GameVersionOf(Game);
 
         public StudioSession()
         {
             AppPaths.Apply();
             PluginManager.Load();
+            // plugins can add some, the Game panel needs them for its versions
+            Task.Run(() => GameLayout.All).Forget();
             Settings = SettingsStore.Load();
+            UnityCNManager.SetKeys(Settings.UnityCNKeys);
             Progress.Default = Status;
             Progress.Overall = Status;
             Previews = new PreviewService(Context, () => Settings);
@@ -55,7 +59,7 @@ namespace AnimeStudio.GUI.Core
             }
             Context.Game = game;
             Context.ApplyUnityCNKey(Settings.LastUnityCNKey);
-            Logger.Info($"Target Game is {game.Name}");
+            LogGame();
 
             Context.LoadZ3Paths();
             Maps.RestoreSelectedCABMap();
@@ -74,7 +78,7 @@ namespace AnimeStudio.GUI.Core
             Shell.OpenFolder(MemoryPolicy.CacheDirectory);
         }
 
-        public void SaveSettings() => SettingsStore.Save(Settings);
+        public bool SaveSettings() => SettingsStore.Save(Settings);
 
         public void Abort()
         {
@@ -99,24 +103,39 @@ namespace AnimeStudio.GUI.Core
             });
         }
 
+        public string GameVersionOf(Game game) =>
+            game != null && Settings.GameVersions.TryGetValue(game.Name, out var version) && GameLayout.VersionsOf(game).Contains(version) ? version : null;
+
+        public void SetGameVersion(Game game, string version)
+        {
+            if (version == null)
+                Settings.GameVersions.Remove(game.Name);
+            else
+                Settings.GameVersions[game.Name] = version;
+        }
+
+        private void LogGame() => Logger.Info($"Target Game is {Game.Name}{(GameVersion is { } version ? $" {version}" : "")}");
+
         public void SetGame(Game game)
         {
             Settings.Game = game.Name;
             SaveSettings();
             Context.Game = game;
-            Logger.Info($"Target Game is {game.Name}");
+            LogGame();
             Context.ApplyUnityCNKey(game is UnityCNGame { AsksForKey: true } ? Settings.LastUnityCNKey : null);
         }
 
-        // game objects are recreated when the UnityCN keys change
-        public void ReloadGames()
+        public void SetUnityCNKeys(string game)
         {
-            GameManager.ReloadGames();
-            var game = GameManager.GetGame(Game?.Name) ?? GameManager.Default;
-            Settings.Game = game.Name;
-            SaveSettings();
-            Context.Game = game;
-            Context.ApplyUnityCNKey(game is UnityCNGame { AsksForKey: true } ? Settings.LastUnityCNKey : null);
+            UnityCNManager.SetKeys(Settings.UnityCNKeys);
+            // the games were created again. When its key was removed or isn't finished, the current one stays as it was.
+            if (GameManager.GetGame(game) is { } current)
+            {
+                if (current.Name != Game.Name)
+                    Settings.Game = current.Name;
+                Context.Game = current;
+                Context.ApplyUnityCNKey(Settings.LastUnityCNKey);
+            }
         }
 
         public static async Task<string[]> ReadListAsync(string[] paths, CancellationToken token = default)
@@ -160,8 +179,7 @@ namespace AnimeStudio.GUI.Core
             var free = MemoryInfo.GetAvailablePhysicalMemory();
             if (free == null || estimated <= (long)free.Value)
                 return null;
-            var hint = strategy == MemoryStrategy.Disk ? string.Empty : " (Options > General > Memory usage > Minimum RAM uses less)";
-            return $"You are trying to load {FormatBytes(totalSize)} of data, which will make the tool use approximately {FormatBytes(estimated)} of ram{hint}, but you have {FormatBytes(free.Value)} left, continue ?";
+            return $"You are trying to load {FormatBytes(totalSize)} of data, which will make the tool use approximately {FormatBytes(estimated)} of ram, but you have {FormatBytes(free.Value)} left, continue ?";
         }
 
         public static string FormatBytes(double bytes)
@@ -200,6 +218,7 @@ namespace AnimeStudio.GUI.Core
                 Logger.Info("No CAB map is selected, dependencies are only looked for next to the loaded files");
             using var stop = token.Register(AssetsManager.Abort);
             AssetsManager.SpecifyUnityVersion = UnityVersion;
+            AssetsManager.SpecifyGameVersion = GameVersion;
             AssetsManager.Game = Game;
             AssetsManager.FilterData = new AssetFilterData { Items = filter ?? new List<AssetFilterDataItem>() };
 
@@ -324,8 +343,11 @@ namespace AnimeStudio.GUI.Core
         public Task<LoadResult> RestoreStateAsync(string path, SessionState.Header header, CancellationToken token = default)
         {
             var game = FindGame(header);
-            if (game != Game)
+            if (game != Game || header.GameVersion != GameVersion)
+            {
+                SetGameVersion(game, header.GameVersion);
                 SetGame(game);
+            }
             return ResetUnlessDone(() => RestoreCoreAsync(path, header, token));
         }
 
@@ -334,6 +356,7 @@ namespace AnimeStudio.GUI.Core
             MemoryPolicy.Apply(Settings.MemoryStrategy);
             AssetsManager.Game = Game;
             AssetsManager.SpecifyUnityVersion = UnityVersion;
+            AssetsManager.SpecifyGameVersion = header.GameVersion;
             AssetsManager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
 
             var catalog = await Task.Run(() =>

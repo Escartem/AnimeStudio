@@ -34,9 +34,9 @@ namespace AnimeStudio.GUI.ViewModels
         public DumpViewModel Dump { get; }
         public LogViewModel Log { get; }
         public AssetBrowserViewModel AssetBrowser { get; }
-        public ExportOptionsViewModel ExportOptions { get; }
+        public AssetIndexViewModel AssetIndex { get; }
+        public SettingsViewModel SettingsPanel { get; }
         public GameViewModel Game { get; }
-        public UnityCNKeysViewModel UnityCNKeys { get; }
         public PluginsViewModel Plugins { get; }
         public AboutViewModel About { get; }
         public IReadOnlyList<PluginPanelViewModel> PluginPanels { get; }
@@ -113,7 +113,6 @@ namespace AnimeStudio.GUI.ViewModels
             AppLogger.ShowConsole(Settings.EnableConsole);
             ThemeManager.Load();
             ThemeManager.Apply(Settings.Theme);
-            RefreshThemes();
 
             SceneHierarchy = new SceneHierarchyViewModel(session, ToolIds.SceneHierarchy, "Scene Hierarchy", x => x.Scene);
             NameHierarchy = new SceneHierarchyViewModel(session, ToolIds.NameHierarchy, "GameObjects", x => x.Names);
@@ -123,14 +122,14 @@ namespace AnimeStudio.GUI.ViewModels
             Dump = new DumpViewModel(session);
             Log = new LogViewModel(session);
             AssetBrowser = new AssetBrowserViewModel(session);
-            ExportOptions = new ExportOptionsViewModel(session);
+            AssetIndex = new AssetIndexViewModel(session);
+            SettingsPanel = new SettingsViewModel(session);
             Game = new GameViewModel(session);
-            UnityCNKeys = new UnityCNKeysViewModel(session);
             Plugins = new PluginsViewModel();
             About = new AboutViewModel(session);
             PluginHost = new PluginHost(this);
             PluginPanels = PluginManager.Panels.DistinctBy(x => x.Id).Select(x => new PluginPanelViewModel(x, PluginHost)).ToList();
-            Tools = new ToolViewModel[] { SceneHierarchy, NameHierarchy, AssetList, AssetClasses, Preview, Dump, Log, AssetBrowser, ExportOptions, Game, UnityCNKeys, Plugins, About }.Concat(PluginPanels).ToArray();
+            Tools = new ToolViewModel[] { SceneHierarchy, NameHierarchy, AssetList, AssetClasses, Preview, Dump, Log, AssetBrowser, AssetIndex, SettingsPanel, Game, Plugins, About }.Concat(PluginPanels).ToArray();
 
             foreach (var tool in Tools)
                 tool.Shell = this;
@@ -143,9 +142,14 @@ namespace AnimeStudio.GUI.ViewModels
                 PluginHost.OnSelected(row);
             };
             Log.Cleared += () => ErrorCount = 0;
+            Game.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(GameViewModel.ShortName))
+                    AssetIndex.OnGameChanged();
+            };
 
-            InitializeOptions();
             RefreshRecentLoads();
+            RefreshCabMaps();
             Game.Refresh();
 
             Factory = new DockFactory(Tools);
@@ -166,12 +170,6 @@ namespace AnimeStudio.GUI.ViewModels
         [RelayCommand]
         private void DockFloating() => Factory.DockFloating();
 
-        public bool FloatingPanelsOnTop
-        {
-            get => Settings.FloatingPanelsOnTop;
-            set => Set(() => Settings.FloatingPanelsOnTop = value, () => Factory.SetFloatingOnTop(value));
-        }
-
         [RelayCommand]
         private void ResetLayout()
         {
@@ -182,6 +180,21 @@ namespace AnimeStudio.GUI.ViewModels
 
         [RelayCommand]
         private void ShowTool(string id) => Factory.Show(id);
+
+        [RelayCommand]
+        private void ShowSettings(SettingsTab tab)
+        {
+            SettingsPanel.SelectedTab = (int)tab;
+            Factory.Show(ToolIds.Settings);
+        }
+
+        public bool RestartOnClose { get; set; }
+
+        internal void Restart()
+        {
+            RestartOnClose = true;
+            window.Close();
+        }
 
         public void OnClosing()
         {

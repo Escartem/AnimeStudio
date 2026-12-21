@@ -18,6 +18,8 @@ namespace AnimeStudio.GUI.ViewModels
         private static readonly string[][] hoyoGames = hoyoFamilies.Select(x => x.Versions).ToArray();
         private static readonly string[] hoyoNames = hoyoFamilies.Select(x => x.Name).ToArray();
 
+        private static readonly string[] autoOnly = { "Auto" };
+
         private readonly StudioSession session;
         private Game[] games = Array.Empty<Game>();
 
@@ -28,6 +30,9 @@ namespace AnimeStudio.GUI.ViewModels
         [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ConfirmCommand))] private int gameIndex = -1;
         [ObservableProperty] private IReadOnlyList<string> versionNames = new List<string>();
         [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ConfirmCommand))] private int versionIndex = -1;
+        [ObservableProperty] private IReadOnlyList<string> layoutVersionNames = autoOnly;
+        [ObservableProperty] private int layoutVersionIndex;
+        [ObservableProperty] private bool hasLayoutVersions;
         [ObservableProperty] private bool isHoyo;
         [ObservableProperty] private bool isCustomKey;
         [ObservableProperty] private string customKey = string.Empty;
@@ -42,7 +47,7 @@ namespace AnimeStudio.GUI.ViewModels
         public void Refresh()
         {
             var game = session.Game;
-            ShortName = Describe(game);
+            ShortName = Describe(game, session.GameVersion);
             CurrentGame = $"Current: {ShortName}";
             if (game == null)
                 return;
@@ -54,19 +59,32 @@ namespace AnimeStudio.GUI.ViewModels
                 SetKind(0);
                 GameIndex = i;
                 VersionIndex = version;
+                ListLayoutVersions();
                 return;
             }
             SetKind(game.Category == GameCategory.Unity ? 2 : 1);
             GameIndex = Array.FindIndex(games, x => x.Name == game.Name);
         }
 
-        // versions are only called "Live", "CBT 1"...
-        private static string Describe(Game game)
+        private void ListLayoutVersions()
+        {
+            var game = Selected;
+            var versions = game != null ? GameLayout.VersionsOf(game) : Array.Empty<string>();
+            HasLayoutVersions = versions.Count > 1;
+            LayoutVersionNames = HasLayoutVersions ? autoOnly.Concat(versions.Reverse()).ToList() : autoOnly;
+            LayoutVersionIndex = HasLayoutVersions && session.GameVersionOf(game) is { } version ? versions.Count - versions.ToList().IndexOf(version) : 0;
+        }
+
+        private string LayoutVersion => HasLayoutVersions && LayoutVersionIndex > 0 ? LayoutVersionNames[LayoutVersionIndex] : null;
+
+        private static string Describe(Game game, string version)
         {
             if (game == null)
                 return "none";
             var i = Array.FindIndex(hoyoGames, x => x.Contains(game.Name));
-            return i >= 0 ? $"{hoyoNames[i]} ({game.DisplayName})" : game.DisplayName;
+            if (i >= 0)
+                return $"{hoyoNames[i]} ({game.DisplayName}{(version != null ? $" {version}" : "")})";
+            return version != null ? $"{game.DisplayName} ({version})" : game.DisplayName;
         }
 
         private void SetKind(int kind)
@@ -98,7 +116,10 @@ namespace AnimeStudio.GUI.ViewModels
             };
             GameNames = value == 0 ? hoyoNames : games.Select(x => x.DisplayName).ToList();
             GameIndex = -1;
+            ListLayoutVersions();
         }
+
+        partial void OnVersionIndexChanged(int value) => ListLayoutVersions();
 
         partial void OnGameIndexChanged(int value)
         {
@@ -116,6 +137,7 @@ namespace AnimeStudio.GUI.ViewModels
                 IsCustomKey = true;
                 CustomKey = session.Settings.LastUnityCNKey;
             }
+            ListLayoutVersions();
         }
 
         private bool CanConfirm() => Selected != null;
@@ -126,15 +148,16 @@ namespace AnimeStudio.GUI.ViewModels
             var game = Selected;
             if (game == null)
                 return;
-            if (game == session.Game && !IsCustomKey && session.AssetsManager.assetsFileList.Count > 0)
+            var version = LayoutVersion;
+            if (game == session.Game && version == session.GameVersion && !IsCustomKey && session.AssetsManager.assetsFileList.Count > 0)
             {
-                ShowNotice($"{Describe(game)} is already selected");
+                ShowNotice($"{Describe(game, version)} is already selected");
                 Close();
                 return;
             }
             if (IsCustomKey && game is UnityCNGame unityCNGame)
             {
-                if (!UnityCNKeysViewModel.IsValidKey(CustomKey))
+                if (!UnityCNKey.IsKey(CustomKey))
                 {
                     ShowNotice("The custom key must be 32 hexadecimal characters");
                     return;
@@ -142,10 +165,10 @@ namespace AnimeStudio.GUI.ViewModels
                 unityCNGame.Key.Key = CustomKey;
                 session.Settings.LastUnityCNKey = CustomKey;
             }
-            if (!await Shell.ChangeGameAsync(game))
+            if (!await Shell.ChangeGameAsync(game, version))
                 return;
             Refresh();
-            ShowNotice($"Game set to {Describe(game)}");
+            ShowNotice($"Game set to {Describe(game, version)}");
             Close();
         }
     }

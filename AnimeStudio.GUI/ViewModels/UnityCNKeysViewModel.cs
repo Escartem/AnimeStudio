@@ -1,9 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using AnimeStudio.GUI.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,41 +9,52 @@ namespace AnimeStudio.GUI.ViewModels
 {
     public partial class UnityCNKeyItem : ObservableObject
     {
-        [ObservableProperty] private string id;
-        [ObservableProperty] private string name;
-        [ObservableProperty] private string key;
+        [ObservableProperty] private string id = string.Empty;
+        [ObservableProperty] private string name = string.Empty;
+        [ObservableProperty] private string key = string.Empty;
+
+        // the ID of its game, stays when the row is edited and can't be used anymore
+        public string GameId { get; set; }
+
+        public UnityCNKey Value => new(Id?.Trim() ?? "", Name?.Trim() ?? "", Key?.Trim() ?? "");
     }
 
-    public partial class UnityCNKeysViewModel : ToolViewModel
+    public partial class UnityCNKeysViewModel : ObservableObject
     {
-        private static readonly Regex keyFormat = new("^[0-9A-Fa-f]{32}$");
-
         private readonly StudioSession session;
+        private readonly StudioSettings draft;
 
-        public ObservableCollection<UnityCNKeyItem> Keys { get; } = new();
-
+        [ObservableProperty] private ObservableCollection<UnityCNKeyItem> keys = new();
         [ObservableProperty] private UnityCNKeyItem selectedKey;
+        [ObservableProperty] private string problem;
 
-        public UnityCNKeysViewModel(StudioSession session) : base(ToolIds.UnityCNKeys, "UnityCN Keys")
+        public UnityCNKeysViewModel(StudioSession session, StudioSettings draft)
         {
             this.session = session;
-            Load(UnityCNManager.GetKeys());
+            this.draft = draft;
+            Load();
         }
 
-        public static bool IsValidKey(string key) => keyFormat.IsMatch(key ?? string.Empty);
-
-        private void Load(List<List<string>> keys)
+        internal void Load()
         {
-            Keys.Clear();
-            foreach (var key in keys)
-                Keys.Add(new UnityCNKeyItem { Id = key[0], Name = key[1], Key = key[2] });
+            // a grid doesn't scroll to new rows any more after its list was cleared
+            Keys = new();
+            foreach (var key in draft.UnityCNKeys.Count > 0 ? draft.UnityCNKeys : UnityCNManager.DefaultKeys)
+                Append(new UnityCNKeyItem { Id = key.Id, Name = key.Name, Key = key.Key, GameId = key.Id });
+            Problem = FindProblem();
+        }
+
+        private void Append(UnityCNKeyItem item)
+        {
+            item.PropertyChanged += (_, _) => Update();
+            Keys.Add(item);
         }
 
         [RelayCommand]
         private void Add()
         {
-            var item = new UnityCNKeyItem { Id = string.Empty, Name = string.Empty, Key = string.Empty };
-            Keys.Add(item);
+            var item = new UnityCNKeyItem();
+            Append(item);
             SelectedKey = item;
         }
 
@@ -57,69 +65,56 @@ namespace AnimeStudio.GUI.ViewModels
             if (index < 0)
                 return;
             Keys.RemoveAt(index);
-            SelectedKey = Keys.Count > 0 ? Keys[Math.Min(index, Keys.Count - 1)] : null;
+            Update();
+            if (Keys.Count == 0)
+                Load();
+            SelectedKey = Keys[Math.Min(index, Keys.Count - 1)];
         }
 
-        // null when every row can be saved
+        private void Update()
+        {
+            var keys = Keys.Select(x => x.Value).Where(x => x != new UnityCNKey("", "", "")).ToList();
+            draft.UnityCNKeys = keys.SequenceEqual(UnityCNManager.DefaultKeys) ? new() : keys;
+            Problem = FindProblem();
+        }
+
+        internal void Apply()
+        {
+            var game = session.Game.Name;
+            if (Keys.FirstOrDefault(x => x.GameId == game) is { } current && ProblemOf(current) == null)
+                game = current.Value.Id;
+            session.SetUnityCNKeys(game);
+            foreach (var item in Keys)
+            {
+                if (ProblemOf(item) == null)
+                    item.GameId = item.Value.Id;
+            }
+            Problem = FindProblem();
+        }
+
         private string FindProblem()
         {
-            var ids = new Dictionary<string, int>();
             for (var i = 0; i < Keys.Count; i++)
             {
-                var item = Keys[i];
-                var id = item.Id?.Trim();
-                string problem = null;
-                if (string.IsNullOrEmpty(id) || !IsValidKey(item.Key?.Trim()))
-                    problem = "needs an ID and a key of 32 hexadecimal characters";
-                else if (!ids.TryAdd(id, i))
-                    problem = $"has the same ID as row {ids[id] + 1}";
-                else if (GameManager.GetGame(id) is { } game && game is not UnityCNGame { AsksForKey: false })
-                    problem = $"{id} is already the ID of {game.DisplayName}";
-                if (problem == null)
-                    continue;
-                SelectedKey = item;
-                return $"Row {i + 1}: {problem}, nothing was saved";
+                if (ProblemOf(Keys[i]) is { } text)
+                    return $"Row {i + 1} can't be used, {text}";
             }
             return null;
         }
 
-        [RelayCommand]
-        private void Revert()
+        private string ProblemOf(UnityCNKeyItem item)
         {
-            Load(UnityCNManager.GetKeys());
-            ShowNotice("Changes discarded");
-        }
-
-        [RelayCommand]
-        private void Reset()
-        {
-            Load(UnityCNManager.GetDefaultKeys());
-            ShowNotice("Default keys loaded, Save to keep them");
-        }
-
-        [RelayCommand]
-        private void Save()
-        {
-            if (FindProblem() is { } problem)
-            {
-                ShowNotice(problem);
-                return;
-            }
-            try
-            {
-                UnityCNManager.SetKeys(Keys.Select(x => new List<string> { x.Id.Trim(), x.Name ?? "", x.Key.Trim() }).ToList());
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                Logger.Error("[UnityCN] Unable to save the keys", e);
-                ShowNotice($"Unable to save the keys: {e.Message}");
-                return;
-            }
-            session.ReloadGames();
-            Shell.Game.Refresh();
-            Logger.Info("[UnityCN] Saved keys !!");
-            ShowNotice($"Saved {Keys.Count} UnityCN keys");
-            Close();
+            var key = item.Value;
+            if (key.Id.Length == 0)
+                return "it needs an ID";
+            if (!UnityCNKey.IsKey(key.Key))
+                return "its key must be 32 hexadecimal characters";
+            var first = Keys.First(x => x.Value.Id == key.Id);
+            if (first != item)
+                return $"it has the same ID as row {Keys.IndexOf(first) + 1}";
+            if (GameManager.GetGame(key.Id) is { } game && game is not UnityCNGame { AsksForKey: false })
+                return $"{key.Id} is already the ID of {game.DisplayName}";
+            return null;
         }
     }
 }

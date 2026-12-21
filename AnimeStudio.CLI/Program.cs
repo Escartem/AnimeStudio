@@ -6,6 +6,7 @@ using System.Linq;
 using AnimeStudio.App;
 using AnimeStudio.CLI.Properties;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace AnimeStudio.CLI
 {
@@ -31,7 +32,24 @@ namespace AnimeStudio.CLI
             if (File.Exists(config))
                 AppDomain.CurrentDomain.SetData("APP_CONFIG_FILE", config);
             PluginManager.Load();
+            LoadUnityCNKeys();
             CommandLine.Init(args);
+        }
+
+        // the ones edited in the GUI, from its settings
+        private static void LoadUnityCNKeys()
+        {
+            if (!File.Exists(AppPaths.SettingsFile))
+                return;
+            try
+            {
+                var settings = JObject.Parse(File.ReadAllText(AppPaths.SettingsFile));
+                UnityCNManager.SetKeys(settings["UnityCNKeys"]?.ToObject<List<UnityCNKey>>());
+            }
+            catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine($"Using the default UnityCN keys, {AppPaths.SettingsFile} can't be read: {e.Message}");
+            }
         }
 
         public static void Run(Options o)

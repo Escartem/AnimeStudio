@@ -8,19 +8,23 @@
             <TextBlock Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </Border>
         <HeaderedContentControl Classes="group" DockPanel.Dock="Top" Header="Select Game">
-            <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Width="520" HorizontalAlignment="Left">
+            <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Width="520" HorizontalAlignment="Left">
                 <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="{Binding CurrentGame}" Opacity="0.7" Margin="0,0,0,8" />
                 <TextBlock Grid.Row="1" Text="Game type :" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:GameViewModel.GameTypes}" SelectedIndex="{Binding GameKind}" HorizontalAlignment="Stretch" Margin="0,2" />
                 <TextBlock Grid.Row="2" Text="Game :" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding GameNames}" SelectedIndex="{Binding GameIndex}" HorizontalAlignment="Stretch" Margin="0,2" />
-                <TextBlock Grid.Row="3" Text="Game version (Hoyo only) :" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="3" Text="Release (Hoyo only) :" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding VersionNames}" SelectedIndex="{Binding VersionIndex}" IsEnabled="{Binding IsHoyo}" HorizontalAlignment="Stretch" Margin="0,2" />
-                <TextBlock Grid.Row="4" Text="Custom Key (UnityCN only) :" VerticalAlignment="Center" />
-                <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding CustomKey}" IsEnabled="{Binding IsCustomKey}" Margin="0,2" />
-                <TextBlock Grid.Row="5" Text="Specify Unity version :" VerticalAlignment="Center" />
-                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Shell.UnityVersion}" PlaceholderText="Auto, e.g. 2019.4.34f1" Margin="0,2" />
-                <Button Grid.Row="6" Grid.Column="1" Content="Confirm" Command="{Binding ConfirmCommand}" HorizontalAlignment="Right" Margin="0,8,0,0" Classes="accent" />
+                <TextBlock Grid.Row="4" Text="Specify game version :" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding LayoutVersionNames}" SelectedIndex="{Binding LayoutVersionIndex}" IsEnabled="{Binding HasLayoutVersions}" HorizontalAlignment="Stretch" Margin="0,2" ToolTip.Tip="Auto finds the version of each asset by itself. Pick one when assets are read wrong, files that tell which version they use keep it." />
+                <TextBlock Grid.Row="5" Grid.Column="1" Classes="note" Margin="0,2,0,6" IsVisible="{Binding HasLayoutVersions}"
+                           Text="Your version isn't in the list ? It can still work, it just wasn't tested. For the live version of the game, pick the latest one." />
+                <TextBlock Grid.Row="6" Text="Custom Key (UnityCN only) :" VerticalAlignment="Center" />
+                <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding CustomKey}" IsEnabled="{Binding IsCustomKey}" Margin="0,2" />
+                <TextBlock Grid.Row="7" Text="Specify Unity version :" VerticalAlignment="Center" />
+                <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Shell.UnityVersion}" PlaceholderText="Auto, e.g. 2019.4.34f1" Margin="0,2" />
+                <Button Grid.Row="8" Grid.Column="1" Content="Confirm" Command="{Binding ConfirmCommand}" HorizontalAlignment="Right" Margin="0,8,0,0" Classes="accent" />
             </Grid>
         </HeaderedContentControl>
 

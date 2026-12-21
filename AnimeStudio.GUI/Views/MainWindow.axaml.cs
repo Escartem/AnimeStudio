@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Avalonia;
@@ -15,8 +16,12 @@ namespace AnimeStudio.GUI.Views
         public MainWindow()
         {
             InitializeComponent();
-            CabMapMenu.SubmenuOpened += (_, _) => ViewModel?.RefreshCabMaps();
-            AiMenu.SubmenuOpened += (_, _) => ViewModel?.RefreshAiVersions();
+            // the event of the submenus comes here too
+            MapsMenu.SubmenuOpened += (_, e) =>
+            {
+                if (e.Source == MapsMenu)
+                    ViewModel?.RefreshCabMaps();
+            };
             AddHandler(DragDrop.DragOverEvent, OnDragOver);
             AddHandler(DragDrop.DropEvent, OnDrop);
             AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
@@ -138,7 +143,10 @@ namespace AnimeStudio.GUI.Views
         private async void CloseAfterSavingAsync(MainWindowViewModel vm)
         {
             if (!await vm.PrepareCloseAsync())
+            {
+                vm.RestartOnClose = false;
                 return;
+            }
             closeConfirmed = true;
             Close();
         }
@@ -162,6 +170,26 @@ namespace AnimeStudio.GUI.Views
                 state.Height = Height;
             }
             vm.OnClosing();
+            if (vm.RestartOnClose)
+                StartAgain();
+        }
+
+        private static void StartAgain()
+        {
+            // the new one writes the same log file
+            Logger.FileLogging = false;
+            var program = System.Environment.ProcessPath;
+            var start = new ProcessStartInfo(program) { WorkingDirectory = System.Environment.CurrentDirectory };
+            if (Path.GetFileNameWithoutExtension(program) == "dotnet")
+                start.ArgumentList.Add(System.Environment.GetCommandLineArgs()[0]);
+            try
+            {
+                Process.Start(start)?.Dispose();
+            }
+            catch (System.ComponentModel.Win32Exception e)
+            {
+                Logger.Error($"Unable to start {program} again: {e.Message}");
+            }
         }
     }
 }

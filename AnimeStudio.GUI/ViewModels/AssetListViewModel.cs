@@ -45,6 +45,7 @@ namespace AnimeStudio.GUI.ViewModels
         [ObservableProperty] private bool isBusy;
 
         public ObservableCollection<TypeFilterItem> TypeFilters { get; } = new();
+        public bool HasTypeFilters => TypeFilters.Count > 1;
         [ObservableProperty, NotifyPropertyChangedFor(nameof(CountText))] private IList<AssetRow> selectedRows = new List<AssetRow>();
         [ObservableProperty] private string searchError;
         public bool ShowsHint => Catalog.Rows.Count == 0;
@@ -126,6 +127,7 @@ namespace AnimeStudio.GUI.ViewModels
             foreach (var type in Catalog.GetTypes())
                 TypeFilters.Add(CreateTypeFilter(type, false));
             updatingTypes = false;
+            OnPropertyChanged(nameof(HasTypeFilters));
             resettingSearch = true;
             SearchText = string.Empty;
             SearchError = null;
@@ -152,6 +154,7 @@ namespace AnimeStudio.GUI.ViewModels
             foreach (var type in types)
                 TypeFilters.Add(CreateTypeFilter(type, picked.Contains(type)));
             updatingTypes = false;
+            OnPropertyChanged(nameof(HasTypeFilters));
             ApplyQueryAsync().Forget();
         }
 

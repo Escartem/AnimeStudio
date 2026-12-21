@@ -4,18 +4,14 @@
              x:Class="AnimeStudio.GUI.Views.UnityCNKeysView"
              x:DataType="vm:UnityCNKeysViewModel">
     <DockPanel>
-        <DockPanel DockPanel.Dock="Bottom" Margin="8">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <DockPanel DockPanel.Dock="Top" Margin="8">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8" Margin="0,0,12,0">
                 <Button Content="Add" Command="{Binding AddCommand}" />
                 <Button Content="Remove" Command="{Binding RemoveCommand}" IsEnabled="{Binding SelectedKey, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <Button Content="Reset" Command="{Binding ResetCommand}" ToolTip.Tip="Load the default keys, Save to keep them" />
-                <Button Content="Revert" Command="{Binding RevertCommand}" ToolTip.Tip="Discard the changes made since the last Save" />
-                <Button Content="Save" Command="{Binding SaveCommand}" Classes="accent" />
             </StackPanel>
-            <TextBlock Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"
-                       Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="failed" Text="{Binding Problem}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Problem}" />
         </DockPanel>
-        <DataGrid x:Name="KeyGrid" ItemsSource="{Binding Keys}" SelectedItem="{Binding SelectedKey}" SelectionMode="Single" AutoGenerateColumns="False" CanUserSortColumns="False">
+        <DataGrid x:Name="KeyGrid" ItemsSource="{Binding Keys}" SelectedItem="{Binding SelectedKey}" SelectionMode="Single" AutoGenerateColumns="False" CanUserSortColumns="False" CanUserReorderColumns="False">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="140" x:DataType="vm:UnityCNKeyItem" />
                 <DataGridTextColumn Header="Display Name" Binding="{Binding Name}" Width="240" x:DataType="vm:UnityCNKeyItem" />

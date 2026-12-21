@@ -31,7 +31,7 @@ namespace AnimeStudio
             LoadGames();
         }
 
-        public static void ReloadGames() => LoadGames();
+        internal static void ReloadGames() => LoadGames();
 
         public static void AddModule(IGameModule module)
         {

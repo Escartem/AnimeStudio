@@ -18,9 +18,9 @@ namespace AnimeStudio.GUI
             [typeof(DumpViewModel)] = () => new DumpView(),
             [typeof(LogViewModel)] = () => new LogView(),
             [typeof(AssetBrowserViewModel)] = () => new AssetBrowserView(),
-            [typeof(ExportOptionsViewModel)] = () => new ExportOptionsView(),
+            [typeof(AssetIndexViewModel)] = () => new AssetIndexView(),
+            [typeof(SettingsViewModel)] = () => new SettingsView(),
             [typeof(GameViewModel)] = () => new GameView(),
-            [typeof(UnityCNKeysViewModel)] = () => new UnityCNKeysView(),
             [typeof(PluginsViewModel)] = () => new PluginsView(),
             [typeof(AboutViewModel)] = () => new AboutView(),
         };

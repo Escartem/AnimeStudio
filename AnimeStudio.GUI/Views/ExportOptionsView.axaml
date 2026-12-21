@@ -4,111 +4,103 @@
              xmlns:v="using:AnimeStudio.GUI.Views"
              x:Class="AnimeStudio.GUI.Views.ExportOptionsView"
              x:DataType="vm:ExportOptionsViewModel">
-    <DockPanel>
-        <DockPanel DockPanel.Dock="Bottom" Margin="8">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                <Button Content="Reset" Command="{Binding ResetCommand}" ToolTip.Tip="Restore the export options to their default values" />
-                <Button Content="Revert" Command="{Binding RevertCommand}" ToolTip.Tip="Discard the changes made since the last Apply" />
-                <Button Content="Apply" Command="{Binding ApplyCommand}" Classes="accent" />
-            </StackPanel>
-            <TextBlock Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-        </DockPanel>
-        <ScrollViewer>
-            <v:ColumnsPanel Margin="8" MinColumnWidth="400" Spacing="12">
-                <HeaderedContentControl Classes="group" Header="Export">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Group exported assets by" />
-                        <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.GroupOptions}" SelectedIndex="{Binding GroupOption}" HorizontalAlignment="Stretch" />
-                        <CheckBox Content="Restore TextAsset extension name" IsChecked="{Binding Draft.RestoreExtensionName}" />
-                        <CheckBox x:Name="ConvertTexture" Content="Convert Texture2D" IsChecked="{Binding Draft.ConvertTexture}" />
-                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="20,0,0,0" IsEnabled="{Binding #ConvertTexture.IsChecked}">
-                            <RadioButton GroupName="format" Content="Png" IsChecked="{Binding FormatPng}" />
-                            <RadioButton GroupName="format" Content="Jpeg" IsChecked="{Binding FormatJpeg}" />
-                            <RadioButton GroupName="format" Content="Bmp" IsChecked="{Binding FormatBmp}" />
-                            <RadioButton GroupName="format" Content="Tga" IsChecked="{Binding FormatTga}" />
-                        </StackPanel>
-                        <CheckBox Content="Convert texture to HDR if possible" IsChecked="{Binding Draft.EnableHDR}" IsEnabled="{Binding #ConvertTexture.IsChecked}"
-                                  ToolTip.Tip="Textures with values above 1 (BC6H, half and float formats, most lightmaps) are saved as .hdr, the others keep the format above" />
-                        <CheckBox Content="Convert AudioClip to WAV(PCM)" IsChecked="{Binding Draft.ConvertAudio}" />
-                        <CheckBox Content="Open folder after export" IsChecked="{Binding Draft.OpenAfterExport}" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <CheckBox x:Name="Encrypted" Content="Encrypted MiHoYoBinData" IsChecked="{Binding Draft.Encrypted}" />
-                            <NumericUpDown Value="{Binding Key}" Minimum="0" Maximum="255" FormatString="0" Width="110" IsEnabled="{Binding #Encrypted.IsChecked}" ToolTip.Tip="Key (0-255)" />
-                        </StackPanel>
-                        <CheckBox Content="Minimal AssetMap" IsChecked="{Binding Draft.MinimalAssetMap}"
-                                  ToolTip.Tip="New asset maps only list the types that can be exported" />
-
-                        <TextBlock Text="Selected unity type can:" Margin="0,8,0,0" />
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" HorizontalAlignment="Stretch" />
-                            <CheckBox Grid.Column="1" Content="Parse" IsChecked="{Binding TypeParse}" />
-                            <CheckBox Grid.Column="2" Content="Export" IsChecked="{Binding TypeExport}" />
-                        </Grid>
-
-                        <TextBlock Text="UV mapping options:" Margin="0,8,0,0" />
-                        <Grid ColumnDefinitions="80,*,Auto" ColumnSpacing="8">
-                            <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.UvNames}" SelectedItem="{Binding SelectedUv}" HorizontalAlignment="Stretch" />
-                            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.TextureTypes}" SelectedIndex="{Binding UvType}" HorizontalAlignment="Stretch" />
-                            <CheckBox Grid.Column="2" Content="Export" IsChecked="{Binding UvEnabled}" />
-                        </Grid>
-
-                        <TextBlock Text="Texture mapping options:" Margin="0,8,0,0" />
-                        <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="8">
-                            <AutoCompleteBox ItemsSource="{Binding TexNames}" Text="{Binding TexName}" MinWidth="0" FilterMode="StartsWith" />
-                            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.TextureTypes}" SelectedIndex="{Binding TexType}" HorizontalAlignment="Stretch" />
-                            <Button Grid.Column="2" Content="Add" Command="{Binding AddTexCommand}" />
-                            <Button Grid.Column="3" Content="Remove" Command="{Binding RemoveTexCommand}" />
-                        </Grid>
+    <ScrollViewer>
+        <v:ColumnsPanel Margin="8" MinColumnWidth="400" Spacing="12">
+            <HeaderedContentControl Classes="group" Header="Export">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Group exported assets by" />
+                    <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.GroupOptions}" SelectedIndex="{Binding GroupOption}" HorizontalAlignment="Stretch" />
+                    <CheckBox Content="Restore TextAsset extension name" IsChecked="{Binding Draft.RestoreExtensionName}" />
+                    <CheckBox x:Name="ConvertTexture" Content="Convert Texture2D" IsChecked="{Binding Draft.ConvertTexture}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="20,0,0,0" IsEnabled="{Binding #ConvertTexture.IsChecked}">
+                        <RadioButton GroupName="format" Content="Png" IsChecked="{Binding FormatPng}" />
+                        <RadioButton GroupName="format" Content="Jpeg" IsChecked="{Binding FormatJpeg}" />
+                        <RadioButton GroupName="format" Content="Bmp" IsChecked="{Binding FormatBmp}" />
+                        <RadioButton GroupName="format" Content="Tga" IsChecked="{Binding FormatTga}" />
                     </StackPanel>
-                </HeaderedContentControl>
-
-                <HeaderedContentControl Classes="group" Header="Fbx">
-                    <StackPanel Spacing="6">
-                        <CheckBox x:Name="EulerFilter" Content="Euler filter" IsChecked="{Binding Draft.EulerFilter}" IsEnabled="{Binding #ExportAnimations.IsChecked}"
-                                  ToolTip.Tip="Rotation curves don't jump by 360 degrees between two keys" />
-                        <Grid ColumnDefinitions="110,*">
-                            <TextBlock Text="Filter precision" VerticalAlignment="Center" />
-                            <NumericUpDown Grid.Column="1" Value="{Binding Draft.FilterPrecision}" Increment="0.01" FormatString="0.00" Minimum="0">
-                                <NumericUpDown.IsEnabled>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="#EulerFilter.IsChecked" />
-                                        <Binding Path="#ExportAnimations.IsChecked" />
-                                    </MultiBinding>
-                                </NumericUpDown.IsEnabled>
-                            </NumericUpDown>
-                        </Grid>
-                        <CheckBox Content="Export all nodes" IsChecked="{Binding Draft.ExportAllNodes}"
-                                  ToolTip.Tip="When off, only the nodes of the meshes, their bones and their parents are exported" />
-                        <CheckBox x:Name="ExportSkins" Content="Export skins" IsChecked="{Binding Draft.ExportSkins}" />
-                        <CheckBox x:Name="ExportAnimations" Content="Export animations" IsChecked="{Binding Draft.ExportAnimations}" />
-                        <CheckBox x:Name="ExportBlendShape" Content="Export blendshape" IsChecked="{Binding Draft.ExportBlendShape}" />
-                        <CheckBox Content="Split in-between blendshapes" IsChecked="{Binding Draft.SplitInBetweenShapes}" IsEnabled="{Binding #ExportBlendShape.IsChecked}"
-                                  ToolTip.Tip="A blendshape made of several steps becomes one blendshape per step. Blender can't open the file otherwise." />
-                        <CheckBox Content="All nodes cast to bone" IsChecked="{Binding Draft.CastToBone}" IsEnabled="{Binding #ExportSkins.IsChecked}"
-                                  ToolTip.Tip="Every node is exported as a bone, not only the ones that move a mesh" />
-                        <CheckBox Content="Collect animations" IsChecked="{Binding Draft.CollectAnimations}" IsEnabled="{Binding #ExportAnimations.IsChecked}"
-                                  ToolTip.Tip="Models are exported with the clips of their animator when no clip is selected" />
-                        <CheckBox Content="Export materials" IsChecked="{Binding Draft.ExportMaterials}" />
-                        <Grid ColumnDefinitions="110,*">
-                            <TextBlock Text="Bone size" VerticalAlignment="Center" />
-                            <NumericUpDown Grid.Column="1" Value="{Binding Draft.BoneSize}" Minimum="0" />
-                        </Grid>
-                        <Grid ColumnDefinitions="110,*">
-                            <TextBlock Text="Scale factor" VerticalAlignment="Center" />
-                            <NumericUpDown Grid.Column="1" Value="{Binding Draft.ScaleFactor}" Increment="0.01" FormatString="0.00" Minimum="0" />
-                        </Grid>
-                        <Grid ColumnDefinitions="110,*">
-                            <TextBlock Text="FBX version" VerticalAlignment="Center" />
-                            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.FbxVersions}" SelectedIndex="{Binding Draft.FbxVersion}" HorizontalAlignment="Stretch" />
-                        </Grid>
-                        <Grid ColumnDefinitions="110,*">
-                            <TextBlock Text="FBX format" VerticalAlignment="Center" />
-                            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.FbxFormats}" SelectedIndex="{Binding Draft.FbxFormat}" HorizontalAlignment="Stretch" />
-                        </Grid>
-                        <CheckBox Content="Legacy FBX SDK exporter" IsVisible="{x:Static vm:ExportOptionsViewModel.LegacyFbxAvailable}" IsChecked="{Binding Draft.LegacyFbxExporter}" ToolTip.Tip="Write FBX files with the Autodesk FBX SDK instead of the built-in writer" />
+                    <CheckBox Content="Convert texture to HDR if possible" IsChecked="{Binding Draft.EnableHDR}" IsEnabled="{Binding #ConvertTexture.IsChecked}"
+                              ToolTip.Tip="Textures with values above 1 (BC6H, half and float formats, most lightmaps) are saved as .hdr, the others keep the format above" />
+                    <CheckBox Content="Convert AudioClip to WAV(PCM)" IsChecked="{Binding Draft.ConvertAudio}" />
+                    <CheckBox Content="Allow duplicates" IsChecked="{Binding Draft.AllowDuplicates}"
+                              ToolTip.Tip="When the file already exists, exports it again with a number after its name instead of skipping it" />
+                    <CheckBox Content="Open folder after export" IsChecked="{Binding Draft.OpenAfterExport}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <CheckBox x:Name="Encrypted" Content="Encrypted MiHoYoBinData" IsChecked="{Binding Draft.Encrypted}" />
+                        <NumericUpDown Value="{Binding Key}" Minimum="0" Maximum="255" FormatString="0" Width="110" IsEnabled="{Binding #Encrypted.IsChecked}" ToolTip.Tip="Key (0-255)" />
                     </StackPanel>
-                </HeaderedContentControl>
-            </v:ColumnsPanel>
-        </ScrollViewer>
-    </DockPanel>
+                    <CheckBox Content="Minimal AssetMap" IsChecked="{Binding Draft.MinimalAssetMap}"
+                              ToolTip.Tip="New asset maps only list the types that can be exported" />
+
+                    <TextBlock Text="Selected unity type can:" Margin="0,8,0,0" />
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" HorizontalAlignment="Stretch" />
+                        <CheckBox Grid.Column="1" Content="Parse" IsChecked="{Binding TypeParse}" />
+                        <CheckBox Grid.Column="2" Content="Export" IsChecked="{Binding TypeExport}" />
+                    </Grid>
+
+                    <TextBlock Text="UV mapping options:" Margin="0,8,0,0" />
+                    <Grid ColumnDefinitions="80,*,Auto" ColumnSpacing="8">
+                        <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.UvNames}" SelectedItem="{Binding SelectedUv}" HorizontalAlignment="Stretch" />
+                        <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.TextureTypes}" SelectedIndex="{Binding UvType}" HorizontalAlignment="Stretch" />
+                        <CheckBox Grid.Column="2" Content="Export" IsChecked="{Binding UvEnabled}" />
+                    </Grid>
+
+                    <TextBlock Text="Texture mapping options:" Margin="0,8,0,0" />
+                    <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="8">
+                        <AutoCompleteBox ItemsSource="{Binding TexNames}" Text="{Binding TexName}" MinWidth="0" FilterMode="StartsWith" />
+                        <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.TextureTypes}" SelectedIndex="{Binding TexType}" HorizontalAlignment="Stretch" />
+                        <Button Grid.Column="2" Content="Add" Command="{Binding AddTexCommand}" />
+                        <Button Grid.Column="3" Content="Remove" Command="{Binding RemoveTexCommand}" />
+                    </Grid>
+                </StackPanel>
+            </HeaderedContentControl>
+
+            <HeaderedContentControl Classes="group" Header="Fbx">
+                <StackPanel Spacing="6">
+                    <CheckBox x:Name="EulerFilter" Content="Euler filter" IsChecked="{Binding Draft.EulerFilter}" IsEnabled="{Binding #ExportAnimations.IsChecked}"
+                              ToolTip.Tip="Rotation curves don't jump by 360 degrees between two keys" />
+                    <Grid ColumnDefinitions="110,*">
+                        <TextBlock Text="Filter precision" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="1" Value="{Binding Draft.FilterPrecision}" Increment="0.01" FormatString="0.00" Minimum="0">
+                            <NumericUpDown.IsEnabled>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="#EulerFilter.IsChecked" />
+                                    <Binding Path="#ExportAnimations.IsChecked" />
+                                </MultiBinding>
+                            </NumericUpDown.IsEnabled>
+                        </NumericUpDown>
+                    </Grid>
+                    <CheckBox Content="Export all nodes" IsChecked="{Binding Draft.ExportAllNodes}"
+                              ToolTip.Tip="When off, only the nodes of the meshes, their bones and their parents are exported" />
+                    <CheckBox x:Name="ExportSkins" Content="Export skins" IsChecked="{Binding Draft.ExportSkins}" />
+                    <CheckBox x:Name="ExportAnimations" Content="Export animations" IsChecked="{Binding Draft.ExportAnimations}" />
+                    <CheckBox x:Name="ExportBlendShape" Content="Export blendshape" IsChecked="{Binding Draft.ExportBlendShape}" />
+                    <CheckBox Content="Split in-between blendshapes" IsChecked="{Binding Draft.SplitInBetweenShapes}" IsEnabled="{Binding #ExportBlendShape.IsChecked}"
+                              ToolTip.Tip="A blendshape made of several steps becomes one blendshape per step. Blender can't open the file otherwise." />
+                    <CheckBox Content="All nodes cast to bone" IsChecked="{Binding Draft.CastToBone}" IsEnabled="{Binding #ExportSkins.IsChecked}"
+                              ToolTip.Tip="Every node is exported as a bone, not only the ones that move a mesh" />
+                    <CheckBox Content="Collect animations" IsChecked="{Binding Draft.CollectAnimations}" IsEnabled="{Binding #ExportAnimations.IsChecked}"
+                              ToolTip.Tip="Models are exported with the clips of their animator when no clip is selected" />
+                    <CheckBox Content="Export materials" IsChecked="{Binding Draft.ExportMaterials}" />
+                    <Grid ColumnDefinitions="110,*">
+                        <TextBlock Text="Bone size" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="1" Value="{Binding Draft.BoneSize}" Minimum="0" />
+                    </Grid>
+                    <Grid ColumnDefinitions="110,*">
+                        <TextBlock Text="Scale factor" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="1" Value="{Binding Draft.ScaleFactor}" Increment="0.01" FormatString="0.00" Minimum="0" />
+                    </Grid>
+                    <Grid ColumnDefinitions="110,*">
+                        <TextBlock Text="FBX version" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.FbxVersions}" SelectedIndex="{Binding Draft.FbxVersion}" HorizontalAlignment="Stretch" />
+                    </Grid>
+                    <Grid ColumnDefinitions="110,*">
+                        <TextBlock Text="FBX format" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ExportOptionsViewModel.FbxFormats}" SelectedIndex="{Binding Draft.FbxFormat}" HorizontalAlignment="Stretch" />
+                    </Grid>
+                    <CheckBox Content="Legacy FBX SDK exporter" IsVisible="{x:Static vm:ExportOptionsViewModel.LegacyFbxAvailable}" IsChecked="{Binding Draft.LegacyFbxExporter}" ToolTip.Tip="Write FBX files with the Autodesk FBX SDK instead of the built-in writer" />
+                </StackPanel>
+            </HeaderedContentControl>
+        </v:ColumnsPanel>
+    </ScrollViewer>
 </UserControl>

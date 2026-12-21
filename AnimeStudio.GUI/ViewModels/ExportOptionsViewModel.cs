@@ -8,10 +8,9 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AnimeStudio.GUI.ViewModels
 {
-    // edits a copy of the settings until Apply
-    public partial class ExportOptionsViewModel : ToolViewModel
+    public partial class ExportOptionsViewModel : ObservableObject
     {
-        private readonly StudioSession session;
+        public StudioSettings Draft { get; }
 
         public static IReadOnlyList<string> GroupOptions { get; } = new[] { "type name", "container path", "source file name", "do not group" };
         public static IReadOnlyList<string> FbxVersions { get; } = new[] { "6.1", "7.1", "7.2", "7.3", "7.4", "7.5" };
@@ -20,37 +19,59 @@ namespace AnimeStudio.GUI.ViewModels
         public static IReadOnlyList<string> TextureTypes { get; } = new[] { "Diffuse", "NormalMap", "Specular", "Bump", "Ambient", "Emissive", "Reflection", "Displacement" };
         public static IReadOnlyList<string> UvNames { get; } = Enumerable.Range(0, 8).Select(i => $"UV{i}").ToArray();
 
-        [ObservableProperty] private StudioSettings draft;
         [ObservableProperty] private ClassIDType selectedType;
         [ObservableProperty] private string selectedUv = "UV0";
         [ObservableProperty] private string texName = string.Empty;
         [ObservableProperty] private int texType;
 
-        public IReadOnlyList<ClassIDType> Types { get; private set; }
+        public ObservableCollection<ClassIDType> Types { get; } = new();
         public ObservableCollection<string> TexNames { get; } = new();
 
-        public ExportOptionsViewModel(StudioSession session) : base(ToolIds.ExportOptions, "Export Options")
+        public ExportOptionsViewModel(StudioSettings draft)
         {
-            this.session = session;
-            Load();
+            Draft = draft;
+            RefreshTypes();
+            RefreshTexs();
+            draft.PropertyChanged += (_, e) => OnDraftChanged(e.PropertyName);
         }
 
-        partial void OnDraftChanged(StudioSettings value)
+        private void OnDraftChanged(string name)
         {
-            Types = value.Types.Keys.ToList();
-            OnPropertyChanged(nameof(Types));
-            TexNames.Clear();
-            foreach (var name in value.Texs.Keys)
-                TexNames.Add(name);
-            SelectedType = Types.Count > 0 ? Types[0] : default;
+            switch (name)
+            {
+                case nameof(StudioSettings.Types): RefreshTypes(); break;
+                case nameof(StudioSettings.Uvs): OnSelectedUvChanged(SelectedUv); break;
+                case nameof(StudioSettings.Texs): RefreshTexs(); break;
+                case nameof(StudioSettings.AssetGroupOption): OnPropertyChanged(nameof(GroupOption)); break;
+                case nameof(StudioSettings.Key): OnPropertyChanged(nameof(Key)); break;
+                case nameof(StudioSettings.ConvertType):
+                    OnPropertyChanged(nameof(FormatPng));
+                    OnPropertyChanged(nameof(FormatJpeg));
+                    OnPropertyChanged(nameof(FormatBmp));
+                    OnPropertyChanged(nameof(FormatTga));
+                    break;
+            }
+        }
+
+        private void RefreshTypes()
+        {
+            if (!Types.SequenceEqual(Draft.Types.Keys))
+            {
+                Types.Clear();
+                foreach (var type in Draft.Types.Keys)
+                    Types.Add(type);
+                SelectedType = Types.FirstOrDefault();
+            }
             OnSelectedTypeChanged(SelectedType);
-            OnSelectedUvChanged(SelectedUv);
-            OnPropertyChanged(nameof(FormatPng));
-            OnPropertyChanged(nameof(FormatJpeg));
-            OnPropertyChanged(nameof(FormatBmp));
-            OnPropertyChanged(nameof(FormatTga));
-            OnPropertyChanged(nameof(GroupOption));
-            OnPropertyChanged(nameof(Key));
+        }
+
+        private void RefreshTexs()
+        {
+            foreach (var name in TexNames.Except(Draft.Texs.Keys).ToList())
+                TexNames.Remove(name);
+            foreach (var name in Draft.Texs.Keys.Except(TexNames).ToList())
+                TexNames.Add(name);
+            OnTexNameChanged(TexName);
         }
 
         public int GroupOption
@@ -59,12 +80,10 @@ namespace AnimeStudio.GUI.ViewModels
             set => Draft.AssetGroupOption = (AssetGroupOption)value;
         }
 
-        public bool FormatPng { get => Draft.ConvertType == ImageFormat.Png; set { if (value) SetFormat(ImageFormat.Png); } }
-        public bool FormatJpeg { get => Draft.ConvertType == ImageFormat.Jpeg; set { if (value) SetFormat(ImageFormat.Jpeg); } }
-        public bool FormatBmp { get => Draft.ConvertType == ImageFormat.Bmp; set { if (value) SetFormat(ImageFormat.Bmp); } }
-        public bool FormatTga { get => Draft.ConvertType == ImageFormat.Tga; set { if (value) SetFormat(ImageFormat.Tga); } }
-
-        private void SetFormat(ImageFormat format) => Draft.ConvertType = format;
+        public bool FormatPng { get => Draft.ConvertType == ImageFormat.Png; set { if (value) Draft.ConvertType = ImageFormat.Png; } }
+        public bool FormatJpeg { get => Draft.ConvertType == ImageFormat.Jpeg; set { if (value) Draft.ConvertType = ImageFormat.Jpeg; } }
+        public bool FormatBmp { get => Draft.ConvertType == ImageFormat.Bmp; set { if (value) Draft.ConvertType = ImageFormat.Bmp; } }
+        public bool FormatTga { get => Draft.ConvertType == ImageFormat.Tga; set { if (value) Draft.ConvertType = ImageFormat.Tga; } }
 
         public decimal Key
         {
@@ -78,7 +97,7 @@ namespace AnimeStudio.GUI.ViewModels
             set
             {
                 if (Draft.Types.TryGetValue(SelectedType, out var v))
-                    Draft.Types[SelectedType] = (value, v.Export);
+                    Draft.Types = new(Draft.Types) { [SelectedType] = (value, v.Export) };
             }
         }
 
@@ -88,7 +107,7 @@ namespace AnimeStudio.GUI.ViewModels
             set
             {
                 if (Draft.Types.TryGetValue(SelectedType, out var v))
-                    Draft.Types[SelectedType] = (v.Parse, value);
+                    Draft.Types = new(Draft.Types) { [SelectedType] = (v.Parse, value) };
             }
         }
 
@@ -104,7 +123,7 @@ namespace AnimeStudio.GUI.ViewModels
             set
             {
                 if (SelectedUv != null && Draft.Uvs.TryGetValue(SelectedUv, out var v))
-                    Draft.Uvs[SelectedUv] = (value, v.Type);
+                    Draft.Uvs = new(Draft.Uvs) { [SelectedUv] = (value, v.Type) };
             }
         }
 
@@ -114,7 +133,7 @@ namespace AnimeStudio.GUI.ViewModels
             set
             {
                 if (SelectedUv != null && Draft.Uvs.TryGetValue(SelectedUv, out var v))
-                    Draft.Uvs[SelectedUv] = (v.Enabled, value);
+                    Draft.Uvs = new(Draft.Uvs) { [SelectedUv] = (v.Enabled, value) };
             }
         }
 
@@ -132,8 +151,8 @@ namespace AnimeStudio.GUI.ViewModels
 
         partial void OnTexTypeChanged(int value)
         {
-            if (!string.IsNullOrEmpty(TexName) && Draft.Texs.ContainsKey(TexName))
-                Draft.Texs[TexName] = value;
+            if (!string.IsNullOrEmpty(TexName) && Draft.Texs.TryGetValue(TexName, out var type) && type != value)
+                Draft.Texs = new(Draft.Texs) { [TexName] = value };
         }
 
         [RelayCommand]
@@ -141,54 +160,18 @@ namespace AnimeStudio.GUI.ViewModels
         {
             if (string.IsNullOrEmpty(TexName) || Draft.Texs.ContainsKey(TexName))
                 return;
-            Draft.Texs[TexName] = TexType;
-            TexNames.Add(TexName);
+            Draft.Texs = new(Draft.Texs) { [TexName] = TexType };
         }
 
         [RelayCommand]
         private void RemoveTex()
         {
-            if (string.IsNullOrEmpty(TexName) || !Draft.Texs.Remove(TexName))
+            if (string.IsNullOrEmpty(TexName) || !Draft.Texs.ContainsKey(TexName))
                 return;
-            TexNames.Remove(TexName);
+            Draft.Texs = Draft.Texs.Where(x => x.Key != TexName).ToDictionary(x => x.Key, x => x.Value);
             TexName = TexNames.FirstOrDefault() ?? string.Empty;
             if (TexNames.Count == 0)
                 TexType = 0;
-        }
-
-        [RelayCommand]
-        private void Apply()
-        {
-            Save(Draft);
-            ShowNotice("Export options saved");
-            Close();
-        }
-
-        [RelayCommand]
-        private void Revert()
-        {
-            Load();
-            ShowNotice("Changes discarded");
-        }
-
-        [RelayCommand]
-        private void Reset()
-        {
-            Save(new StudioSettings());
-            ShowNotice("Export options reset to defaults");
-        }
-
-        private void Load() => Draft = SettingsStore.Clone(session.Settings);
-
-        private void Save(StudioSettings source)
-        {
-            var typesChanged = session.Settings.Types.Count != source.Types.Count || session.Settings.Types.Except(source.Types).Any();
-            session.Settings.CopyExportOptionsFrom(source);
-            session.SaveSettings();
-            session.ApplySettings();
-            Load();
-            if (typesChanged)
-                Shell.RefreshAssetListAsync().Forget();
         }
     }
 }

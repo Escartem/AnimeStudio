@@ -16,6 +16,7 @@ namespace AnimeStudio.App
         public string Name { get; internal set; }
         public string Description { get; internal set; } = string.Empty;
         public string Version { get; internal set; } = string.Empty;
+        // at the start, SaveEnabled is for the next one
         public bool IsEnabled { get; internal set; } = true;
         public string Error { get; internal set; }
 
@@ -80,15 +81,20 @@ namespace AnimeStudio.App
         internal static IPluginExporter ExporterFor(AssetRow row) => Array.Find(exporters, x => x.CanExport(row));
         public static IPluginPreview PreviewFor(AssetRow row) => Array.Find(previews, x => x.CanPreview(row));
 
-        public static void SetEnabled(PluginInfo plugin, bool enabled)
+        public static void SaveEnabled(IReadOnlyCollection<string> enabled)
         {
-            plugin.IsEnabled = enabled;
-            if (enabled)
-                disabled.Remove(plugin.FileName);
-            else
-                disabled.Add(plugin.FileName);
+            // the ones that aren't in the folder now stay disabled
+            var names = new HashSet<string>(disabled, StringComparer.OrdinalIgnoreCase);
+            foreach (var plugin in plugins)
+            {
+                if (enabled.Contains(plugin.FileName))
+                    names.Remove(plugin.FileName);
+                else
+                    names.Add(plugin.FileName);
+            }
             System.IO.Directory.CreateDirectory(AppPaths.ConfigDirectory);
-            File.WriteAllText(ConfigFile, JsonConvert.SerializeObject(new Config { Disabled = disabled.OrderBy(x => x).ToList() }, Formatting.Indented));
+            File.WriteAllText(ConfigFile, JsonConvert.SerializeObject(new Config { Disabled = names.OrderBy(x => x).ToList() }, Formatting.Indented));
+            disabled = names;
         }
 
         private sealed class Config

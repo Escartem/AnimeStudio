@@ -382,6 +382,7 @@ namespace AnimeStudio.GUI.ViewModels
                 var manager = session.AssetsManager;
                 manager.Game = game;
                 manager.SpecifyUnityVersion = session.UnityVersion;
+                manager.SpecifyGameVersion = session.GameVersion;
                 manager.FilterData = new AssetFilterData { Items = new List<AssetFilterDataItem>() };
                 var options = new CatalogOptions
                 {

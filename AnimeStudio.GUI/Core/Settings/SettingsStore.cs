@@ -53,7 +53,7 @@ namespace AnimeStudio.GUI.Core
             }
         }
 
-        public static void Save(StudioSettings settings)
+        public static bool Save(StudioSettings settings)
         {
             try
             {
@@ -62,10 +62,12 @@ namespace AnimeStudio.GUI.Core
                 var temp = path + ".tmp";
                 File.WriteAllText(temp, JsonConvert.SerializeObject(settings, jsonSettings));
                 File.Move(temp, path, true);
+                return true;
             }
             catch (Exception e)
             {
                 Logger.Warning($"Unable to save settings : {e.Message}");
+                return false;
             }
         }
 

@@ -5,12 +5,15 @@
              x:DataType="vm:PluginsViewModel">
     <DockPanel>
         <DockPanel DockPanel.Dock="Bottom" Margin="8">
-            <Button DockPanel.Dock="Right" Content="Open folder" Command="{Binding OpenFolderCommand}" />
-            <TextBlock Text="Changes apply at the next start" IsVisible="{Binding NeedsRestart}" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Open folder" Command="{Binding OpenFolderCommand}" />
+                <Button Content="Save" Command="{Binding SaveCommand}" Classes="accent" />
+            </StackPanel>
+            <TextBlock Classes="note" Margin="0,0,8,0" Text="This list is read when AnimeStudio starts, new or removed files show at the next start." VerticalAlignment="Center" />
         </DockPanel>
         <Panel>
             <TextBlock Classes="hint" IsVisible="{Binding HasNone}" TextWrapping="Wrap" TextAlignment="Center" Margin="16"
-                       Text="No plugin. Put their DLLs in the plugins folder and start AnimeStudio again. They run with the same rights as the app, only use ones you trust." />
+                       Text="No plugin. Put their DLLs in the plugins folder, they are loaded at the next start. They run with the same rights as the app, only use ones you trust." />
             <ScrollViewer>
                 <ItemsControl ItemsSource="{Binding Plugins}" Margin="8,4">
                     <ItemsControl.ItemTemplate>

@@ -15,9 +15,9 @@ namespace AnimeStudio.GUI.ViewModels
         public const string Dump = "Dump";
         public const string Log = "Log";
         public const string AssetBrowser = "AssetBrowser";
-        public const string ExportOptions = "ExportOptions";
+        public const string AssetIndex = "AssetIndex";
+        public const string Settings = "Settings";
         public const string Game = "Game";
-        public const string UnityCNKeys = "UnityCNKeys";
         public const string Plugins = "Plugins";
         public const string About = "About";
     }
@@ -32,7 +32,7 @@ namespace AnimeStudio.GUI.ViewModels
 
         protected void Close() => Shell?.Factory.Hide(Id);
 
-        protected void ShowNotice(string text)
+        internal void ShowNotice(string text)
         {
             Notice = text;
             Shell?.Session.Status.SetStatus(text);
