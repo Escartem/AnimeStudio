@@ -27,10 +27,6 @@ namespace AnimeStudio.CLI
         {
             NativeProbing.Install();
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-            // release builds keep it in bin/
-            var config = Path.Combine(NativeProbing.Directory, "AnimeStudio.CLI.dll.config");
-            if (File.Exists(config))
-                AppDomain.CurrentDomain.SetData("APP_CONFIG_FILE", config);
             AppPaths.Apply();
             PluginManager.Load();
             LoadSettings();

@@ -9,7 +9,6 @@
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="System.CommandLine" Version="2.0.9" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.9" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +27,10 @@
 			<TargetPath>NOTICE.md</TargetPath>
 		</ContentWithTargetPath>
 	</ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="AnimeStudioConsole.config" LogicalName="AnimeStudio.CLI.AnimeStudioConsole.config" />
+  </ItemGroup>
 
   <ItemGroup>
     <Compile Update="Settings.cs">
