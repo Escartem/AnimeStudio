@@ -1,8 +1,15 @@
+# .\build.ps1 builds every platform, .\build.ps1 --win-x64 --linux-x64 only these ones.
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
+$allRids = @('win-x64', 'win-arm64', 'linux-x64', 'linux-arm64')
+$rids = @($args | ForEach-Object { "$_" -split '[,\s]+' } | ForEach-Object { $_.TrimStart('-').ToLowerInvariant() } | Where-Object { $_ } | Select-Object -Unique)
+$unknown = @($rids | Where-Object { $allRids -notcontains $_ })
+if ($unknown.Count -gt 0) { throw "Unknown platform $($unknown -join ', '), use $($allRids -join ', ')" }
+if ($rids.Count -eq 0) { $rids = $allRids }
+
 $version = & "$PSScriptRoot\version.ps1"
-Write-Host "Building AnimeStudio v$version" -ForegroundColor Cyan
+Write-Host "Building AnimeStudio v$version for $($rids -join ', ')" -ForegroundColor Cyan
 
 function Reset-Dir([string]$path) {
     if (Test-Path $path) {
@@ -53,7 +60,6 @@ $apps = [ordered]@{
     'AnimeStudio.GUI' = 'AnimeStudio'
     'AnimeStudio.CLI' = 'AnimeStudioConsole'
 }
-$rids = @('win-x64', 'win-arm64', 'linux-x64', 'linux-arm64')
 
 foreach ($rid in $rids) {
     $outputDir = ".\dist\$rid"
