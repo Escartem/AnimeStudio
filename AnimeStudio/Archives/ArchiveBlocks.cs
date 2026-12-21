@@ -126,10 +126,9 @@ namespace AnimeStudio
             {
                 if (spilled[index] == null)
                 {
-                    var directory = MemoryPolicy.CacheDirectory;
-                    Directory.CreateDirectory(directory);
-                    var handle = File.OpenHandle(Path.Combine(directory, $"{Guid.NewGuid():N}.block"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.DeleteOnClose);
-                    RandomAccess.Write(handle, Decode(index), 0);
+                    var data = Decode(index);
+                    var handle = MemoryPolicy.CreateCacheFile();
+                    RandomAccess.Write(handle, data, 0);
                     spilled[index] = handle;
                 }
                 return spilled[index];

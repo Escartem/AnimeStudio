@@ -123,7 +123,7 @@ namespace AnimeStudio
                 var useDisk = MemoryPolicy.Strategy == MemoryStrategy.Disk && !SkipProcess;
                 ObjectFactory.KeepCatalogObjects = !useDisk;
                 DiskCache?.Dispose();
-                DiskCache = useDisk ? new DiskCache(MemoryPolicy.CacheDirectory) : null;
+                DiskCache = useDisk ? new DiskCache() : null;
             }
             foreach (var file in files)
             {

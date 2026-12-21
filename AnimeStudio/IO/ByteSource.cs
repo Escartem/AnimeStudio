@@ -134,15 +134,9 @@ namespace AnimeStudio
     // unpacked to the cache folder, deleted when closed
     public sealed class TempSource : IByteSource
     {
-        private readonly SafeFileHandle handle;
+        private readonly SafeFileHandle handle = MemoryPolicy.CreateCacheFile();
 
         public long Length { get; private set; }
-
-        public TempSource()
-        {
-            Directory.CreateDirectory(MemoryPolicy.CacheDirectory);
-            handle = File.OpenHandle(Path.Combine(MemoryPolicy.CacheDirectory, $"{Guid.NewGuid():N}.block"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.DeleteOnClose);
-        }
 
         public void Append(ReadOnlySpan<byte> data)
         {

@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
+using Microsoft.Win32.SafeHandles;
 
 namespace AnimeStudio
 {
@@ -14,7 +16,7 @@ namespace AnimeStudio
         Disk,
     }
 
-    public static class MemoryPolicy
+    public static partial class MemoryPolicy
     {
         public static MemoryStrategy Strategy { get; private set; } = MemoryStrategy.Balanced;
 
@@ -58,21 +60,44 @@ namespace AnimeStudio
         public static void SetCacheDirectory(string directory)
         {
             CacheDirectory = directory;
-            CleanCache();
+            CleanCache(directory);
         }
 
-        // left by a crash, files of another instance can't be deleted
-        public static void CleanCache()
+        // nobody else can open it, and it's gone when it's closed or when the process ends
+        internal static SafeFileHandle CreateCacheFile()
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    Directory.CreateDirectory(CacheDirectory);
+                    var path = Path.Combine(CacheDirectory, $"{Guid.NewGuid():N}.block");
+                    var handle = File.OpenHandle(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.DeleteOnClose);
+                    // elsewhere a killed process leaves its files, but an open one doesn't need its name
+                    if (!OperatingSystem.IsWindows())
+                        File.Delete(path);
+                    return handle;
+                }
+                catch (IOException) when (attempt < 3) { }
+            }
+        }
+
+        // the ones with a prefix are of older versions
+        [GeneratedRegex(@"^(session-|map-)?[0-9a-f]{32}\.(block|bin|tmp)$")]
+        private static partial Regex CacheFileName();
+
+        // left by a crash. Only our files, the folder can be one of the user, and only the ones that no instance has open.
+        public static void CleanCache(string directory)
         {
             try
             {
-                if (!Directory.Exists(CacheDirectory))
+                if (!Directory.Exists(directory))
                     return;
-                foreach (var file in Directory.EnumerateFiles(CacheDirectory).Where(x => x.EndsWith(".block") || x.EndsWith(".tmp") || x.EndsWith(".bin")))
+                foreach (var file in Directory.EnumerateFiles(directory).Where(x => CacheFileName().IsMatch(Path.GetFileName(x))))
                 {
                     try
                     {
-                        File.Delete(file);
+                        File.OpenHandle(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None, FileOptions.DeleteOnClose).Dispose();
                     }
                     catch (IOException) { }
                     catch (UnauthorizedAccessException) { }
@@ -80,7 +105,7 @@ namespace AnimeStudio
             }
             catch (Exception e)
             {
-                Logger.Verbose($"Unable to clean the cache folder {CacheDirectory}: {e.Message}");
+                Logger.Verbose($"Unable to clean the cache folder {directory}: {e.Message}");
             }
         }
 

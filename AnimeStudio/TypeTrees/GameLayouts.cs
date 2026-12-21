@@ -924,12 +924,13 @@ namespace AnimeStudio
             return e.ByteSize = sizes.Any(s => s < 0) ? -1 : sizes.Sum();
         }
 
-        // a file in the "layouts" folder replaces the one with the same name
+        // a file in Folder replaces the one with the same name
         private static readonly Lazy<List<GameLayout>> all = new(LoadAll);
 
         public static IReadOnlyList<GameLayout> All => all.Value;
 
-        public static string Folder => Path.Combine(AppContext.BaseDirectory, "layouts");
+        // before All is read
+        public static string Folder { get; set; } = Path.Combine(AppContext.BaseDirectory, "layouts");
 
         private static List<GameLayout> LoadAll()
         {

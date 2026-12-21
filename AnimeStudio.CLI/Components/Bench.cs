@@ -176,7 +176,6 @@ namespace AnimeStudio.CLI
                 return;
             }
 
-            AppPaths.Apply();
             if (o.Memory != null)
             {
                 // by reflection, this file also builds against older cores

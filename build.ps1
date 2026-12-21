@@ -83,7 +83,7 @@ foreach ($rid in $rids) {
         Move-Item "$outputDir/$project$exeSuffix" "$outputDir/$($apps[$project])$exeSuffix" -Force
     }
 
-    $keep = @($apps.Values | ForEach-Object { "$_$exeSuffix" }) + 'LICENSE', 'NOTICE.md', 'themes', 'bin'
+    $keep = @($apps.Values | ForEach-Object { "$_$exeSuffix" }) + 'LICENSE', 'NOTICE.md', 'bin'
     Get-ChildItem $outputDir -Force | Where-Object { $keep -notcontains $_.Name } | Move-Item -Destination $binDir -Force
     foreach ($file in 'LICENSE', 'NOTICE.md') {
         if (-not (Test-Path "$outputDir/$file")) { Copy-Item ".\$file" $outputDir -Force }

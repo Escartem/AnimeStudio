@@ -15,7 +15,6 @@ namespace AnimeStudio
         private readonly string path;
         private readonly List<AssetEntry> entries;
         private FileStream tempEntries;
-        private string tempEntriesPath;
         private XmlWriter xml;
         private int count;
 
@@ -35,9 +34,7 @@ namespace AnimeStudio
             if (types.HasFlag(ExportListType.MessagePack))
             {
                 // the number of entries comes before them
-                Directory.CreateDirectory(MemoryPolicy.CacheDirectory);
-                tempEntriesPath = Path.Combine(MemoryPolicy.CacheDirectory, $"map-{Guid.NewGuid():N}.tmp");
-                tempEntries = new FileStream(tempEntriesPath, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 64, FileOptions.SequentialScan);
+                tempEntries = new FileStream(MemoryPolicy.CreateCacheFile(), FileAccess.ReadWrite, 1024 * 64);
             }
             if (types.HasFlag(ExportListType.XML))
                 OpenXml();
@@ -115,9 +112,6 @@ namespace AnimeStudio
 
         private void JoinEntries()
         {
-            tempEntries.Dispose();
-            tempEntries = null;
-
             using var output = new FileStream($"{path}.map", FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 64);
             var header = new ArrayBufferWriter<byte>(16);
             var writer = new MessagePackWriter(header);
@@ -126,9 +120,8 @@ namespace AnimeStudio
             writer.WriteArrayHeader(count);
             writer.Flush();
             output.Write(header.WrittenSpan);
-            using (var input = new FileStream(tempEntriesPath, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 64, FileOptions.SequentialScan | FileOptions.DeleteOnClose))
-                input.CopyTo(output);
-            tempEntriesPath = null;
+            tempEntries.Position = 0;
+            tempEntries.CopyTo(output);
         }
 
         // renamed at the end, a cancelled build keeps the previous map
@@ -174,11 +167,6 @@ namespace AnimeStudio
                 File.Delete($"{path}.xml.tmp");
             }
             tempEntries?.Dispose();
-            if (tempEntriesPath != null)
-            {
-                // emptied at the next start otherwise
-                try { File.Delete(tempEntriesPath); } catch (IOException) { }
-            }
         }
     }
 }

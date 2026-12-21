@@ -8,17 +8,11 @@ namespace AnimeStudio
 {
     public sealed class DiskCache : IDisposable
     {
-        private readonly SafeFileHandle handle;
+        private readonly SafeFileHandle handle = MemoryPolicy.CreateCacheFile();
         private readonly object gate = new();
         private long length;
         private readonly ConcurrentDictionary<Type, int> classIndex = new();
         private readonly List<Type> classes = new();
-
-        public DiskCache(string directory)
-        {
-            Directory.CreateDirectory(directory);
-            handle = File.OpenHandle(Path.Combine(directory, $"session-{Guid.NewGuid():N}.bin"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.DeleteOnClose);
-        }
 
         public long Length => length;
 

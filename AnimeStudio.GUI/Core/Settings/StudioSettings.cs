@@ -63,6 +63,7 @@ namespace AnimeStudio.GUI.Core
         public string AssemblyFolder { get; set; }
         public bool FindGameAssemblies { get; set => SetProperty(ref field, value); } = true;
         public MemoryStrategy MemoryStrategy { get; set => SetProperty(ref field, value); } = MemoryStrategy.Balanced;
+        public string CacheFolder { get; set => SetProperty(ref field, value); } = string.Empty;
         public Dictionary<string, string> GameStates { get; set; } = new();
         public string StatesFolder { get; set; }
         public bool RestoreState { get; set => SetProperty(ref field, value); } = true;

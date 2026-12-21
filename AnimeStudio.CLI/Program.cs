@@ -31,13 +31,13 @@ namespace AnimeStudio.CLI
             var config = Path.Combine(NativeProbing.Directory, "AnimeStudio.CLI.dll.config");
             if (File.Exists(config))
                 AppDomain.CurrentDomain.SetData("APP_CONFIG_FILE", config);
+            AppPaths.Apply();
             PluginManager.Load();
-            LoadUnityCNKeys();
+            LoadSettings();
             CommandLine.Init(args);
         }
 
-        // the ones edited in the GUI, from its settings
-        private static void LoadUnityCNKeys()
+        private static void LoadSettings()
         {
             if (!File.Exists(AppPaths.SettingsFile))
                 return;
@@ -45,10 +45,11 @@ namespace AnimeStudio.CLI
             {
                 var settings = JObject.Parse(File.ReadAllText(AppPaths.SettingsFile));
                 UnityCNManager.SetKeys(settings["UnityCNKeys"]?.ToObject<List<UnityCNKey>>());
+                AppPaths.SetCacheDirectory(settings["CacheFolder"]?.ToObject<string>());
             }
-            catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+            catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or ArgumentException)
             {
-                Console.Error.WriteLine($"Using the default UnityCN keys, {AppPaths.SettingsFile} can't be read: {e.Message}");
+                Console.Error.WriteLine($"Using the default UnityCN keys and cache folder, {AppPaths.SettingsFile} can't be read: {e.Message}");
             }
         }
 
@@ -57,7 +58,6 @@ namespace AnimeStudio.CLI
             try
             {
                 Logger.Default = new ConsoleLogger();
-                AppPaths.Apply();
                 var game = GameManager.GetGame(o.GameName);
                 var context = new StudioContext(new AssetsManager { ResolveDependencies = true });
                 context.LoadZ3Paths();
@@ -86,6 +86,7 @@ namespace AnimeStudio.CLI
                 context.Game = game;
                 Logger.Flags = o.LoggerFlags.Aggregate((e, x) => e |= x);
                 Logger.FileLogging = Settings.Default.enableFileLogging;
+                AppPaths.LogResults();
                 PluginManager.LogResults();
 
                 TypeFlags.SetTypes(JsonConvert.DeserializeObject<Dictionary<ClassIDType, (bool, bool)>>(Settings.Default.types));

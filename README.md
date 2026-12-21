@@ -34,9 +34,34 @@ AnimeStudioConsole.exe <input> <output> --game GI --types Texture2D,Sprite --exp
 
 Useful flags are `--game`, `--types`, `--names` and `--containers` for filtering, `--group_assets` for the output folder layout, `--map_op` and `--map_type` for building asset maps, and `--silent` to keep it quiet. Run it without arguments for the full list.
 
-The GUI's colors come from theme files in the `themes` folder next to the executable, a dark and a light one ship with it and any other `.astheme` file there adds a theme.
+The GUI has a dark and a light theme, and every `.astheme` file in the `themes` folder adds one.
 
 The [official wiki](https://github.com/Escartem/AnimeStudio/wiki) goes into detail on all of this. If something isn't covered there, look at the [original tutorial by Modder4869](https://gist.github.com/Modder4869/0f5371f8879607eb95b8e63badca227e) or the [original readme](https://github.com/RazTools/Studio/blob/main/README.md). Otherwise [join the discord](https://discord.gg/fzRdtVh) and ask there !
+
+---
+
+# Where are my files ?
+
+Everything the app saves and everything you add to it is in one folder, used by the GUI, the CLI and every version you download. To update, start the new version and it's all there.
+
+- **Windows** : `%APPDATA%\AnimeStudio`
+- **Linux** : `~/.config/AnimeStudio`
+
+**Open data folder** in the Debug tab of the Settings panel opens it.
+
+| Name | What is in it |
+| --- | --- |
+| `AnimeStudio.settings.json` | The settings |
+| `Maps`, `States` | CAB maps and saved sessions |
+| `themes` | Your themes |
+| `layouts` | `.layout` files, one with the name of a built-in file replaces it |
+| `plugins`, `plugin-data` | Plugins and the files they save. `plugins.json` has the ones that are turned off |
+| `logs`, `crashes` | Logs and crash reports |
+| `cache` | Temporary files, they can take many GB while a game is loaded. The Loading tab of the Settings panel can put them on another disk |
+
+**Portable mode** : put an `AnimeStudio.settings.json` next to the executable, an empty one with `{}` is enough, and all of this stays next to it instead.
+
+Older versions had some of these folders next to the executable. When you unzip a new version over an old one, your themes and layouts are copied the first time it starts. Plugins aren't, move the ones you trust to the new `plugins` folder.
 
 ---
 

@@ -23,6 +23,7 @@ namespace AnimeStudio.GUI.Core
         public string UnityVersion { get; set; } = string.Empty;
         public string Title { get; private set; }
         public int LoadId { get; private set; }
+        private string cacheFolder = string.Empty;
 
         public AssetsManager AssetsManager => Context.AssetsManager;
         public Game Game => Context.Game;
@@ -48,8 +49,16 @@ namespace AnimeStudio.GUI.Core
             Status.ShowErrorMessages = Settings.ShowErrorMessages;
             Logger.Flags = Settings.LoggerEvents;
             Logger.FileLogging = Settings.EnableFileLogging;
+            AppPaths.LogResults();
             ApplySettings();
             PluginManager.LogResults();
+
+            var theme = Theming.ThemeManager.CopyOldThemes(Settings.Theme);
+            if (theme != Settings.Theme)
+            {
+                Settings.Theme = theme;
+                SaveSettings();
+            }
 
             var game = GameManager.GetGame(Settings.Game);
             if (game == null)
@@ -71,7 +80,15 @@ namespace AnimeStudio.GUI.Core
             Settings.ApplyToCore();
             AssetsManager.ResolveDependencies = Settings.ResolveDependencies;
             MemoryPolicy.Apply(Settings.MemoryStrategy);
+            if (cacheFolder != Settings.CacheFolder)
+            {
+                cacheFolder = Settings.CacheFolder;
+                ApplyCacheFolderAsync().Forget();
+            }
         }
+
+        // a network folder that is gone takes a while to answer
+        private Task ApplyCacheFolderAsync() => Task.Run(() => AppPaths.SetCacheDirectory(Settings.CacheFolder));
 
         public static void OpenCacheDirectory()
         {
@@ -215,6 +232,7 @@ namespace AnimeStudio.GUI.Core
         private async Task<LoadResult> LoadCoreAsync(string[] paths, List<AssetFilterDataItem> filter, CancellationToken token)
         {
             MemoryPolicy.Apply(Settings.MemoryStrategy);
+            await ApplyCacheFolderAsync();
             Logger.Info($"Loading with memory usage {MemoryPolicy.Strategy}");
             if (Settings.ResolveDependencies && !CabMap.IsLoaded)
                 Logger.Info("No CAB map is selected, dependencies are only looked for next to the loaded files");
@@ -356,6 +374,7 @@ namespace AnimeStudio.GUI.Core
         private async Task<LoadResult> RestoreCoreAsync(string path, SessionState.Header header, CancellationToken token)
         {
             MemoryPolicy.Apply(Settings.MemoryStrategy);
+            await ApplyCacheFolderAsync();
             AssetsManager.Game = Game;
             AssetsManager.SpecifyUnityVersion = UnityVersion;
             AssetsManager.SpecifyGameVersion = header.GameVersion;

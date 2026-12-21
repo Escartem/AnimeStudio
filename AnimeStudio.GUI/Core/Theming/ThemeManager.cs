@@ -14,12 +14,14 @@ namespace AnimeStudio.GUI.Core.Theming
 {
     using Color = Avalonia.Media.Color;
 
-    // dark and light are embedded, a file with the same name in the themes folder replaces them
+    // dark and light are embedded, every other theme is a file in the themes folder
     public static partial class ThemeManager
     {
         public const string SystemId = "System";
         public const string Extension = ".astheme";
         private const int MaxThemeFiles = 64;
+
+        private static readonly string[] builtInIds = { "dark", "light" };
 
         private static readonly HashSet<string> colorTypedKeys = new(StringComparer.Ordinal)
         {
@@ -33,21 +35,25 @@ namespace AnimeStudio.GUI.Core.Theming
         private static ResourceDictionary applied;
         private static bool followsSystem;
 
-        public static string ThemesDirectory => Path.Combine(AppPaths.BaseDirectory, "themes");
+        public static string ThemesDirectory => AppPaths.ThemesDirectory;
 
         public static IReadOnlyList<ThemeDefinition> Themes => themes;
 
         public static ThemeDefinition Current { get; private set; }
 
-        [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$")]
+        [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,63}$")]
         private static partial Regex ThemeId();
 
-        public static void Load()
+        private static void LoadBuiltIns()
         {
             builtInDark ??= LoadBuiltIn("dark");
             builtInLight ??= LoadBuiltIn("light");
             colorKeys ??= builtInDark.Colors.Keys.Intersect(builtInLight.Colors.Keys).ToHashSet(StringComparer.Ordinal);
+        }
 
+        public static void Load()
+        {
+            LoadBuiltIns();
             var found = new Dictionary<string, ThemeDefinition>(StringComparer.OrdinalIgnoreCase)
             {
                 [builtInDark.Id] = builtInDark,
@@ -215,10 +221,46 @@ namespace AnimeStudio.GUI.Core.Theming
                     Logger.Warning($"More than {MaxThemeFiles} themes in {directory}, the rest is ignored");
                     yield break;
                 }
+                if (IsBuiltInId(Path.GetFileNameWithoutExtension(file.Name)))
+                {
+                    Logger.Info($"Theme file {file.Name} skipped: this theme is part of AnimeStudio, give the file another name to use it");
+                    continue;
+                }
                 var theme = LoadFile(file);
                 if (theme != null)
                     yield return theme;
             }
+        }
+
+        private static bool IsBuiltInId(string id) => builtInIds.Contains(id, StringComparer.OrdinalIgnoreCase);
+
+        // From the folder of an older version, where dark and light could be edited. They get another name,
+        // the result is the theme to use when it was current.
+        public static string CopyOldThemes(string current)
+        {
+            LoadBuiltIns();
+            foreach (var path in AppPaths.FilesNextToExe("themes", "*" + Extension))
+            {
+                var id = Path.GetFileNameWithoutExtension(path);
+                if (!IsBuiltInId(id))
+                {
+                    AppPaths.CopyOnce(path, Path.Combine(ThemesDirectory, Path.GetFileName(path)));
+                    continue;
+                }
+                var custom = $"{id} (custom)";
+                if (IsEdited(path, id) && AppPaths.CopyOnce(path, Path.Combine(ThemesDirectory, custom + Extension)) && string.Equals(current, id, StringComparison.OrdinalIgnoreCase))
+                    current = custom;
+            }
+            return current;
+        }
+
+        private static bool IsEdited(string path, string id)
+        {
+            var theme = LoadFile(new FileInfo(path));
+            var builtIn = id.Equals("light", StringComparison.OrdinalIgnoreCase) ? builtInLight : builtInDark;
+            return theme != null && (theme.Variant != builtIn.Variant
+                || theme.Colors.Any(x => builtIn.Colors[x.Key] != x.Value && (x.Key != "AppLogWarningBrush" || x.Value != Color.Parse("#DCDCAA")))
+                || theme.Fluent.Any(x => !builtIn.Fluent.TryGetValue(x.Key, out var color) || color != x.Value));
         }
 
         private static ThemeDefinition LoadFile(FileInfo file)
@@ -226,7 +268,7 @@ namespace AnimeStudio.GUI.Core.Theming
             var id = Path.GetFileNameWithoutExtension(file.Name);
             if (!ThemeId().IsMatch(id))
             {
-                Logger.Warning($"Theme file \"{ThemeParser.Shorten(file.Name)}\" skipped: the name must be letters, digits, spaces, '.', '-' or '_'");
+                Logger.Warning($"Theme file \"{ThemeParser.Shorten(file.Name)}\" skipped: the name must be letters, digits, spaces, '.', '-', '_' or parentheses");
                 return null;
             }
             // plain files only, a link could point anywhere
@@ -265,17 +307,12 @@ namespace AnimeStudio.GUI.Core.Theming
             return buffer.AsSpan(0, total).ToArray();
         }
 
-        public static void EnsureFolder()
+        public static void WriteExamples()
         {
-            var directory = ThemesDirectory;
-            if (Directory.Exists(directory))
-                return;
-            Directory.CreateDirectory(directory);
-            foreach (var id in new[] { "dark", "light" })
+            var directory = Directory.CreateDirectory(Path.Combine(ThemesDirectory, "examples")).FullName;
+            foreach (var id in builtInIds)
             {
                 using var stream = typeof(ThemeManager).Assembly.GetManifestResourceStream($"AnimeStudio.GUI.Themes.{id}{Extension}");
-                if (stream == null)
-                    continue;
                 using var file = File.Create(Path.Combine(directory, id + Extension));
                 stream.CopyTo(file);
             }

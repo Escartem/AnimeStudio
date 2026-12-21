@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
 using AnimeStudio.App;
 using AnimeStudio.GUI.Core;
 using AnimeStudio.GUI.Core.Theming;
@@ -51,7 +52,7 @@ namespace AnimeStudio.GUI.ViewModels
             [SettingsTab.Loading] = new[]
             {
                 nameof(StudioSettings.ResolveDependencies), nameof(StudioSettings.FindGameAssemblies), nameof(StudioSettings.UseBundleContainerName), nameof(StudioSettings.SkipContainer),
-                nameof(StudioSettings.MemoryStrategy),
+                nameof(StudioSettings.MemoryStrategy), nameof(StudioSettings.CacheFolder),
             },
             [SettingsTab.Sessions] = new[]
             {
@@ -136,6 +137,10 @@ namespace AnimeStudio.GUI.ViewModels
                     OnPropertyChanged(nameof(MemoryBalanced));
                     OnPropertyChanged(nameof(MemoryDisk));
                     break;
+                case nameof(StudioSettings.CacheFolder):
+                    OnPropertyChanged(nameof(CacheFolder));
+                    UseDefaultCacheFolderCommand.NotifyCanExecuteChanged();
+                    break;
                 case nameof(StudioSettings.CloseSave):
                     OnPropertyChanged(nameof(CloseSaveAsk));
                     OnPropertyChanged(nameof(CloseSaveAlways));
@@ -211,8 +216,30 @@ namespace AnimeStudio.GUI.ViewModels
         public bool CloseSaveAlways { get => Draft.CloseSave == CloseSaveMode.Always; set { if (value) Draft.CloseSave = CloseSaveMode.Always; } }
         public bool CloseSaveNever { get => Draft.CloseSave == CloseSaveMode.Never; set { if (value) Draft.CloseSave = CloseSaveMode.Never; } }
 
+        private bool HasCacheFolder => !string.IsNullOrEmpty(Draft.CacheFolder);
+        public string CacheFolder => HasCacheFolder ? Draft.CacheFolder : AppPaths.CacheDirectory;
+
+        [RelayCommand]
+        private async Task ChangeCacheFolder()
+        {
+            if (await Shell.Dialogs.PickFolderAsync("Select the cache folder", CacheFolder) is not { } folder)
+                return;
+            if (AppPaths.CanWrite(folder))
+                Draft.CacheFolder = folder;
+            else
+                await Shell.Dialogs.ShowMessageAsync("Cache folder", $"Nothing can be written to {folder}");
+        }
+
+        [RelayCommand(CanExecute = nameof(HasCacheFolder))]
+        private void UseDefaultCacheFolder() => Draft.CacheFolder = string.Empty;
+
         [RelayCommand]
         private void OpenCacheFolder() => StudioSession.OpenCacheDirectory();
+
+        public string DataFolder => AppPaths.ConfigDirectory;
+
+        [RelayCommand]
+        private void OpenDataFolder() => AnimeStudio.App.Shell.OpenFolder(DataFolder);
 
         [RelayCommand]
         private void ClearConsole()
@@ -237,7 +264,7 @@ namespace AnimeStudio.GUI.ViewModels
         {
             try
             {
-                ThemeManager.EnsureFolder();
+                ThemeManager.WriteExamples();
                 AnimeStudio.App.Shell.OpenFolder(ThemeManager.ThemesDirectory);
             }
             catch (Exception e)
@@ -259,8 +286,9 @@ namespace AnimeStudio.GUI.ViewModels
         {
             Themes.Clear();
             Themes.Add(new ThemeEntry(ThemeManager.SystemId, "System"));
+            // the name of the file when a copy still has the name of the original
             foreach (var theme in ThemeManager.Themes)
-                Themes.Add(new ThemeEntry(theme.Id, theme.Name));
+                Themes.Add(new ThemeEntry(theme.Id, !theme.BuiltIn && ThemeManager.Themes.Any(x => x != theme && x.Name == theme.Name) ? theme.Id : theme.Name));
             OnPropertyChanged(nameof(SelectedTheme));
         }
     }

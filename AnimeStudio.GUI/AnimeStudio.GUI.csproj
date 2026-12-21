@@ -18,13 +18,7 @@
 		<EmbeddedResource Include="Core\Code\*.xshd" LogicalName="AnimeStudio.GUI.Code.%(Filename)%(Extension)" />
 		<EmbeddedResource Include="..\.all-contributorsrc" LogicalName="AnimeStudio.GUI.Contributors.json" />
 		<EmbeddedResource Include="obj\avatars\*.img" LogicalName="AnimeStudio.GUI.Contributors.%(Filename)" />
-		<!-- Built-in themes, also copied to themes/. -->
 		<EmbeddedResource Include="Themes\*.astheme" LogicalName="AnimeStudio.GUI.Themes.%(Filename)%(Extension)" />
-		<ContentWithTargetPath Include="Themes\*.astheme">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-			<TargetPath>themes\%(Filename)%(Extension)</TargetPath>
-		</ContentWithTargetPath>
 	</ItemGroup>
 
 	<ItemGroup>
