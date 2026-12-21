@@ -71,7 +71,7 @@
                                 <TextBlock Text="When closing :" Margin="0,4,0,0" />
                                 <RadioButton GroupName="closesave" Content="Ask to save the session" IsChecked="{Binding CloseSaveAsk}" />
                                 <RadioButton GroupName="closesave" Content="Always save the session" IsChecked="{Binding CloseSaveAlways}"
-                                             ToolTip.Tip="The file is only picked the first time" />
+                                             ToolTip.Tip="The file is only picked the first time, or when the one of the game was made from other files" />
                                 <RadioButton GroupName="closesave" Content="Never save the session" IsChecked="{Binding CloseSaveNever}" />
                             </StackPanel>
                         </HeaderedContentControl>

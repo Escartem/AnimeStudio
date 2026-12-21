@@ -67,6 +67,8 @@ namespace AnimeStudio.GUI.Services
                 SuggestedFileName = suggestedName,
                 SuggestedStartLocation = await FolderOrNull(initial),
                 FileTypeChoices = Types(filters),
+                // a typed name gets it before the dialog looks for a file to replace
+                DefaultExtension = filters is [{ Patterns: [var pattern] }] ? Path.GetExtension(pattern).TrimStart('.') : null,
                 ShowOverwritePrompt = askToReplace,
             });
             return result?.TryGetLocalPath();

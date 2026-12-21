@@ -15,12 +15,12 @@ namespace AnimeStudio
 
         internal readonly record struct Located(ArchiveRange? Range, FileReader Reader);
 
-        public void WriteState(BinaryWriter writer, CancellationToken token = default)
+        public void WriteState(BinaryWriter writer, Action onFile = null)
         {
             writer.Write(assetsFileList.Count);
             foreach (var assetsFile in assetsFileList)
             {
-                token.ThrowIfCancellationRequested();
+                onFile?.Invoke();
                 assetsFile.WriteState(writer);
             }
 

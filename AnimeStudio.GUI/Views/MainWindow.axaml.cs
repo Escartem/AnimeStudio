@@ -138,17 +138,25 @@ namespace AnimeStudio.GUI.Views
         }
 
         private bool closeConfirmed;
+        private bool isClosing;
 
         // the dialog is async, the close is cancelled and done again after it
         private async void CloseAfterSavingAsync(MainWindowViewModel vm)
         {
-            if (!await vm.PrepareCloseAsync())
-            {
-                vm.RestartOnClose = false;
+            if (isClosing)
                 return;
+            isClosing = true;
+            try
+            {
+                closeConfirmed = await vm.PrepareCloseAsync();
             }
-            closeConfirmed = true;
-            Close();
+            finally
+            {
+                isClosing = false;
+                vm.RestartOnClose &= closeConfirmed;
+            }
+            if (closeConfirmed)
+                Close();
         }
 
         protected override void OnClosing(WindowClosingEventArgs e)

@@ -135,11 +135,12 @@ namespace AnimeStudio.App
             checkedNodes = new BitArray(nodes.Count);
         }
 
-        internal void Write(BinaryWriter writer, Func<SerializedFile, int> fileIndex)
+        internal void Write(BinaryWriter writer, Func<SerializedFile, int> fileIndex, Action onNode)
         {
             writer.Write(nodes.Count);
             foreach (var node in nodes)
             {
+                onNode();
                 writer.Write(node.Name ?? string.Empty);
                 writer.Write(node.File != null ? fileIndex(node.File) : -1);
                 writer.Write(node.PathID);

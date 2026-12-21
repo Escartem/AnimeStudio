@@ -36,13 +36,39 @@ namespace AnimeStudio.App
             return true;
         }
 
+        public static bool IsMadeFrom(string path, Game game, IEnumerable<string> sources)
+        {
+            var header = ReadHeader(path);
+            var loaded = sources.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // the ones that aren't on the disk aren't in the header
+            return header.Game == game.Name && header.Sources.All(x => loaded.Remove(x.Path)) && loaded.All(x => SplitFile.GetInfo(x) == null);
+        }
+
         public static void Save(string path, StudioContext context, AssetCatalog catalog, string title, CancellationToken token = default)
         {
             var manager = context.AssetsManager;
             if (!CanSave(context.Game, out var reason))
                 throw new NotSupportedException(reason);
+            if (File.Exists(path) && new FileInfo(path).IsReadOnly)
+                throw new UnauthorizedAccessException($"{path} is read-only");
 
             var files = manager.assetsFileList;
+            // a file takes about as long as this many rows or nodes
+            const int FileSteps = 8;
+            var steps = files.Count * FileSteps + catalog.Rows.Count + catalog.Scene.Count;
+            var step = 0;
+            var nextReport = 0;
+            void Step(int count = 1)
+            {
+                step += count;
+                if (step < nextReport)
+                    return;
+                nextReport = step + 0x4000;
+                token.ThrowIfCancellationRequested();
+                Progress.Report(step, steps);
+            }
+
+            Progress.Reset();
             var fileIndex = new Dictionary<SerializedFile, int>(files.Count, ReferenceEqualityComparer.Instance);
             for (var i = 0; i < files.Count; i++)
                 fileIndex[files[i]] = i;
@@ -80,19 +106,20 @@ namespace AnimeStudio.App
                         writer.Write(source.LastWriteUtc.Ticks);
                     }
 
-                    manager.WriteState(writer, token);
+                    manager.WriteState(writer, () => Step(FileSteps));
 
                     writer.Write(catalog.ProductName ?? string.Empty);
                     writer.Write(catalog.Rows.Count);
                     for (var i = 0; i < catalog.Rows.Count; i++)
                     {
-                        ReportRow(i, catalog.Rows.Count, token);
+                        Step();
                         WriteRow(writer, catalog.Rows[i], fileIndex);
                     }
 
-                    catalog.Scene.Write(writer, x => fileIndex.TryGetValue(x, out var index) ? index : -1);
+                    catalog.Scene.Write(writer, x => fileIndex.TryGetValue(x, out var index) ? index : -1, () => Step());
                     WriteClasses(writer, catalog.Classes);
                 }
+                token.ThrowIfCancellationRequested();
                 File.Move(temp, path, true);
             }
             catch

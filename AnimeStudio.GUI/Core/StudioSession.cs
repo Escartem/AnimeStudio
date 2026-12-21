@@ -22,6 +22,7 @@ namespace AnimeStudio.GUI.Core
         public MapsService Maps { get; }
         public string UnityVersion { get; set; } = string.Empty;
         public string Title { get; private set; }
+        public int LoadId { get; private set; }
 
         public AssetsManager AssetsManager => Context.AssetsManager;
         public Game Game => Context.Game;
@@ -91,6 +92,7 @@ namespace AnimeStudio.GUI.Core
         {
             Catalog = AssetCatalog.Empty;
             Title = null;
+            LoadId++;
             Previews.ClearCache();
             Status.SetStatus("Releasing loaded files...");
             await Task.Run(() =>

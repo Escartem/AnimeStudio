@@ -158,56 +158,109 @@ namespace AnimeStudio.GUI.ViewModels
         }
 
         #region Saved state
-        // what the state file of the game has
+        private sealed record StateFile(string Path, (long Length, System.DateTime LastWriteUtc)? Info, int LoadId);
+
         private AssetCatalog savedCatalog;
+        private StateFile stateFile;
+        private readonly Dictionary<string, string> lastStates = new();
+
+        private StateFile WorkingState => stateFile?.LoadId == Session.LoadId && File.Exists(stateFile.Path) ? stateFile : null;
 
         private string GameStatePath => Settings.GameStates.GetValueOrDefault(Session.Game.Name);
 
-        private string StateFolder => Path.GetDirectoryName(GameStatePath) ?? Settings.StatesFolder ?? Directory.CreateDirectory(AppPaths.StatesDirectory).FullName;
+        private string LastStatePath => GameStatePath ?? lastStates.GetValueOrDefault(Session.Game.Name);
+
+        private string StateFolder => new[] { Path.GetDirectoryName(LastStatePath), Settings.StatesFolder }.FirstOrDefault(Directory.Exists)
+            ?? Directory.CreateDirectory(AppPaths.StatesDirectory).FullName;
 
         [RelayCommand]
-        private async Task SaveState()
+        private Task SaveState() => SaveStateAsync(GetStatePathAsync);
+
+        [RelayCommand]
+        private Task SaveStateAs() => SaveStateAsync(PickStatePathAsync);
+
+        private async Task SaveStateAsync(System.Func<Task<string>> getPath)
         {
             if (Session.CannotSaveStateReason() is { } reason)
             {
                 await Dialogs.ShowMessageAsync("Save state", reason);
                 return;
             }
-            if (await PickStatePathAsync() is { } path)
-                await RunTaskAsync(TaskKind.SaveState, $"Saving state to {Path.GetFileName(path)}", task => SaveStateToAsync(path, task.Token));
+            var loadId = Session.LoadId;
+            if (await getPath() is { } path)
+                await RunTaskAsync(TaskKind.SaveState, $"Saving state to {Path.GetFileName(path)}", task => SaveStateToAsync(path, loadId, task.Token));
         }
 
         private Task<string> PickStatePathAsync()
         {
             var game = Session.Game.Name;
-            var name = Path.GetFileName(GameStatePath) ?? string.Join("_", game.Split(Path.GetInvalidFileNameChars())) + SessionState.Extension;
-            return Dialogs.PickSaveFileAsync($"Save {game} state", name, StateFolder, false, new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
+            var name = Path.GetFileName(LastStatePath) ?? string.Join("_", game.Split(Path.GetInvalidFileNameChars())) + SessionState.Extension;
+            return Dialogs.PickSaveFileAsync($"Save {game} state", name, StateFolder, true, new FileFilter("AnimeStudio state", "*" + SessionState.Extension));
         }
 
-        private async Task<bool> SaveStateToAsync(string path, CancellationToken token = default)
+        // only asks when there is no file yet or another program changed it, null to not save
+        private async Task<string> GetStatePathAsync()
         {
-            Session.Status.SetStatus($"Saving state to {path}...");
-            var catalog = Session.Catalog;
+            if (WorkingState is not { } file)
+                return await PickStatePathAsync();
+            if (SplitFile.GetInfo(file.Path) == file.Info)
+                return file.Path;
+            var choice = await Dialogs.ChooseAsync("Save state",
+                $"{file.Path} was changed by something else since it was opened or saved here, replace it ?",
+                "Save as...", "Replace", "Cancel");
+            return choice switch { "Save as..." => await PickStatePathAsync(), "Replace" => file.Path, _ => null };
+        }
+
+        private async Task<string> GetGameStatePathAsync()
+        {
+            if (stateFile?.LoadId != Session.LoadId && GameStatePath is { } path && await CanReplaceGameStateAsync(path))
+                return path;
+            return await GetStatePathAsync();
+        }
+
+        private async Task<bool> CanReplaceGameStateAsync(string path)
+        {
+            if (!File.Exists(path))
+                return Directory.Exists(Path.GetDirectoryName(path));
+            var game = Session.Game;
+            var manager = Session.AssetsManager;
+            // loaded from the Asset Browser, only a part of the files
+            if (manager.FilterData.Items.Count > 0)
+                return false;
+            var sources = manager.SourcePaths();
             try
             {
-                await Session.SaveStateAsync(path, token);
+                return await Task.Run(() => SessionState.IsMadeFrom(path, game, sources));
             }
-            catch (System.Exception e) when (e is not System.OperationCanceledException)
+            catch (System.Exception e) when (e is InvalidDataException or IOException or System.UnauthorizedAccessException)
             {
-                Logger.Error("Unable to save the state", e);
-                Session.Status.SetStatus("Unable to save the state, see the Log");
                 return false;
             }
-            SetGameStatePath(path);
-            savedCatalog = catalog;
+        }
+
+        private async Task SaveStateToAsync(string path, int loadId, CancellationToken token)
+        {
+            if (loadId != Session.LoadId)
+                throw new System.InvalidOperationException("Something else was loaded in the meantime");
+            Session.Status.SetStatus($"Saving state to {path}...");
+            var catalog = Session.Catalog;
+            await Session.SaveStateAsync(path, token);
+            SetStateFile(path, catalog);
             Session.Status.SetStatus($"State saved to {path}");
-            return true;
+        }
+
+        private void SetStateFile(string path, AssetCatalog catalog)
+        {
+            SetGameStatePath(path);
+            stateFile = new StateFile(path, SplitFile.GetInfo(path), Session.LoadId);
+            savedCatalog = catalog;
         }
 
         private void SetGameStatePath(string path)
         {
             var game = Session.Game.Name;
-            Settings.GameStates.Remove(game);
+            if (Settings.GameStates.Remove(game, out var last))
+                lastStates[game] = last;
             if (path != null)
             {
                 foreach (var other in Settings.GameStates.Where(x => string.Equals(x.Value, path, System.StringComparison.OrdinalIgnoreCase)).Select(x => x.Key).ToList())
@@ -223,7 +276,14 @@ namespace AnimeStudio.GUI.ViewModels
             if (!Settings.AutoSaveState || GameStatePath is not { } path || Session.CannotSaveStateReason() != null)
                 return;
             var summary = Session.Status.Status;
-            await SaveStateToAsync(path, StudioTask.Current?.Token ?? default);
+            try
+            {
+                await SaveStateToAsync(path, Session.LoadId, StudioTask.Current?.Token ?? default);
+            }
+            catch (System.Exception e) when (e is not System.OperationCanceledException)
+            {
+                Logger.Error("Unable to save the state", e);
+            }
             Session.Status.SetStatus(summary);
         }
 
@@ -272,8 +332,7 @@ namespace AnimeStudio.GUI.ViewModels
                 Game.Refresh();
                 if (task.IsCancellationRequested)
                     return;
-                SetGameStatePath(path);
-                savedCatalog = Session.Catalog;
+                SetStateFile(path, Session.Catalog);
             });
         }
 
@@ -304,43 +363,46 @@ namespace AnimeStudio.GUI.ViewModels
                 await LoadStateFileAsync(path, quiet: true);
         }
 
-        private bool closePrompted;
-
         public async Task<bool> PrepareCloseAsync()
         {
-            if (closePrompted)
+            var running = Tasks.Queue.Active.Where(x => (x.Kind.Writes & TaskResource.Output) != 0 || !x.Kind.Modal && !x.Kind.Brief).Select(x => "- " + x.Title).ToList();
+            if (running.Count > 0 && !await Dialogs.ConfirmAsync("Close",
+                $"These tasks aren't finished:{System.Environment.NewLine}{System.Environment.NewLine}{string.Join(System.Environment.NewLine, running)}{System.Environment.NewLine}{System.Environment.NewLine}Close anyway ?"))
                 return false;
-            closePrompted = true;
-            try
+            if (!await AskSaveSettingsAsync())
+                return false;
+            if (IsWorking || Session.CannotSaveStateReason() != null)
+                return true;
+            if (Session.Catalog == savedCatalog && WorkingState != null)
+                return true;
+            var loadId = Session.LoadId;
+            var always = Settings.CloseSave == CloseSaveMode.Always;
+            var save = Settings.CloseSave switch
             {
-                var running = Tasks.Queue.Active.Where(x => (x.Kind.Writes & TaskResource.Output) != 0 || !x.Kind.Modal && !x.Kind.Brief).Select(x => "- " + x.Title).ToList();
-                if (running.Count > 0 && !await Dialogs.ConfirmAsync("Close",
-                    $"These tasks aren't finished:{System.Environment.NewLine}{System.Environment.NewLine}{string.Join(System.Environment.NewLine, running)}{System.Environment.NewLine}{System.Environment.NewLine}Close anyway ?"))
-                    return false;
-                if (!await AskSaveSettingsAsync())
-                    return false;
-                if (IsWorking || Session.CannotSaveStateReason() != null)
-                    return true;
-                if (Session.Catalog == savedCatalog && File.Exists(GameStatePath))
-                    return true;
-                var save = Settings.CloseSave switch
-                {
-                    CloseSaveMode.Always => true,
-                    CloseSaveMode.Never => false,
-                    _ => await AskSaveOnCloseAsync(),
-                };
-                if (save != true)
-                    return save == false;
-                var path = Settings.CloseSave == CloseSaveMode.Always && GameStatePath is { } known ? known : await PickStatePathAsync();
-                if (path == null)
-                    return false;
-                return await SaveStateToAsync(path)
-                    || await Dialogs.ConfirmAsync("Save session", "The state could not be saved, see the Log. Close anyway ?");
-            }
-            finally
+                CloseSaveMode.Always => true,
+                CloseSaveMode.Never => false,
+                _ => await AskSaveOnCloseAsync(),
+            };
+            if (save != true)
+                return save == false;
+            var path = always ? await GetGameStatePathAsync() : await GetStatePathAsync();
+            return path != null && await SaveOnCloseAsync(path, loadId);
+        }
+
+        private async Task<bool> SaveOnCloseAsync(string path, int loadId)
+        {
+            // the save would wait for them
+            foreach (var other in Tasks.Queue.Active.Where(x => x.Kind.ConflictsWith(TaskKind.SaveOnClose)))
+                Tasks.Queue.Cancel(other);
+            StudioTask saving = null;
+            if (await RunTaskAsync(TaskKind.SaveOnClose, $"Saving state to {Path.GetFileName(path)}", task =>
             {
-                closePrompted = false;
-            }
+                saving = task;
+                return SaveStateToAsync(path, loadId, task.Token);
+            }))
+                return true;
+            return saving?.State == TaskState.Failed
+                && await Dialogs.ConfirmAsync("Save session", $"The state could not be saved: {saving.Result}{System.Environment.NewLine}{System.Environment.NewLine}Close anyway ?");
         }
 
         private async Task<bool> AskSaveSettingsAsync()
@@ -363,8 +425,9 @@ namespace AnimeStudio.GUI.ViewModels
 
         private async Task<bool?> AskSaveOnCloseAsync()
         {
+            var file = WorkingState is { } known ? $" to {known.Path}" : string.Empty;
             var choice = await Dialogs.ChooseAsync("Save session",
-                "Save the loaded session ? It opens again in a moment, without loading the game files.",
+                $"Save the loaded session{file} ? It opens again in a moment, without loading the game files.",
                 "Save", "Don't save", "Cancel");
             return choice switch { "Save" => true, "Don't save" => false, _ => null };
         }

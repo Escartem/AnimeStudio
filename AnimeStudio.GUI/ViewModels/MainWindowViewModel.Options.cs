@@ -185,7 +185,7 @@ namespace AnimeStudio.GUI.ViewModels
             {
                 (Settings.BuildCabMap, ".bin"), (AssetMapMessagePack, ".map"), (AssetMapXml, ".xml"), (AssetMapJson, ".json"),
             }.Where(x => x.Item1 && File.Exists(output + x.Item2)).Select(x => Path.GetFileName(output) + x.Item2).ToList();
-            if (existing.Count > 0 && !await Dialogs.ConfirmAsync("Warning", $"{string.Join(", ", existing)} already exist, replace them ?"))
+            if (existing.Count > 0 && !await Dialogs.ConfirmAsync("Warning", $"{string.Join(", ", existing)} already {(existing.Count == 1 ? "exists, replace it" : "exist, replace them")} ?"))
                 return;
 
             var buildCab = Settings.BuildCabMap;

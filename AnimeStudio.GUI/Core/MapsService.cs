@@ -100,7 +100,7 @@ namespace AnimeStudio.GUI.Core
         public async Task BuildAsync(string gameFolder, string outputFile, bool cabMap, ExportListType assetMapTypes, bool assetMap, CancellationToken token = default)
         {
             var folder = Path.GetDirectoryName(Path.GetFullPath(outputFile));
-            var name = Path.GetFileNameWithoutExtension(outputFile);
+            var name = Path.GetFileName(outputFile);
             Logger.Info("Scanning for files...");
             var files = await Task.Run(() => FileSearch.All(gameFolder).TakeWhile(_ => !token.IsCancellationRequested).ToArray(), token);
             token.ThrowIfCancellationRequested();

@@ -55,7 +55,8 @@
                           IsEnabled="{Binding HasRecentLoads}" />
                 <Separator />
                 <MenuItem Icon="{StaticResource CodiconDatabase}" Header="Save state" Command="{Binding SaveStateCommand}"
-                          ToolTip.Tip="Saves what is loaded (asset list, scene, files) to a file that opens again in a moment, without loading the game files" />
+                          ToolTip.Tip="Saves what is loaded (asset list, scene, files) to a file that opens again in a moment, without loading the game files. The file is asked for once." />
+                <MenuItem Header="Save state as..." Command="{Binding SaveStateAsCommand}" />
                 <MenuItem Icon="{StaticResource CodiconRefresh}" Header="Load state" Command="{Binding LoadStateCommand}" />
                 <Separator />
                 <MenuItem Icon="{StaticResource CodiconFileZip}" Header="Extract file" Command="{Binding ExtractFileCommand}" />
