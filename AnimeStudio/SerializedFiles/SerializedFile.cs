@@ -132,7 +132,7 @@ namespace AnimeStudio
             // Read Types
             int typeCount = reader.ReadInt32();
             var types = new List<SerializedType>(typeCount);
-            Logger.Verbose($"Found {typeCount} serialized types");
+            Logger.Verbose($"Found {typeCount} serialized types{(m_EnableTypeTree ? " with type trees" : "")}");
             // before RefactorTypeData the object table changes the script index of the types, those can't be shared
             var shareTypes = header.m_Version >= SerializedFileFormatVersion.RefactorTypeData;
             for (int i = 0; i < typeCount; i++)
@@ -310,7 +310,6 @@ namespace AnimeStudio
 
         private SerializedType ReadSerializedType(FileReader reader, bool isRefType)
         {
-            Logger.Verbose($"Attempting to parse serialized" + (isRefType ? " reference" : " ") + "type");
             var type = new SerializedType();
 
             type.classID = game.Hooks.ReadClassID(reader.ReadInt32(), header);
@@ -340,7 +339,6 @@ namespace AnimeStudio
 
             if (m_EnableTypeTree)
             {
-                Logger.Verbose($"File has type tree enabled !!");
                 if (header.m_Version >= SerializedFileFormatVersion.TypeTreeWithHeader)
                 {
                     type.m_Type = ReadTypeTreeWithHeader(reader);
@@ -369,7 +367,7 @@ namespace AnimeStudio
                 }
             }
 
-            Logger.Verbose($"Serialized type info: {type}");
+            Logger.Verbose($"Serialized {(isRefType ? "reference type" : "type")} info: {type}");
             return type;
         }
 
@@ -427,7 +425,6 @@ namespace AnimeStudio
         // every CAB repeats the type trees of its scripts
         private TypeTree TypeTreeBlobRead(FileReader reader)
         {
-            Logger.Verbose($"Attempting to parse blob type tree...");
             int numberOfNodes = reader.ReadInt32();
             int stringBufferSize = reader.ReadInt32();
             Logger.Verbose($"Found {numberOfNodes} nodes and {stringBufferSize} strings");

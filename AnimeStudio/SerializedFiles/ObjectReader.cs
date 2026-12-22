@@ -34,7 +34,7 @@ namespace AnimeStudio
             platform = assetsFile.m_TargetPlatform;
             m_Version = assetsFile.header.m_Version;
 
-            Logger.Verbose($"Initialized reader for {type} object with {m_PathID} in file {assetsFile.fileName} !!");
+            Logger.Verbose($"Reading {type} object with {m_PathID} in file {assetsFile.fileName}, starting from offset 0x{byteStart:X8} with size of 0x{byteSize:X8}");
         }
 
         // BinaryReader reads these straight from the stream, a misread object would run through the whole file
@@ -79,7 +79,6 @@ namespace AnimeStudio
 
         public void Reset()
         {
-            Logger.Verbose($"Resetting reader position to object offset 0x{byteStart:X8}...");
             Position = byteStart;
         }
 

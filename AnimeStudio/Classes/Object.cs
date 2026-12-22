@@ -42,8 +42,6 @@ namespace AnimeStudio
             serializedType = reader.serializedType;
             byteSize = reader.byteSize;
 
-            Logger.Verbose($"Attempting to read object {type} with {m_PathID} in file {assetsFile.fileName}, starting from offset 0x{reader.byteStart:X8} with size of 0x{byteSize:X8} !!");
-
             Layouts.Begin(reader);
             if (!reader.Fields.IsActive && platform == BuildTarget.NoTarget)
             {

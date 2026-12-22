@@ -29,15 +29,23 @@ namespace AnimeStudio
         {
             FullPath = Path.GetFullPath(path);
             FileName = Path.GetFileName(path);
-            FileType = CheckFileType();
-            Logger.Verbose($"File {path} type is {FileType}");
+            FileType = CheckFileType(out var signature);
+            Logger.Verbose($"File {path} type is {FileType}, signature {signature}, starts with {FirstBytes()}");
         }
 
-        private FileType CheckFileType()
+        private string FirstBytes()
         {
-            var signature = this.ReadStringToNull(20);
+            var position = Position;
             Position = 0;
-            Logger.Verbose($"Parsed signature is {signature}");
+            var bytes = ReadBytes((int)Math.Min(Length, 0x26));
+            Position = position;
+            return Convert.ToHexString(bytes);
+        }
+
+        private FileType CheckFileType(out string signature)
+        {
+            signature = this.ReadStringToNull(20);
+            Position = 0;
             switch (signature)
             {
                 case "UnityWeb":
@@ -53,45 +61,37 @@ namespace AnimeStudio
                 return signed;
             }
 
-            Logger.Verbose("signature does not match any of the supported string signatures, attempting to check bytes signatures");
             if (DetectFormat(FormatStage.Early, signature) is { } early)
             {
                 return early;
             }
             byte[] magic = ReadBytes(2);
             Position = 0;
-            Logger.Verbose($"Parsed signature is {Convert.ToHexString(magic)}");
             if (gzipMagic.SequenceEqual(magic))
             {
                 return FileType.GZipFile;
             }
-            Logger.Verbose($"Parsed signature does not match with expected signature {Convert.ToHexString(gzipMagic)}");
             Position = 0x20;
             magic = ReadBytes(6);
             Position = 0;
-            Logger.Verbose($"Parsed signature is {Convert.ToHexString(magic)}");
             if (brotliMagic.SequenceEqual(magic))
             {
                 return FileType.BrotliFile;
             }
-            Logger.Verbose($"Parsed signature does not match with expected signature {Convert.ToHexString(brotliMagic)}");
             if (IsSerializedFile())
             {
                 return FileType.AssetsFile;
             }
             magic = ReadBytes(4);
             Position = 0;
-            Logger.Verbose($"Parsed signature is {Convert.ToHexString(magic)}");
             if (zipMagic.SequenceEqual(magic) || zipSpannedMagic.SequenceEqual(magic))
             {
                 return FileType.ZipFile;
             }
-            Logger.Verbose($"Parsed signature does not match with expected signature {Convert.ToHexString(zipMagic)} or {Convert.ToHexString(zipSpannedMagic)}");
             if (DetectFormat(FormatStage.Late, signature) is { } late)
             {
                 return late;
             }
-            Logger.Verbose($"Parsed signature does not match any of the supported signatures, assuming resource file");
             return FileType.ResourceFile;
         }
 
@@ -121,8 +121,6 @@ namespace AnimeStudio
 
         private bool IsSerializedFile()
         {
-            Logger.Verbose($"Attempting to check if the file is serialized file...");
-
             var fileSize = Length;
             if (fileSize < 20)
             {
@@ -158,7 +156,6 @@ namespace AnimeStudio
                 Logger.Verbose($"Parsed data offset 0x{m_DataOffset:X8} is outside the stream of the size {fileSize}, file might be corrupted, aborting...");
                 return false;
             }
-            Logger.Verbose($"Valid serialized file !!");
             return true;
         }
     }
