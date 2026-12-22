@@ -80,7 +80,7 @@ namespace AnimeStudio.App
         // Apply runs before there is a logger
         public static void LogResults()
         {
-            Logger.Info($"Data folder {ConfigDirectory}{(IsPortable ? ", portable mode" : "")}");
+            Logger.Info($"AnimeStudio v{AppInfo.DisplayVersion}, {AppInfo.Platform}, data folder {ConfigDirectory}{(IsPortable ? ", portable mode" : "")}");
             lock (gate)
             {
                 waiting?.ForEach(x => x());

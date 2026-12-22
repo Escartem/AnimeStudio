@@ -3,13 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Threading;
 
 namespace AnimeStudio
 {
     public static class Logger
     {
-        private static bool _fileLogging;
-
         public static ILogger Default = new DummyLogger();
         public static ILogger File;
 
@@ -24,32 +23,31 @@ namespace AnimeStudio
 
         public static bool FileLogging
         {
-            get => _fileLogging;
+            get => File != null;
             set
             {
-                if (_fileLogging == value)
+                if (value == FileLogging)
                     return;
-                _fileLogging = value;
-                if (_fileLogging)
+                if (!value)
                 {
-                    try
-                    {
-                        File = new FileLogger();
-                    }
-                    catch
-                    {
-                        _fileLogging = false;
-                        Error("log file is already in use, disabling...");
-                        return;
-                    }
+                    (Interlocked.Exchange(ref File, null) as FileLogger)?.Dispose();
+                    return;
                 }
-                else
+                try
                 {
-                    var file = File as FileLogger;
-                    File = null;
-                    file?.Dispose();
+                    File = new FileLogger();
+                }
+                catch (Exception e)
+                {
+                    OnFileError(null, e);
                 }
             }
+        }
+
+        internal static void OnFileError(FileLogger file, Exception e)
+        {
+            Interlocked.CompareExchange(ref File, null, file);
+            Error($"Unable to write the log file, file logging is off: {e.Message}");
         }
 
         public static bool IsVerbose => IsLogged(LoggerEvent.Verbose) && Redirect == null;

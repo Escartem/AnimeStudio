@@ -57,7 +57,7 @@ Everything the app saves and everything you add to it is in one folder, used by 
 | `themes` | Your themes |
 | `layouts` | `.layout` files, one with the name of a built-in file replaces it |
 | `plugins`, `plugin-data` | Plugins and the files they save. `plugins.json` has the ones that are turned off |
-| `logs`, `crashes` | Logs and crash reports |
+| `logs`, `crashes` | Logs and crash reports. `log.txt.gz` is the current log, 7-Zip opens it once the app is closed |
 | `cache` | Temporary files, they can take many GB while a game is loaded. The Loading tab of the Settings panel can put them on another disk |
 
 **Portable mode** : put an `AnimeStudio.settings.json` next to the executable, an empty one with `{}` is enough, and all of this stays next to it instead.
