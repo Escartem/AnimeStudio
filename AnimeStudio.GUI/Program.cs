@@ -1,6 +1,9 @@
 using System;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using Avalonia;
+
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace AnimeStudio.GUI
 {
@@ -11,6 +14,16 @@ namespace AnimeStudio.GUI
         {
             Services.CrashHandler.Install();
             AnimeStudio.App.NativeProbing.Install();
+            try
+            {
+                AnimeStudio.App.NativeProbing.Load("libSkiaSharp", "libHarfBuzzSharp");
+            }
+            catch (DllNotFoundException e)
+            {
+                Services.CrashHandler.NativeMessage(e.Message, "AnimeStudio");
+                Environment.ExitCode = 1;
+                return;
+            }
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             // big asset maps take hundreds of MB, a full collection would freeze the UI
             System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;

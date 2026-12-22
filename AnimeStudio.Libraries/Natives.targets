@@ -20,18 +20,85 @@
 		<Warning Condition="!Exists('$(NativeLibrariesDir)')" Text="No native libraries for $(RuntimeIdentifier) in $(NativeLibrariesDir), run '.\build-natives.ps1 $(RuntimeIdentifier)' (see Building in README.md). Without them there is no audio, Oodle or ACL support." />
 	</Target>
 
-	<!-- SHA-256 of our native libraries, checked by NativeProbing before loading them. -->
-	<Target Name="HashNatives" BeforeTargets="GetAssemblyAttributes">
+	<!-- SHA-256 of the native libraries, ours and the ones of the packages, checked by NativeProbing before loading them. -->
+	<Target Name="HashNatives" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolvePackageAssets">
 		<ItemGroup>
-			<_OwnNative Include="$(NativeLibrariesDir)AnimeStudio.*.dll;$(NativeLibrariesDir)libAnimeStudio.*.so;$(NativeLibrariesDir)libAnimeStudio.*.dylib" />
+			<_Native Include="$(NativeLibrariesDir)*.dll;$(NativeLibrariesDir)*.so;$(NativeLibrariesDir)*.dylib" />
+			<_Native Include="@(NativeCopyLocalItems)" Condition="'%(Extension)' == '.dll' Or '%(Extension)' == '.so' Or '%(Extension)' == '.dylib'" />
 		</ItemGroup>
-		<GetFileHash Files="@(_OwnNative)" Algorithm="SHA256" HashEncoding="hex">
-			<Output TaskParameter="Items" ItemName="_OwnNativeHash" />
+		<GetFileHash Files="@(_Native)" Algorithm="SHA256" HashEncoding="hex">
+			<Output TaskParameter="Items" ItemName="_NativeHash" />
 		</GetFileHash>
 		<ItemGroup>
-			<AssemblyMetadata Include="AnimeStudio.Native:%(_OwnNativeHash.Filename)%(_OwnNativeHash.Extension)" Value="%(_OwnNativeHash.FileHash)" />
+			<AssemblyMetadata Include="AnimeStudio.Native:%(_NativeHash.Filename)%(_NativeHash.Extension)" Value="%(_NativeHash.FileHash)" />
+			<AssemblyMetadata Include="AnimeStudio.SingleFile" Value="true" Condition="'$(PublishSingleFile)' == 'true'" />
 		</ItemGroup>
 	</Target>
+
+	<Target Name="CheckReleasedNatives" AfterTargets="GenerateSingleFileBundle" DependsOnTargets="HashNatives" Condition="'$(PublishSingleFile)' == 'true'">
+		<ItemGroup>
+			<_ReleasedNative Include="@(ResolvedFileToPublish->'%(Filename)%(Extension)')" Condition="'%(Extension)' == '.dll' Or '%(Extension)' == '.so' Or '%(Extension)' == '.dylib'" />
+			<_ReleasedNative Remove="@(_NativeHash->'%(Filename)%(Extension)')" />
+		</ItemGroup>
+		<Error Condition="'@(_ReleasedNative)' != ''" Text="No hash for @(_ReleasedNative), the app would refuse to load it." />
+	</Target>
+
+	<!--
+		Before Main, the runtime itself takes some files next to the exe: a <name>.runtimeconfig.dev.json, which can name DLLs to run,
+		and the system DLLs of System.Private.CoreLib, because it asks for its own folder and then System32.
+		The exe is signed so it can't use them. The host gets a file name that can't exist, CoreLib only asks for System32,
+		and the list of dependencies has no native libraries, their folder would be searched too.
+	-->
+	<Target Name="CloseSingleFile" BeforeTargets="GenerateSingleFileBundle" DependsOnTargets="PrepareForBundle" Condition="'$(PublishSingleFile)' == 'true' And $(RuntimeIdentifier.StartsWith('win'))">
+		<ItemGroup>
+			<_ClosedFile Include="@(FilesToBundle)" Condition="'%(RelativePath)' == '$(PublishedSingleFileName)' Or '%(RelativePath)' == 'System.Private.CoreLib.dll' Or '%(RelativePath)' == '$(ProjectDepsFileName)'" />
+			<FilesToBundle Remove="@(_ClosedFile)" />
+			<FilesToBundle Include="@(_ClosedFile->'$(IntermediateOutputPath)closed\%(Filename)%(Extension)')" />
+		</ItemGroup>
+		<CloseSingleFile Files="@(_ClosedFile)" OutputFolder="$(IntermediateOutputPath)closed\" />
+	</Target>
+
+	<UsingTask TaskName="CloseSingleFile" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+			<OutputFolder ParameterType="System.String" Required="true" />
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System.IO" />
+			<Using Namespace="System.Linq" />
+			<Using Namespace="System.Text" />
+			<Using Namespace="System.Text.RegularExpressions" />
+			<Code Type="Fragment" Language="cs"><![CDATA[
+				var latin = Encoding.GetEncoding(28591);
+				Func<string, string> wide = x => latin.GetString(Encoding.Unicode.GetBytes(x));
+				Directory.CreateDirectory(OutputFolder);
+				if (Files.Length != 3)
+					Log.LogError("Expected the host, CoreLib and the deps.json, found: " + string.Join(", ", Files.Select(x => x.ItemSpec)));
+				foreach (var file in Files)
+				{
+					var data = latin.GetString(File.ReadAllBytes(file.ItemSpec));
+					var output = Path.Combine(OutputFolder, Path.GetFileName(file.ItemSpec));
+					if (output.EndsWith(".json"))
+					{
+						data = Regex.Replace(data, @"""native"":\s*\{(?:[^{}]|\{[^{}]*\})*\}", @"""native"": {}");
+					}
+					else
+					{
+						// CoreLib: DefaultDllImportSearchPaths(AssemblyDirectory | System32), the length and the value of the attribute
+						var host = !output.EndsWith("CoreLib.dll");
+						var from = host ? wide(".runtimeconfig.dev.json\0") : "\x08\x01\x00\x02\x08\x00\x00\x00\x00";
+						var to = host ? wide(".runtimeconfig.dev|json\0") : "\x08\x01\x00\x00\x08\x00\x00\x00\x00";
+						var index = data.IndexOf(from, StringComparison.Ordinal);
+						if (index < 0 || data.IndexOf(from, index + 1, StringComparison.Ordinal) >= 0)
+							Log.LogError(file.ItemSpec + " isn't like the one of older .NET versions, check what the exe loads from its folder before a release");
+						data = data.Replace(from, to);
+					}
+					File.WriteAllBytes(output, latin.GetBytes(data));
+				}
+				Success = !Log.HasLoggedErrors;
+			]]></Code>
+		</Task>
+	</UsingTask>
 
 	<!-- About 100MB of SkiaSharp and HarfBuzz symbols. -->
 	<Target Name="DropNativePdbs" AfterTargets="ResolvePackageAssets">

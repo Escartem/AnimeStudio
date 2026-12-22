@@ -63,7 +63,7 @@ namespace AnimeStudio.GUI.Core
         // in pages, macOS can give free, inactive and speculative ones without swapping
         private static ulong? GetMacOS()
         {
-            using var process = Process.Start(new ProcessStartInfo("vm_stat") { RedirectStandardOutput = true, UseShellExecute = false });
+            using var process = Process.Start(new ProcessStartInfo("/usr/bin/vm_stat") { RedirectStandardOutput = true, UseShellExecute = false });
             var output = process.StandardOutput.ReadToEnd();
             process.WaitForExit(2000);
 

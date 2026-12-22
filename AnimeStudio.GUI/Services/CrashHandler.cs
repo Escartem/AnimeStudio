@@ -128,13 +128,13 @@ namespace AnimeStudio.GUI.Services
         private static partial int MessageBoxW(IntPtr owner, string text, string caption, uint type);
 
         // works without the UI, from any thread
-        private static void NativeMessage(string text)
+        public static void NativeMessage(string text, string title = "AnimeStudio crashed")
         {
             const uint IconError = 0x10, TopMost = 0x40000;
             try
             {
                 if (OperatingSystem.IsWindows())
-                    MessageBoxW(IntPtr.Zero, text, "AnimeStudio crashed", IconError | TopMost);
+                    MessageBoxW(IntPtr.Zero, text, title, IconError | TopMost);
                 else
                     Console.Error.WriteLine(text);
             }

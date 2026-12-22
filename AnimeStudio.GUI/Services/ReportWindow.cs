@@ -36,11 +36,7 @@ namespace AnimeStudio.GUI.Services
             buttons.Children.Add(Button("Copy", async () => await this.CopyAsync(x => x.SetTextAsync(text))));
             if (path != null)
             {
-                buttons.Children.Add(Button("Open folder", async () =>
-                {
-                    if (Path.GetDirectoryName(path) is { } directory)
-                        await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(directory));
-                }));
+                buttons.Children.Add(Button("Open folder", () => AnimeStudio.App.Shell.OpenFolder(Path.GetDirectoryName(path))));
             }
             var closing = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
             if (quit)

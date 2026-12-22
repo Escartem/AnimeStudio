@@ -95,6 +95,17 @@ The version is set in one place, `<AnimeStudioVersion>` in `Directory.Build.prop
 
 Contributions are welcome, whether it's a new game, a fix for an existing one or anything else. Open a PR and it'll get looked at.
 
+## Signing
+
+Build first, then sign the two executables of `dist/<rid>`, `AnimeStudio.exe` and `AnimeStudioConsole.exe` :
+
+```
+.\build.ps1 --win-x64
+signtool sign /a /fd SHA256 /tr <timestamp server> /td SHA256 dist\win-x64\AnimeStudio.exe dist\win-x64\AnimeStudioConsole.exe
+```
+
+Nothing else needs a signature. The executables have the SHA-256 of every library in `bin/` and refuse one that is different, so don't sign or change these files after the build. Other DLLs next to the executables are never loaded, except plugins in portable mode.
+
 ---
 
 # Contributors ✨
