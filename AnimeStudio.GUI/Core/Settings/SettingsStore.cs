@@ -55,11 +55,12 @@ namespace AnimeStudio.GUI.Core
 
         public static bool Save(StudioSettings settings)
         {
+            var path = AppPaths.SettingsFile;
+            // another instance can save at the same time
+            var temp = $"{path}.{Environment.ProcessId}.tmp";
             try
             {
-                var path = AppPaths.SettingsFile;
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                var temp = path + ".tmp";
                 File.WriteAllText(temp, JsonConvert.SerializeObject(settings, jsonSettings));
                 File.Move(temp, path, true);
                 return true;
@@ -67,8 +68,18 @@ namespace AnimeStudio.GUI.Core
             catch (Exception e)
             {
                 Logger.Warning($"Unable to save settings : {e.Message}");
+                TryDelete(temp);
                 return false;
             }
+        }
+
+        private static void TryDelete(string path)
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
 
         public static StudioSettings Clone(StudioSettings settings)
