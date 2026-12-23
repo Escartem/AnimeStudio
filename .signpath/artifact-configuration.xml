@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="AnimeStudio" product-version="${version}">
+      <include path="win-x64/AnimeStudio.exe" />
+      <include path="win-x64/AnimeStudioConsole.exe" />
+      <include path="win-arm64/AnimeStudio.exe" />
+      <include path="win-arm64/AnimeStudioConsole.exe" />
+      <for-each>
+        <authenticode-sign description="AnimeStudio" description-url="https://github.com/Escartem/AnimeStudio" />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

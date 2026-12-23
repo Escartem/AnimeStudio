@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectName.StartsWith(`AnimeStudio`))' == 'true'">
+    <Product>AnimeStudio</Product>
     <Version>$(AnimeStudioVersion)</Version>
     <AssemblyVersion>$(AnimeStudioVersion)</AssemblyVersion>
     <FileVersion>$(AnimeStudioVersion)</FileVersion>

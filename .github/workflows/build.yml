@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - 'master'
+    tags:
+      - 'v*'
     paths-ignore:
       - '**/LICENSE'
       - '**/README.md'
@@ -11,17 +13,54 @@ on:
       - '**/.gitignore'
       - '**/.gitattributes'
   workflow_dispatch:
+    inputs:
+      test_signing:
+        description: Sign with the test certificate of SignPath, nothing is released
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  FRESH: ${{ github.ref_type == 'tag' || inputs.test_signing }}
+
 jobs:
   build:
     runs-on: windows-2022
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
-      - uses: microsoft/setup-msbuild@v2
+          persist-credentials: false
+
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          "version=$(.\version.ps1)" >> $env:GITHUB_OUTPUT
+
+      - name: Check the tag
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if ($env:GITHUB_REF_NAME -cne "v$env:VERSION") { throw "The tag is $env:GITHUB_REF_NAME but Directory.Build.props has $env:VERSION" }
+          $status = gh api "repos/$env:GITHUB_REPOSITORY/compare/master...$env:GITHUB_SHA" --jq .status
+          if ($status -notin 'identical', 'behind') { throw "This commit isn't on master ($status)" }
+
+      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: |
             10.0.x
@@ -44,7 +83,8 @@ jobs:
 
       - name: Restore native libraries
         id: natives
-        uses: actions/cache@v4
+        if: env.FRESH != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: ${{ steps.natives-key.outputs.key }}
           path: |
@@ -55,9 +95,10 @@ jobs:
 
       - name: Setup Zig
         if: steps.natives.outputs.cache-hit != 'true'
-        uses: mlugg/setup-zig@v2
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
           version: 0.17.0
+          use-cache: ${{ env.FRESH != 'true' }}
 
       - name: Setup Ninja
         if: steps.natives.outputs.cache-hit != 'true'
@@ -82,36 +123,139 @@ jobs:
       ### BUILD ###
       #############
 
-      - name: Read version
-        id: version
-        shell: pwsh
-        run: |
-          "version=$(.\version.ps1)" >> $env:GITHUB_OUTPUT
-
       - name: Build Studio
         shell: pwsh
         run: .\build.ps1
 
+      - name: Attest the executables
+        if: github.event.repository.private == false
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*/AnimeStudio.exe
+            dist/*/AnimeStudioConsole.exe
+            dist/linux-*/AnimeStudio
+            dist/linux-*/AnimeStudioConsole
+
       - name: Upload Windows Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: AnimeStudio-v${{ steps.version.outputs.version }}-win-x64-${{ github.sha }}
           path: dist/win-x64
+          if-no-files-found: error
 
       - name: Upload Windows ARM64 Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: AnimeStudio-v${{ steps.version.outputs.version }}-win-arm64-${{ github.sha }}
           path: dist/win-arm64
+          if-no-files-found: error
 
       - name: Upload Linux Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: AnimeStudio-v${{ steps.version.outputs.version }}-linux-x64-${{ github.sha }}
           path: dist/linux-x64
+          if-no-files-found: error
 
       - name: Upload Linux ARM64 Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: AnimeStudio-v${{ steps.version.outputs.version }}-linux-arm64-${{ github.sha }}
           path: dist/linux-arm64
+          if-no-files-found: error
+
+  ###############
+  ### RELEASE ###
+  ###############
+
+  release:
+    needs: build
+    if: github.ref_type == 'tag' || inputs.test_signing
+    runs-on: windows-2022
+    environment: release
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      SIGNING: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: AnimeStudio-v*
+          path: artifacts
+
+      - name: Collect the executables to sign
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          foreach ($rid in 'win-x64', 'win-arm64', 'linux-x64', 'linux-arm64') {
+            Move-Item "artifacts/AnimeStudio-v$env:VERSION-$rid-$env:GITHUB_SHA" "dist/$rid"
+          }
+          foreach ($rid in 'win-x64', 'win-arm64') {
+            New-Item -ItemType Directory -Force "unsigned/$rid" | Out-Null
+            Copy-Item "dist/$rid/*.exe" "unsigned/$rid"
+          }
+
+      - name: Upload the executables to sign
+        id: unsigned
+        if: env.SIGNING == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: to-sign
+          path: unsigned
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Sign
+        if: env.SIGNING == 'true'
+        uses: SignPath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: AnimeStudio
+          signing-policy-slug: ${{ github.ref_type == 'tag' && 'release-signing' || 'test-signing' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          output-artifact-directory: signed
+          wait-for-completion-timeout-in-seconds: 18000
+          parameters: |
+            version: "${{ needs.build.outputs.version }}+${{ github.sha }}"
+
+      - name: Show the test signatures
+        if: github.ref_type != 'tag'
+        shell: pwsh
+        run: |
+          if ($env:SIGNING -ne 'true') { throw 'The variable SIGNPATH_ORGANIZATION_ID is missing' }
+          Get-ChildItem signed -Recurse -Filter *.exe | Get-AuthenticodeSignature | Format-List Path, Status, SignerCertificate, TimeStamperCertificate
+
+      - name: Pack the release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          if ($env:SIGNING -eq 'true') { .\release.ps1 -Signed signed } else { .\release.ps1 -Unsigned }
+
+      - name: Attest the release
+        if: github.ref_type == 'tag' && github.event.repository.private == false
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist/release/SHA256SUMS.txt
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = if ($env:SIGNING -eq 'true') { 'The Windows executables are signed by SignPath Foundation.' } else { "The executables of this release aren't signed." }
+          $files = Get-ChildItem dist/release -File | ForEach-Object FullName
+          gh release create $env:GITHUB_REF_NAME $files --verify-tag --title $env:GITHUB_REF_NAME --generate-notes --notes $notes
+          if ($LASTEXITCODE -ne 0) { throw 'Could not publish the release' }
