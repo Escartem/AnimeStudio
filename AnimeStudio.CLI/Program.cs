@@ -236,7 +236,7 @@ namespace AnimeStudio.CLI
             var exportTexture2D = false;
             var exportMaterial = false;
             var classTypeFilterList = new List<ClassIDType>();
-            foreach (var entry in o.TypeFilter)
+            foreach (var entry in o.TypeFilter.SelectMany(x => x.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
             {
                 var typeStr = entry;
                 try
