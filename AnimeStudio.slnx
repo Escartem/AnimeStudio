@@ -26,6 +26,9 @@
     <Project Path="AnimeStudio.FbxCheck/AnimeStudio.FbxCheck.csproj" />
     <Project Path="AnimeStudio.LayoutCheck/AnimeStudio.LayoutCheck.csproj" />
   </Folder>
+  <Folder Name="/Plugins/">
+    <Project Path="plugins/AssetIndex/AssetIndex.csproj" />
+  </Folder>
   <Folder Name="/Samples/">
     <Project Path="samples/ExamplePlugin/ExamplePlugin.csproj" />
   </Folder>

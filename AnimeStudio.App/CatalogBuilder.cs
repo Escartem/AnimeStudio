@@ -59,11 +59,19 @@ namespace AnimeStudio.App
                 assetsFile.ReleaseSceneRecords();
             var classes = options.BuildScene ? BuildClassStructures(manager, token) : Array.Empty<ClassStructureGroup>();
             manager.ReleaseParkedObjectTables();
-            return new AssetCatalog(rows, scene, classes, productName);
+            return NameContainers(new AssetCatalog(rows, scene, classes, productName));
+        }
+
+        private AssetCatalog NameContainers(AssetCatalog catalog)
+        {
+            if (!options.SkipContainer)
+                ContainerResolver.Update(catalog, context.Game, context.Z3Paths);
+            return catalog;
         }
 
         public AssetCatalog Rebuild(AssetCatalog current, CancellationToken token)
         {
+            ContainerResolver.Restore(current);
             var known = new Dictionary<(SerializedFile, long), AssetRow>(current.Rows.Count);
             foreach (var row in current.Rows)
             {
@@ -88,7 +96,7 @@ namespace AnimeStudio.App
                 }
             }
             rows.AddRange(current.Rows.Where(x => x.IsVirtual));
-            return current.WithRows(rows);
+            return NameContainers(current.WithRows(rows));
         }
 
         private List<AssetRow> BuildRows(AssetsManager manager, CancellationToken token, int index, out string productName,
@@ -267,8 +275,6 @@ namespace AnimeStudio.App
                     Progress.Report(i + 1, containerSources.Count);
                     SetContainers(containerSources[i], finder);
                 }
-                if (context.Game.Hooks.UsesAssetIndex || context.Game.Hooks.UsesHashedContainers)
-                    ContainerResolver.Update(rows, context.Game, context.Z3Paths);
             }
 
             foreach (var assetsFile in manager.assetsFileList)

@@ -52,5 +52,6 @@
 	</ItemGroup>
 
 	<Import Project="..\AnimeStudio.Libraries\Natives.targets" />
+	<Import Project="..\plugins\BuiltIn.targets" />
 
 </Project>

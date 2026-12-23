@@ -29,6 +29,7 @@ namespace AnimeStudio.App
         public SceneGraph Scene { get; }
         public IReadOnlyList<ClassStructureGroup> Classes { get; }
         public string ProductName { get; }
+        public List<NamedRow> Named { get; internal set; } = new();
 
         public NameTree Names => names ??= new NameTree(Scene);
         private NameTree names;

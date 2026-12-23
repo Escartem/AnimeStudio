@@ -72,9 +72,6 @@ namespace AnimeStudio
         // number of files written, null to extract it as usual
         public virtual int? ExtractFile(string path, string outputDirectory) => null;
 
-        // containers are numbers, resolved with an asset index
-        public bool UsesAssetIndex { get; init; }
-
         // containers are hashes, resolved with the z3 path list
         public bool UsesHashedContainers { get; init; }
 

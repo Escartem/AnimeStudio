@@ -148,7 +148,8 @@ namespace AnimeStudio.GUI.ViewModels
         private void ShowLoaded(LoadResult result)
         {
             OnPropertyChanged(nameof(AssembliesText));
-            PluginHost.OnCatalogChanged();
+            foreach (var host in PluginHosts)
+                host.OnCatalogChanged();
             Title = result.Title != null ? $"{BaseTitle} - {result.Title}" : BaseTitle;
             AssetList.OnCatalogChanged();
             SceneHierarchy.OnCatalogChanged();
@@ -287,10 +288,17 @@ namespace AnimeStudio.GUI.ViewModels
             Session.Status.SetStatus(summary);
         }
 
-        public Task OnContainersChangedAsync()
+        // null when another load stopped it, that one names its assets itself
+        internal async Task<int?> ResolveContainersAsync()
         {
-            savedCatalog = null;
-            return AutoSaveStateAsync();
+            var named = 0;
+            if (!await RunTaskAsync(TaskKind.Containers, "Naming the containers", async _ => named = await Session.UpdateContainersAsync()))
+                return null;
+            if (AssetList.Sort != null || AssetList.SearchText.Length > 0)
+                AssetList.ApplyQueryAsync().Forget();
+            else
+                AssetList.RefreshVisible();
+            return named;
         }
 
         [RelayCommand]

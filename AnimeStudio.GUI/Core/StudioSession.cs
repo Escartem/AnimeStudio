@@ -32,7 +32,7 @@ namespace AnimeStudio.GUI.Core
         public StudioSession()
         {
             AppPaths.Apply();
-            PluginManager.Load();
+            PluginManager.Load(typeof(StudioSession).Assembly);
             // plugins can add some, the Game panel needs them for its versions
             Task.Run(() => GameLayout.All).Forget();
             Settings = SettingsStore.Load();
@@ -383,6 +383,7 @@ namespace AnimeStudio.GUI.Core
             var catalog = await Task.Run(() =>
             {
                 var restored = SessionState.Restore(path, Context, token);
+                UpdateContainers(restored);
                 LoadAssemblies(header.Sources.FirstOrDefault()?.Path);
                 _ = restored.Names;
                 return restored;
@@ -402,14 +403,10 @@ namespace AnimeStudio.GUI.Core
             return Task.Run(() => folder != null ? extractor.ExtractFolder(folder, savePath, token) : extractor.ExtractFiles(files, savePath, token), token);
         }
 
-        public Task<int> UpdateContainersAsync() => Task.Run(() =>
-            Settings.SkipContainer ? 0 : ContainerResolver.Update(Catalog.Rows, Game, Context.Z3Paths));
+        private int UpdateContainers(AssetCatalog catalog) =>
+            Settings.SkipContainer ? 0 : ContainerResolver.Update(catalog, Game, Context.Z3Paths);
 
-        public async Task<int> LoadAssetIndexAsync(string path)
-        {
-            await Task.Run(() => ResourceIndex.FromFile(path));
-            return await UpdateContainersAsync();
-        }
+        public Task<int> UpdateContainersAsync() => Task.Run(() => UpdateContainers(Catalog));
 
         public Task ComputeHashesAsync(IReadOnlyList<AssetRow> rows, CancellationToken token) => Task.Run(() =>
         {

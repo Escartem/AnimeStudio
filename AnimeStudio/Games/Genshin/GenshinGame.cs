@@ -10,8 +10,8 @@ namespace AnimeStudio
             registry.AddLayout("hk4e.layout");
             registry.AddFormat(new BlkFormat());
             registry.AddFormat(new MhyFormat());
-            var hooks = new GenshinHooks { UsesAssetIndex = true, StoresRawShaderBlobs = true };
-            registry.Add(new Mhy("GI", "Live", GIMhyShiftRow, GIMhyKey, GIMhyMul, GIExpansionKey, GISBox, GIInitVector, GIInitSeed) { Hooks = new GenshinHooks { LoadsFilesInParallel = true, UsesAssetIndex = true, StoresRawShaderBlobs = true, MayHaveUpdatedGpuPrograms = true }, Family = "Genshin Impact" });
+            var hooks = new GenshinHooks { StoresRawShaderBlobs = true };
+            registry.Add(new Mhy("GI", "Live", GIMhyShiftRow, GIMhyKey, GIMhyMul, GIExpansionKey, GISBox, GIInitVector, GIInitSeed) { Hooks = new GenshinHooks { LoadsFilesInParallel = true, StoresRawShaderBlobs = true, MayHaveUpdatedGpuPrograms = true }, Family = "Genshin Impact" });
             registry.Add(new Mr0k("GI_Pack", "Pack", PackExpansionKey, blockKey: PackBlockKey) { Hooks = new PackHooks(), Family = "Genshin Impact" });
             registry.Add(new Mr0k("GI_CB1", "CBT 1") { Hooks = new MarkHooks(), Family = "Genshin Impact" });
             registry.Add(new Blk("GI_CB2", "CBT 2", GI_CBXExpansionKey, initVector: GI_CBXInitVector, initSeed: GI_CBXInitSeed) { Hooks = hooks, Family = "Genshin Impact" });

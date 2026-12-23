@@ -27,11 +27,13 @@ namespace AnimeStudio.GUI.Core.Tasks
         public static readonly TaskKind SaveOnClose = new("Save state", TaskResource.Assets, TaskResource.None, Modal: true);
         public static readonly TaskKind Export = new("Export", TaskResource.Assets, TaskResource.Output);
         public static readonly TaskKind Plugin = new("Plugin", TaskResource.Assets, TaskResource.None);
+        public static readonly TaskKind PluginAlone = new("Plugin", TaskResource.None, TaskResource.None);
+        public static readonly TaskKind PluginChange = new("Plugin", TaskResource.None, TaskResource.Assets);
         public static readonly TaskKind Hashes = new("Hashes", TaskResource.Assets, TaskResource.None);
         public static readonly TaskKind Extract = new("Extract", TaskResource.Game, TaskResource.Output);
         public static readonly TaskKind CabMap = new("CAB map", TaskResource.None, TaskResource.Maps);
         public static readonly TaskKind BuildMaps = new("Build maps", TaskResource.Game, TaskResource.Maps | TaskResource.Output);
-        public static readonly TaskKind AssetIndex = new("Asset index", TaskResource.None, TaskResource.Maps | TaskResource.Assets);
+        public static readonly TaskKind Containers = new("Containers", TaskResource.None, TaskResource.Assets, Brief: true);
         public static readonly TaskKind AssetMap = new("Asset map", TaskResource.None, TaskResource.Browser);
         public static readonly TaskKind BrowserExport = new("Browser export", TaskResource.Browser | TaskResource.Game, TaskResource.Assets | TaskResource.Output, TaskResource.Assets, Modal: true);
 

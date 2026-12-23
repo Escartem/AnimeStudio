@@ -16,25 +16,30 @@ namespace AnimeStudio.GUI.ViewModels
         public PluginItem(PluginInfo plugin)
         {
             this.plugin = plugin;
-            isEnabled = WasEnabled = plugin.IsEnabled;
+            isEnabled = WasEnabled = plugin.IsEnabled && !plugin.IsBlocked;
         }
 
         public string Name => plugin.Name;
         public string Version => plugin.Version;
         public string Description => plugin.Description;
         public string FileName => plugin.FileName;
+        public string Source => plugin.IsBuiltIn ? "Built in" : plugin.FileName;
+        public bool IsBuiltIn => plugin.IsBuiltIn;
+        public bool CanChange => !plugin.IsBlocked;
         public string Adds => plugin.Error == null ? plugin.Adds : null;
         public string Error => plugin.Error == null ? null : $"Not loaded: {plugin.Error}";
 
         public bool WasEnabled { get; set; }
         [ObservableProperty] private bool isEnabled;
-        public bool NeedsRestart => IsEnabled != plugin.IsEnabled;
+        public bool NeedsRestart => CanChange && IsEnabled != plugin.IsEnabled;
     }
 
     public partial class PluginsViewModel : ToolViewModel
     {
         public IReadOnlyList<PluginItem> Plugins { get; }
-        public bool HasNone => Plugins.Count == 0;
+        public bool HasNone => Plugins.All(x => x.IsBuiltIn);
+        // they were loaded from there by older versions
+        public string OldFolder { get; } = AppPaths.HasPluginsNextToExe ? Path.Combine(AppPaths.BaseDirectory, "plugins") : null;
         [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand))] private bool isChanged;
 
         public PluginsViewModel() : base(ToolIds.Plugins, "Plugins")
@@ -66,7 +71,7 @@ namespace AnimeStudio.GUI.ViewModels
         {
             try
             {
-                PluginManager.SaveEnabled(Plugins.Where(x => x.IsEnabled).Select(x => x.FileName).ToList());
+                PluginManager.SaveEnabled(Plugins.Where(x => x.IsEnabled && x.CanChange).Select(x => x.FileName).ToList());
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -77,6 +82,13 @@ namespace AnimeStudio.GUI.ViewModels
                 plugin.WasEnabled = plugin.IsEnabled;
             RefreshChanges();
             return true;
+        }
+
+        [RelayCommand]
+        private void OpenOldFolder()
+        {
+            OpenFolder();
+            AnimeStudio.App.Shell.OpenFolder(OldFolder);
         }
 
         [RelayCommand]

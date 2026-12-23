@@ -36,6 +36,8 @@ namespace AnimeStudio.GUI.Views
         {
             base.OnDataContextChanged(e);
             TaskList.DataContext = ViewModel?.Tasks;
+            if (ViewModel != null)
+                PluginMenus.Attach(MainMenu, ViewModel.PluginHosts);
         }
         private IInputElement lastFocused;
 

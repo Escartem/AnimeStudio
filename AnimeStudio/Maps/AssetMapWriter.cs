@@ -13,6 +13,7 @@ namespace AnimeStudio
     {
         private readonly MapBuildRequest request;
         private readonly string path;
+        private readonly IContainerNames names;
         private readonly List<AssetEntry> entries;
         private FileStream tempEntries;
         private XmlWriter xml;
@@ -22,11 +23,12 @@ namespace AnimeStudio
         {
             this.request = request;
             path = Path.Combine(request.AssetMapDirectory, request.AssetMapName);
+            names = ContainerNames.For(request.Game);
             Directory.CreateDirectory(request.AssetMapDirectory);
             var types = request.AssetMapTypes;
             if (types == ExportListType.None)
                 Logger.Info("No export list type has been selected, counting assets only...");
-            if (request.Game.Hooks.UsesAssetIndex || types.HasFlag(ExportListType.JSON))
+            if (names != null || types.HasFlag(ExportListType.JSON))
             {
                 entries = new List<AssetEntry>();
                 return;
@@ -69,8 +71,8 @@ namespace AnimeStudio
 
         private void WriteEntries()
         {
-            if (request.Game.Hooks.UsesAssetIndex)
-                UpdateContainers();
+            if (names?.GetFinder() is { } finder)
+                UpdateContainers(finder);
             var types = request.AssetMapTypes;
             if (types.HasFlag(ExportListType.XML))
             {
@@ -93,15 +95,12 @@ namespace AnimeStudio
             }
         }
 
-        // containers are hashes of the paths in the asset index
-        private void UpdateContainers()
+        private void UpdateContainers(ContainerFinder finder)
         {
             Logger.Info("Updating Containers...");
             foreach (var entry in entries)
             {
-                if (!int.TryParse(entry.Container, out var hash) || !uint.TryParse(Path.GetFileNameWithoutExtension(entry.Source), out var id))
-                    continue;
-                var container = ResourceIndex.GetContainer(id, unchecked((uint)hash));
+                var container = finder(entry.Container, entry.Source);
                 if (string.IsNullOrEmpty(container))
                     continue;
                 entry.Container = container;

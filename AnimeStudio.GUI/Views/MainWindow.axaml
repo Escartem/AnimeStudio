@@ -156,11 +156,6 @@
                 <Separator />
                 <MenuItem Header="Asset Map" IsEnabled="False" />
                 <MenuItem Icon="{StaticResource CodiconSearch}" Header="Open Asset Browser" Command="{Binding ShowToolCommand}" CommandParameter="AssetBrowser" />
-                <Separator />
-                <MenuItem Header="Asset Index" IsEnabled="False" />
-                <MenuItem Icon="{StaticResource CodiconGithub}" Header="Load from GitHub..." Command="{Binding ShowToolCommand}" CommandParameter="AssetIndex"
-                          ToolTip.Tip="Genshin Impact only: restores the asset paths of the Container column" />
-                <MenuItem Icon="{StaticResource CodiconFolderOpened}" Header="Load from file..." Command="{Binding AssetIndex.LoadFileCommand}" />
             </MenuItem>
 
             <MenuItem Header="_View">
@@ -172,7 +167,6 @@
                 <MenuItem Icon="{StaticResource CodiconFileCode}" Header="Dump" Command="{Binding ShowToolCommand}" CommandParameter="Dump" />
                 <MenuItem Icon="{StaticResource CodiconOutput}" Header="Log" Command="{Binding ShowToolCommand}" CommandParameter="Log" />
                 <MenuItem Icon="{StaticResource CodiconSearch}" Header="Asset Browser" Command="{Binding ShowToolCommand}" CommandParameter="AssetBrowser" />
-                <MenuItem Icon="{StaticResource CodiconGithub}" Header="Asset Index" Command="{Binding ShowToolCommand}" CommandParameter="AssetIndex" />
                 <MenuItem Icon="{StaticResource CodiconSettingsGear}" Header="Settings" Command="{Binding ShowToolCommand}" CommandParameter="Settings" />
                 <MenuItem Icon="{StaticResource CodiconGame}" Header="Game" Command="{Binding ShowToolCommand}" CommandParameter="Game" />
                 <MenuItem Icon="{StaticResource CodiconLibrary}" Header="Plugins" Command="{Binding ShowToolCommand}" CommandParameter="Plugins" />

@@ -11,14 +11,18 @@
             </StackPanel>
             <TextBlock Classes="note" Margin="0,0,8,0" Text="This list is read when AnimeStudio starts, new or removed files show at the next start." VerticalAlignment="Center" />
         </DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="8,8,8,0" IsVisible="{Binding OldFolder, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Button DockPanel.Dock="Right" Content="Open both folders" Command="{Binding OpenOldFolderCommand}" VerticalAlignment="Center" Margin="8,0,0,0" />
+            <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="The plugins next to AnimeStudio aren't loaded anymore, move them to the plugins folder." />
+        </DockPanel>
         <Panel>
             <TextBlock Classes="hint" IsVisible="{Binding HasNone}" TextWrapping="Wrap" TextAlignment="Center" Margin="16"
-                       Text="No plugin. Put their DLLs in the plugins folder, they are loaded at the next start. They run with the same rights as the app, only use ones you trust." />
+                       Text="No other plugin. Put their DLLs in the plugins folder, they are loaded at the next start. They run with the same rights as the app, only use ones you trust." />
             <ScrollViewer>
                 <ItemsControl ItemsSource="{Binding Plugins}" Margin="8,4">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:PluginItem">
-                            <CheckBox IsChecked="{Binding IsEnabled}" VerticalContentAlignment="Top" Margin="0,4">
+                            <CheckBox IsChecked="{Binding IsEnabled}" IsEnabled="{Binding CanChange}" VerticalContentAlignment="Top" Margin="0,4">
                                 <StackPanel>
                                     <TextBlock>
                                         <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Version, Mode=OneWay}" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
@@ -28,7 +32,7 @@
                                                IsVisible="{Binding Adds, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource AppLogErrorBrush}"
                                                IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                    <TextBlock Text="{Binding FileName}" FontSize="11" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
+                                    <TextBlock Text="{Binding Source}" FontSize="11" Foreground="{DynamicResource AppSubtleForegroundBrush}" />
                                 </StackPanel>
                             </CheckBox>
                         </DataTemplate>

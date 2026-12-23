@@ -1,0 +1,15 @@
+<Project>
+
+	<!-- The plugins that are inside of the exes, PluginManager.Load reads them from the resources. -->
+	<ItemGroup>
+		<ProjectReference Include="$(MSBuildThisFileDirectory)AssetIndex\AssetIndex.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="BuiltInPlugin" />
+	</ItemGroup>
+
+	<!-- The path of a DLL is only known once its project is built. -->
+	<Target Name="EmbedBuiltInPlugins" DependsOnTargets="ResolveProjectReferences" BeforeTargets="AssignTargetPaths">
+		<ItemGroup>
+			<EmbeddedResource Include="@(BuiltInPlugin)" LogicalName="AnimeStudio.Plugins.%(Filename)%(Extension)" Type="Non-Resx" WithCulture="false" />
+		</ItemGroup>
+	</Target>
+
+</Project>

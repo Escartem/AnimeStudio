@@ -208,6 +208,17 @@
         <Setter Property="Margin" Value="20,0,0,4" />
     </Style>
 
+    <Style Selector="Border.notice">
+        <Setter Property="Background" Value="{DynamicResource AppMenuBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppAccentBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="Margin" Value="8,8,8,48" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
     <Style Selector="TextBlock.hint">
         <Setter Property="Foreground" Value="{DynamicResource AppSubtleForegroundBrush}" />
         <Setter Property="HorizontalAlignment" Value="Center" />

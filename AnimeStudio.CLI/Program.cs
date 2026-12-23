@@ -28,7 +28,7 @@ namespace AnimeStudio.CLI
             NativeProbing.Install();
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             AppPaths.Apply();
-            PluginManager.Load();
+            PluginManager.Load(typeof(Program).Assembly);
             LoadSettings();
             CommandLine.Init(args);
         }
@@ -106,9 +106,18 @@ namespace AnimeStudio.CLI
                     MiHoYoBinData.Key = o.Key;
                 }
 
-                if (o.AIFile != null && game.Hooks.UsesAssetIndex)
+                if (o.AIFile != null)
                 {
-                    ResourceIndex.FromFile(o.AIFile.FullName);
+                    if (!ContainerNames.Any)
+                    {
+                        Logger.Error("--ai_file is read by the Asset Index plugin, which is turned off or was not loaded");
+                        Environment.ExitCode = 1;
+                        return;
+                    }
+                    if (ContainerNames.For(game) is { } names)
+                        names.Load(o.AIFile.FullName);
+                    else
+                        Logger.Warning($"--ai_file isn't used for {game.Name}");
                 }
 
                 if ((o.DummyDllFolder?.FullName ?? AssemblyLoader.FindGameFolder(o.Input.FullName)) is { } dllFolder)

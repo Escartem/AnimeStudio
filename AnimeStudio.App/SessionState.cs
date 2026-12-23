@@ -110,10 +110,14 @@ namespace AnimeStudio.App
 
                     writer.Write(catalog.ProductName ?? string.Empty);
                     writer.Write(catalog.Rows.Count);
+                    var named = 0;
                     for (var i = 0; i < catalog.Rows.Count; i++)
                     {
                         Step();
-                        WriteRow(writer, catalog.Rows[i], fileIndex);
+                        var row = catalog.Rows[i];
+                        // as it is in the game files, the paths are looked up again after a restore
+                        var original = named < catalog.Named.Count && catalog.Named[named].Row == row ? catalog.Named[named++] : new NamedRow(row, row.Container, null);
+                        WriteRow(writer, row, original.Name ?? row.Name, original.Container, fileIndex);
                     }
 
                     catalog.Scene.Write(writer, x => fileIndex.TryGetValue(x, out var index) ? index : -1, () => Step());
@@ -209,23 +213,23 @@ namespace AnimeStudio.App
             return new Header(game, gameVersion.Length > 0 ? gameVersion : null, title, saved, appVersion, fileCount, rowCount, sources);
         }
 
-        private static void WriteRow(BinaryWriter writer, AssetRow row, Dictionary<SerializedFile, int> fileIndex)
+        private static void WriteRow(BinaryWriter writer, AssetRow row, string name, string container, Dictionary<SerializedFile, int> fileIndex)
         {
             writer.Write(row.IsVirtual);
             if (row.IsVirtual)
             {
-                writer.Write(row.Name ?? string.Empty);
+                writer.Write(name ?? string.Empty);
                 writer.Write((int)row.Type);
                 writer.Write(row.ExternalPath ?? string.Empty);
                 writer.Write(row.FullSize);
-                writer.Write(row.Container ?? string.Empty);
+                writer.Write(container ?? string.Empty);
                 return;
             }
             writer.Write(row.SourceFile != null && fileIndex.TryGetValue(row.SourceFile, out var index) ? index : -1);
             writer.Write((int)row.Type);
             writer.Write(row.PathID);
-            writer.Write(row.Name ?? string.Empty);
-            writer.Write(row.Container ?? string.Empty);
+            writer.Write(name ?? string.Empty);
+            writer.Write(container ?? string.Empty);
             writer.Write(row.FullSize);
             writer.Write(row.Index);
             writer.Write(row.SceneNode);

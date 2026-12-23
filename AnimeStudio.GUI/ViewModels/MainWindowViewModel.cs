@@ -34,14 +34,13 @@ namespace AnimeStudio.GUI.ViewModels
         public DumpViewModel Dump { get; }
         public LogViewModel Log { get; }
         public AssetBrowserViewModel AssetBrowser { get; }
-        public AssetIndexViewModel AssetIndex { get; }
         public SettingsViewModel SettingsPanel { get; }
         public GameViewModel Game { get; }
         public PluginsViewModel Plugins { get; }
         public AboutViewModel About { get; }
         public IReadOnlyList<PluginPanelViewModel> PluginPanels { get; }
         public bool HasPluginPanels => PluginPanels.Count > 0;
-        internal PluginHost PluginHost { get; }
+        internal IReadOnlyList<PluginHost> PluginHosts { get; }
 
         private const string ReadyText = "Ready to go";
 
@@ -122,14 +121,13 @@ namespace AnimeStudio.GUI.ViewModels
             Dump = new DumpViewModel(session);
             Log = new LogViewModel(session);
             AssetBrowser = new AssetBrowserViewModel(session);
-            AssetIndex = new AssetIndexViewModel(session);
             SettingsPanel = new SettingsViewModel(session);
             Game = new GameViewModel(session);
             Plugins = new PluginsViewModel();
             About = new AboutViewModel(session);
-            PluginHost = new PluginHost(this);
-            PluginPanels = PluginManager.Panels.DistinctBy(x => x.Id).Select(x => new PluginPanelViewModel(x, PluginHost)).ToList();
-            Tools = new ToolViewModel[] { SceneHierarchy, NameHierarchy, AssetList, AssetClasses, Preview, Dump, Log, AssetBrowser, AssetIndex, SettingsPanel, Game, Plugins, About }.Concat(PluginPanels).ToArray();
+            PluginHosts = PluginManager.Loaded.Select(x => new PluginHost(this, x)).ToList();
+            PluginPanels = PluginHosts.SelectMany(x => x.Panels).DistinctBy(x => x.Id).ToList();
+            Tools = new ToolViewModel[] { SceneHierarchy, NameHierarchy, AssetList, AssetClasses, Preview, Dump, Log, AssetBrowser, SettingsPanel, Game, Plugins, About }.Concat(PluginPanels).ToArray();
 
             foreach (var tool in Tools)
                 tool.Shell = this;
@@ -139,13 +137,16 @@ namespace AnimeStudio.GUI.ViewModels
             {
                 Preview.Show(row);
                 Dump.Show(row);
-                PluginHost.OnSelected(row);
+                foreach (var host in PluginHosts)
+                    host.OnSelected(row);
             };
             Log.Cleared += () => ErrorCount = 0;
             Game.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(GameViewModel.ShortName))
-                    AssetIndex.OnGameChanged();
+                if (e.PropertyName != nameof(GameViewModel.ShortName))
+                    return;
+                foreach (var host in PluginHosts)
+                    host.OnGameChanged();
             };
 
             RefreshRecentLoads();
@@ -158,6 +159,11 @@ namespace AnimeStudio.GUI.ViewModels
 
             statusTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) => PollStatus());
             statusTimer.Start();
+            Dispatcher.UIThread.Post(() =>
+            {
+                foreach (var host in PluginHosts)
+                    host.Start();
+            }, DispatcherPriority.Background);
         }
 
         private void ApplyLayout(DockLayoutState state)

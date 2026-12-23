@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Version>$(AnimeStudioVersion)</Version>
+		<DebugType>embedded</DebugType>
+		<DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+	</PropertyGroup>
+
+	<!-- AnimeStudio has these, they must not be copied next to the plugin. -->
+	<ItemGroup>
+		<ProjectReference Include="..\..\AnimeStudio\AnimeStudio.csproj" Private="false" ExcludeAssets="runtime" />
+		<ProjectReference Include="..\..\AnimeStudio.App\AnimeStudio.App.csproj" Private="false" ExcludeAssets="runtime" />
+		<PackageReference Include="Avalonia" Version="12.1.3" ExcludeAssets="runtime" />
+		<PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" ExcludeAssets="runtime" />
+	</ItemGroup>
+
+</Project>

@@ -15,7 +15,6 @@ namespace AnimeStudio.GUI.ViewModels
         public const string Dump = "Dump";
         public const string Log = "Log";
         public const string AssetBrowser = "AssetBrowser";
-        public const string AssetIndex = "AssetIndex";
         public const string Settings = "Settings";
         public const string Game = "Game";
         public const string Plugins = "Plugins";

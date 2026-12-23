@@ -26,6 +26,8 @@ From there, load a file or a folder, browse the list, and export what you want. 
 
 For big dumps there's the Asset Browser, it builds a map of everything in a game install so you can search it without loading the whole thing every time. Maps can be saved as message pack or json, relocated to a different install folder, and two of them can be loaded side by side to see what changed between versions.
 
+Genshin Impact files only have hashes instead of asset paths. **Maps > Selected asset index** downloads the known paths of a version of the game and puts them in the Container column. This is a plugin that comes with the app, and you can write your own.
+
 The CLI takes the same options as flags, with an input and an output path :
 
 ```
