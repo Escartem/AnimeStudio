@@ -50,9 +50,9 @@ Copyright (c) 2024-2026 Escartem
 
 | Library | Copyright |
 |---|---|
-| ACL wrappers from before v2 (`AnimeStudio.ACL`) | Copyright (c) 2024 Razmoth, Copyright (c) 2025-2026 hrothgar |
-| Animation Compression Library and RTM (`AnimeStudio.ACL/*/acl`, `*/rtm`) | Copyright (c) 2018 Nicholas Frechette & Animation Compression Library contributors |
-| spdlog (`AnimeStudio.ACL/AnimeStudio.ACL.ZZZV2/spdlog`) | Copyright (c) 2015-present Gabi Melman & spdlog contributors |
+| ACL wrappers from before v2 (`AnimeStudio.Libraries/AnimeStudio.ACL`) | Copyright (c) 2024 Razmoth, Copyright (c) 2025-2026 hrothgar |
+| Animation Compression Library and RTM (`AnimeStudio.Libraries/AnimeStudio.ACL/*/acl`, `*/rtm`) | Copyright (c) 2018 Nicholas Frechette & Animation Compression Library contributors |
+| spdlog (`AnimeStudio.Libraries/AnimeStudio.ACL/AnimeStudio.ACL.ZZZV2/spdlog`) | Copyright (c) 2015-present Gabi Melman & spdlog contributors |
 | Avalonia, Avalonia.Controls.DataGrid, AvaloniaEdit | Copyright (c) 2013-2026 The AvaloniaUI Project |
 | Dock | Copyright (c) Wiesław Šoltés |
 | CommunityToolkit.Mvvm | Copyright (c) .NET Foundation and Contributors |
@@ -96,7 +96,7 @@ SOFTWARE.
 
 | Library | Copyright |
 |---|---|
-| Ooz decompressor (`AnimeStudio.Ooz/kraken.cpp` and the files it uses) | Copyright (C) 2016 Powzix |
+| Ooz decompressor (`AnimeStudio.Libraries/AnimeStudio.Ooz/kraken.cpp` and the files it uses) | Copyright (C) 2016 Powzix |
 
 AnimeStudio loads it as a separate library (`AnimeStudio.Ooz.dll` / `libAnimeStudio.Ooz.so`),
 and its source is in this repository. The license text is at
@@ -177,8 +177,8 @@ are scaled to 16px. The license text is at https://creativecommons.org/licenses/
 
 | Library | Terms |
 |---|---|
-| vgmstream (`AnimeStudio.Audio/vgmstream`) | ISC-style license, Copyright (c) 2008-2025 Adam Gashlin, Fastelbja, Ronny Elfert, bnnm, Christopher Snowhill, NicknineTheEagle, bxaimc, Thealexbarney, CyberBotX, EdnessP, et al, see `COPYING` in the submodule |
-| miniaudio (`AnimeStudio.Audio/miniaudio`) | Public domain or MIT-0, at your choice, see `LICENSE` in the submodule |
+| vgmstream (`AnimeStudio.Libraries/AnimeStudio.Audio/vgmstream`) | ISC-style license, Copyright (c) 2008-2025 Adam Gashlin, Fastelbja, Ronny Elfert, bnnm, Christopher Snowhill, NicknineTheEagle, bxaimc, Thealexbarney, CyberBotX, EdnessP, et al, see `COPYING` in the submodule |
+| miniaudio (`AnimeStudio.Libraries/AnimeStudio.Audio/miniaudio`) | Public domain or MIT-0, at your choice, see `LICENSE` in the submodule |
 | Portable.BouncyCastle | Bouncy Castle license (MIT style), Copyright (c) 2000-2021 Legion of the Bouncy Castle Inc., see https://www.bouncycastle.org/csharp/licence.html |
-| Ooz compressor (`AnimeStudio.Ooz/compr_*.cpp`) | Marked by its author as not GPL and usable for educational purposes only |
-| Autodesk FBX SDK, linked into `AnimeStudio.FBXNative`, and its `libfbxsdk.so` shipped with the Linux build | Autodesk FBX SDK license agreement (redistributable component) |
+| Ooz compressor (`AnimeStudio.Libraries/AnimeStudio.Ooz/compr_*.cpp`) | Marked by its author as not GPL and usable for educational purposes only |
+| Autodesk FBX SDK, linked into `AnimeStudio.FBXNative`, which only ships with win-x64 | Autodesk FBX SDK license agreement (redistributable component) |

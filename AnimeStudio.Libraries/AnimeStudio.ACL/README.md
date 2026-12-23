@@ -17,8 +17,8 @@ The C# side is `AnimeStudio.Utility/ACL/ACL.cs`. Every function takes 16 byte al
 
 ## One namespace per part
 
-The four ACL copies are different versions that all live in the `acl` and `rtm` namespaces. Linked into one library as they are, the linker keeps a single copy of every inline function they share by name, and the parts then silently run each other's code. So each part is compiled with the namespaces renamed (`acl=acl_mhy`, `rtm=rtm_mhy`, and so on for `sr`, `db` and `zzzv2`), and the helper types of each wrapper are local to its file. A new part needs the same, or two parts sharing an ACL version end up mixing their code.
+The four ACL copies are different versions with the same `acl` and `rtm` namespaces. When inline functions have the same name, the linker only keeps one of them, and a part could run the code of another one without any error. So each part is compiled with its namespaces renamed (`acl=acl_mhy`, `rtm=rtm_mhy`, and the same for `sr`, `db` and `zzzv2`), and the helper types of each wrapper are local to its file. A new part needs this too.
 
 ## Not built
 
-`AnimeStudio.ACL.ZZZ` is unused: ZZZ decodes through the DB part, its stock ACL 2.1-wip copy rejects newer clips. The per-part `.vcxproj`, `.rc` and `dllmain.cpp` of ZZZV2 are left from when each part was its own library.
+`AnimeStudio.ACL.ZZZ` isn't used, its stock ACL 2.1-wip rejects newer clips and ZZZ goes through the DB part. The `.vcxproj` and `.rc` in the folder of each part aren't used either, and neither is the `dllmain.cpp` of ZZZV2.

@@ -44,10 +44,10 @@
 	</Target>
 
 	<!--
-		Before Main, the runtime itself takes some files next to the exe: a <name>.runtimeconfig.dev.json, which can name DLLs to run,
-		and the system DLLs of System.Private.CoreLib, because it asks for its own folder and then System32.
-		The exe is signed so it can't use them. The host gets a file name that can't exist, CoreLib only asks for System32,
-		and the list of dependencies has no native libraries, their folder would be searched too.
+		Before Main, the runtime loads files next to the exe: a <name>.runtimeconfig.dev.json, which can name DLLs to run,
+		and system DLLs, because System.Private.CoreLib looks in its own folder before System32. A signed exe must not do that.
+		So the host looks for a file name that can't exist, CoreLib only looks in System32, and the deps.json lists no native
+		libraries because their folder would be searched too.
 	-->
 	<Target Name="CloseSingleFile" BeforeTargets="GenerateSingleFileBundle" DependsOnTargets="PrepareForBundle" Condition="'$(PublishSingleFile)' == 'true' And $(RuntimeIdentifier.StartsWith('win'))">
 		<ItemGroup>

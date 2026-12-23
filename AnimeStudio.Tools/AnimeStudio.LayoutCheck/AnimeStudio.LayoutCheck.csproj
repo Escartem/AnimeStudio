@@ -8,10 +8,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\AnimeStudio.App\AnimeStudio.App.csproj" />
+		<ProjectReference Include="..\..\AnimeStudio.App\AnimeStudio.App.csproj" />
 	</ItemGroup>
 
 	<!-- The block files of the hoyo games need Oodle. -->
-	<Import Project="..\AnimeStudio.Libraries\Natives.targets" />
+	<Import Project="..\..\AnimeStudio.Libraries\Natives.targets" />
 
 </Project>

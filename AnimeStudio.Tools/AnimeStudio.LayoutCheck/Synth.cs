@@ -64,7 +64,7 @@ namespace AnimeStudio.LayoutCheck
             var unityFilter = Option(args, "--unity", null)?.Split(',');
             if (record != null)
                 Directory.CreateDirectory(record);
-            var reviewed = Option(args, "--accepted", golden ?? record ?? Path.Combine("tools", "typetrees", "golden"));
+            var reviewed = Option(args, "--accepted", golden ?? record ?? Path.Combine("AnimeStudio.Tools", "AnimeStudio.TT", "golden"));
             runawayPath = Path.Combine(record ?? golden ?? reviewed, "runaway.txt");
             if (File.Exists(runawayPath))
                 runaways = File.ReadAllLines(runawayPath).ToHashSet();

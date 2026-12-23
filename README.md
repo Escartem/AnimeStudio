@@ -83,7 +83,7 @@ The native libraries are not in the repo and not built by that script. Build the
 | Project | Output | What it does |
 | --- | --- | --- |
 | `AnimeStudio.Ooz` | `AnimeStudio.Ooz` | Kraken / Mermaid / Leviathan decompression |
-| `AnimeStudio.ACL` | `AnimeStudio.ACL` | Animation decompression, every ACL version the games use in one library (see `AnimeStudio.ACL/README.md`) |
+| `AnimeStudio.ACL` | `AnimeStudio.ACL` | Animation decompression, every ACL version the games use in one library (see `AnimeStudio.Libraries/AnimeStudio.ACL/README.md`) |
 | `AnimeStudio.Audio` | `AnimeStudio.Audio` | Audio decoding (vgmstream) and playback (miniaudio) |
 | `AnimeStudio.FBXNative` | `AnimeStudio.FBXNative` | Legacy FBX export through the Autodesk FBX SDK 2020.3.7, win-x64 only (the other platforms use the built-in FBX writer) |
 | `AnimeStudio.HLSLDecompiler` | `AnimeStudio.HLSLDecompiler` | Shader decompilation, Windows only |

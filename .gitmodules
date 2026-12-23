@@ -1,6 +1,6 @@
 [submodule "AnimeStudio.Audio/vgmstream"]
-	path = AnimeStudio.Audio/vgmstream
+	path = AnimeStudio.Libraries/AnimeStudio.Audio/vgmstream
 	url = https://github.com/vgmstream/vgmstream.git
 [submodule "AnimeStudio.Audio/miniaudio"]
-	path = AnimeStudio.Audio/miniaudio
+	path = AnimeStudio.Libraries/AnimeStudio.Audio/miniaudio
 	url = https://github.com/mackron/miniaudio.git

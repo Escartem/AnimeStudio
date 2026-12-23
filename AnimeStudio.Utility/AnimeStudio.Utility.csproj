@@ -14,9 +14,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\AnimeStudio.PInvoke\AnimeStudio.PInvoke.csproj" />
-    <ProjectReference Include="..\AnimeStudio.FBXWrapper\AnimeStudio.FBXWrapper.csproj" />
-    <ProjectReference Include="..\AnimeStudio.FbxExport\AnimeStudio.FbxExport.csproj" />
+    <ProjectReference Include="..\AnimeStudio.Libraries\AnimeStudio.PInvoke\AnimeStudio.PInvoke.csproj" />
+    <ProjectReference Include="..\AnimeStudio.Libraries\AnimeStudio.FBXWrapper\AnimeStudio.FBXWrapper.csproj" />
+    <ProjectReference Include="..\AnimeStudio.Libraries\AnimeStudio.FbxExport\AnimeStudio.FbxExport.csproj" />
     <ProjectReference Include="..\AnimeStudio\AnimeStudio.csproj" />
   </ItemGroup>
 

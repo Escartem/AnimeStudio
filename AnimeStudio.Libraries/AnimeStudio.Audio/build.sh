@@ -12,5 +12,5 @@ case "$(uname -s)-$(uname -m)" in
     Darwin-x86_64) rid=osx-x64; lib=libAnimeStudio.Audio.dylib ;;
     *) echo "unsupported platform"; exit 1 ;;
 esac
-mkdir -p ../AnimeStudio.Libraries/$rid
-cp build/$lib ../AnimeStudio.Libraries/$rid/
+mkdir -p ../$rid
+cp build/$lib ../$rid/

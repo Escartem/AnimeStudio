@@ -39,7 +39,7 @@
 using namespace acl;
 
 // Part of AnimeStudio.ACL with the other wrappers, only the exports are visible outside of this file. They have a
-// DB_ prefix, see AnimeStudio.ACL/README.md.
+// DB_ prefix, see AnimeStudio.Libraries/AnimeStudio.ACL/README.md.
 // GI and ZZZ both decode through it.
 namespace
 {

@@ -54,7 +54,7 @@ namespace AnimeStudio.App
         private static string Count(int count, string what) => count == 0 ? null : $"{count} {what}{(count == 1 ? "" : "s")}";
     }
 
-    // plugins/Name.dll, or plugins/Name/Name.dll with the DLLs it needs. The built-in ones are resources, see plugins/BuiltIn.targets.
+    // plugins/Name.dll, or plugins/Name/Name.dll with the DLLs it needs. The built-in ones are resources, see AnimeStudio.Plugins/BuiltIn.targets.
     public static class PluginManager
     {
         private const string ResourcePrefix = "AnimeStudio.Plugins.";

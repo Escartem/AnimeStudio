@@ -4,36 +4,30 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Folder Name="/ACL/">
-    <Project Path="AnimeStudio.ACL/AnimeStudio.ACL.vcxproj" Id="7c3be153-8a31-4a11-8371-a37937c59239">
+  <Folder Name="/AnimeStudio.Libraries/">
+    <Project Path="AnimeStudio.Libraries/AnimeStudio.ACL/AnimeStudio.ACL.vcxproj" Id="7c3be153-8a31-4a11-8371-a37937c59239">
+      <Build Project="false" />
+    </Project>
+    <Project Path="AnimeStudio.Libraries/AnimeStudio.PInvoke/AnimeStudio.PInvoke.csproj" />
+    <Project Path="AnimeStudio.Libraries/AnimeStudio.FBXNative/AnimeStudio.FBXNative.vcxproj" Id="11ea25a3-ed68-40ee-a9d0-7fde3b583027">
+      <Build Project="false" />
+    </Project>
+    <Project Path="AnimeStudio.Libraries/AnimeStudio.FBXWrapper/AnimeStudio.FBXWrapper.csproj" />
+    <Project Path="AnimeStudio.Libraries/AnimeStudio.FbxExport/AnimeStudio.FbxExport.csproj" />
+    <Project Path="AnimeStudio.Libraries/AnimeStudio.Audio/AnimeStudio.Audio.vcxproj" Id="4b91088d-9986-544a-bc45-ec5ab2ef6636">
+      <Build Project="false" />
+    </Project>
+    <Project Path="AnimeStudio.Libraries/AnimeStudio.Ooz/AnimeStudio.Ooz.vcxproj" Id="b6748219-a0e7-46bb-ae38-5343961cb36a">
       <Build Project="false" />
     </Project>
   </Folder>
-  <Folder Name="/Libraries/">
-    <Project Path="AnimeStudio.FBXNative/AnimeStudio.FBXNative.vcxproj" Id="11ea25a3-ed68-40ee-a9d0-7fde3b583027">
-      <Build Project="false" />
-    </Project>
-    <Project Path="AnimeStudio.FBXWrapper/AnimeStudio.FBXWrapper.csproj" />
-    <Project Path="AnimeStudio.FbxExport/AnimeStudio.FbxExport.csproj" />
-    <Project Path="AnimeStudio.Audio/AnimeStudio.Audio.vcxproj" Id="4b91088d-9986-544a-bc45-ec5ab2ef6636">
-      <Build Project="false" />
-    </Project>
-    <Project Path="AnimeStudio.Ooz/AnimeStudio.Ooz.vcxproj" Id="b6748219-a0e7-46bb-ae38-5343961cb36a">
-      <Build Project="false" />
-    </Project>
+  <Folder Name="/AnimeStudio.Tools/">
+    <Project Path="AnimeStudio.Tools/AnimeStudio.FbxCheck/AnimeStudio.FbxCheck.csproj" />
+    <Project Path="AnimeStudio.Tools/AnimeStudio.LayoutCheck/AnimeStudio.LayoutCheck.csproj" />
   </Folder>
-  <Folder Name="/Tools/">
-    <Project Path="AnimeStudio.FbxCheck/AnimeStudio.FbxCheck.csproj" />
-    <Project Path="AnimeStudio.LayoutCheck/AnimeStudio.LayoutCheck.csproj" />
-  </Folder>
-  <Folder Name="/Plugins/">
-    <Project Path="plugins/AssetIndex/AssetIndex.csproj" />
-  </Folder>
-  <Folder Name="/Samples/">
-    <Project Path="samples/ExamplePlugin/ExamplePlugin.csproj" />
-  </Folder>
-  <Folder Name="/Misc/">
-    <Project Path="AnimeStudio.PInvoke/AnimeStudio.PInvoke.csproj" />
+  <Folder Name="/AnimeStudio.Plugins/">
+    <Project Path="AnimeStudio.Plugins/AssetIndex/AssetIndex.csproj" />
+    <Project Path="AnimeStudio.Plugins/ExamplePlugin/ExamplePlugin.csproj" />
   </Folder>
   <Project Path="AnimeStudio.App/AnimeStudio.App.csproj" />
   <Project Path="AnimeStudio.CLI/AnimeStudio.CLI.csproj" />

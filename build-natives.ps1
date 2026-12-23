@@ -16,12 +16,13 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $libraries = Join-Path $PSScriptRoot 'AnimeStudio.Libraries'
+$audio = Join-Path $libraries 'AnimeStudio.Audio'
 $windowsFbxSdk = 'C:\Program Files\Autodesk\FBX\FBX SDK\2020.3.7'
 
 $windowsProjects = [ordered]@{
-    'Ooz'       = 'AnimeStudio.Ooz\AnimeStudio.Ooz.vcxproj'
-    'ACL'       = 'AnimeStudio.ACL\AnimeStudio.ACL.vcxproj'
-    'FBXNative' = 'AnimeStudio.FBXNative\AnimeStudio.FBXNative.vcxproj'
+    'Ooz'       = 'AnimeStudio.Libraries\AnimeStudio.Ooz\AnimeStudio.Ooz.vcxproj'
+    'ACL'       = 'AnimeStudio.Libraries\AnimeStudio.ACL\AnimeStudio.ACL.vcxproj'
+    'FBXNative' = 'AnimeStudio.Libraries\AnimeStudio.FBXNative\AnimeStudio.FBXNative.vcxproj'
 }
 $zigTargets = 'Ooz', 'ACL', 'Audio'
 $known = @($windowsProjects.Keys) + 'Audio'
@@ -76,10 +77,10 @@ function Build-Windows {
     if (Wanted 'Audio') {
         Require cmake 'Install CMake (https://cmake.org) or the Visual Studio CMake component'
         Write-Host 'win-x64: Audio' -ForegroundColor Cyan
-        $build = Join-Path $PSScriptRoot 'AnimeStudio.Audio\build'
-        git -C (Join-Path $PSScriptRoot 'AnimeStudio.Audio') submodule update --init vgmstream miniaudio
+        $build = Join-Path $audio 'build'
+        git -C $audio submodule update --init vgmstream miniaudio
         if ($Clean -and (Test-Path $build)) { Remove-Item $build -Recurse -Force }
-        cmake -S AnimeStudio.Audio -B $build -G 'Visual Studio 17 2022' -A x64
+        cmake -S $audio -B $build -G 'Visual Studio 17 2022' -A x64
         if ($LASTEXITCODE -ne 0) { throw 'Audio configure failed for win-x64' }
         cmake --build $build --config Release
         if ($LASTEXITCODE -ne 0) { throw 'Audio failed for win-x64' }
@@ -93,15 +94,15 @@ function Build-Zig([string]$rid) {
     Require cmake 'Install CMake (https://cmake.org)'
     Require ninja 'Install Ninja (https://ninja-build.org)'
     Require zig "Install Zig (https://ziglang.org), it cross compiles the $rid libraries on any host"
-    if (-not (Test-Path (Join-Path $PSScriptRoot 'AnimeStudio.Audio\vgmstream\src'))) {
-        git -C (Join-Path $PSScriptRoot 'AnimeStudio.Audio') submodule update --init vgmstream miniaudio
+    if (-not (Test-Path (Join-Path $audio 'vgmstream\src'))) {
+        git -C $audio submodule update --init vgmstream miniaudio
     }
 
     Push-Location $libraries
     try {
-        $configure = @('--preset', $rid)
-        if ($Clean) { $configure += '--fresh' }
-        cmake @configure
+        # cmake --fresh would keep the caches of the downloaded libraries, which have the old path if the repo was moved.
+        if ($Clean -and (Test-Path "build\$rid")) { Remove-Item "build\$rid" -Recurse -Force }
+        cmake --preset $rid
         if ($LASTEXITCODE -ne 0) { throw "CMake configure failed for $rid" }
 
         $targets = @($zigTargets | Where-Object { Wanted $_ })
@@ -112,7 +113,6 @@ function Build-Zig([string]$rid) {
         if ($targets.Count -eq 0) { return }
 
         $build = @('--build', '--preset', $rid)
-        if ($Clean) { $build += '--clean-first' }
         if ($Library.Count -gt 0) { $build += '--target'; $build += ($targets | ForEach-Object { "AnimeStudio.$_" }) }
         Write-Host "${rid}: $($targets -join ', ')" -ForegroundColor Cyan
         cmake @build

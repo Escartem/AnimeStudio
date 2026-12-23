@@ -1,4 +1,6 @@
 dist/*
+work/*
+AnimeStudio.Tools/AnimeStudio.TT/*
 saved_transformation_options.xml
 
 ## Ignore Visual Studio temporary files, build results, and
@@ -340,7 +342,7 @@ ASALocalRun/
 # BeatPulse healthcheck temp database
 healthchecksdb
 
-AnimeStudio.Audio/build/
+AnimeStudio.Libraries/AnimeStudio.Audio/build/
 
 AnimeStudio.Libraries/build/
 

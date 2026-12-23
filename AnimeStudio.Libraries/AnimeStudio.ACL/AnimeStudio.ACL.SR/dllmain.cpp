@@ -32,7 +32,7 @@ using namespace acl;
 using namespace acl::uniformly_sampled;
 
 // Part of AnimeStudio.ACL with the other wrappers, only the exports are visible outside of this file. They have a
-// SR_ prefix, see AnimeStudio.ACL/README.md.
+// SR_ prefix, see AnimeStudio.Libraries/AnimeStudio.ACL/README.md.
 namespace
 {
 struct SRDecompressionSettings : public DefaultDecompressionSettings

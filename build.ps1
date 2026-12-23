@@ -17,7 +17,7 @@ function Reset-Dir([string]$path) {
             Remove-Item $path -Recurse -Force -ErrorAction Stop
         } catch {
             # The folder can be locked by Explorer or a running app, only clear it then.
-            Write-Warning "Could not remove '$path' wholesale; clearing contents. $_"
+            Write-Warning "Could not remove '$path', deleting what is in it. $_"
             Get-ChildItem $path -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
         }
     }

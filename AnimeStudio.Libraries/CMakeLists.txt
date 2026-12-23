@@ -3,7 +3,6 @@ project(AnimeStudio.Natives C CXX)
 
 # Native libraries for every runtime except win-x64, which uses the vcxproj files. See CMakePresets.json.
 
-set(AS_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(AS_OUTPUT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${AS_RID} CACHE PATH "Where the built libraries go")
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -17,7 +16,7 @@ if(WIN32)
 endif()
 add_link_options($<$<CONFIG:Release>:-s>)
 
-set(OOZ_DIR ${AS_ROOT}/AnimeStudio.Ooz)
+set(OOZ_DIR ${CMAKE_CURRENT_SOURCE_DIR}/AnimeStudio.Ooz)
 add_library(AnimeStudio.Ooz SHARED
     ${OOZ_DIR}/bitknit.cpp
     ${OOZ_DIR}/compr_entropy.cpp
@@ -36,12 +35,12 @@ target_include_directories(AnimeStudio.Ooz PRIVATE ${OOZ_DIR} ${OOZ_DIR}/simde)
 target_compile_options(AnimeStudio.Ooz PRIVATE -w)
 
 # Every ACL copy uses the acl and rtm namespaces, so each part renames them. Otherwise the linker keeps one copy of the
-# inline functions they share and the parts run each other's code. See AnimeStudio.ACL/README.md.
+# inline functions they share and the parts run each other's code. See AnimeStudio.Libraries/AnimeStudio.ACL/README.md.
 add_library(AnimeStudio.ACL SHARED)
 set_target_properties(AnimeStudio.ACL PROPERTIES LINKER_LANGUAGE CXX)
 function(as_acl_part name std source)
     string(TOLOWER ${name} low)
-    set(dir ${AS_ROOT}/AnimeStudio.ACL/AnimeStudio.ACL.${name})
+    set(dir ${CMAKE_CURRENT_SOURCE_DIR}/AnimeStudio.ACL/AnimeStudio.ACL.${name})
     add_library(acl_${low} OBJECT ${dir}/${source})
     target_compile_features(acl_${low} PRIVATE cxx_std_${std})
     target_compile_definitions(acl_${low} PRIVATE NDEBUG _AS_DLL acl=acl_${low} rtm=rtm_${low})
@@ -61,5 +60,5 @@ if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
     target_compile_options(acl_sr PRIVATE -mavx2 -mfma)
 endif()
 
-add_subdirectory(${AS_ROOT}/AnimeStudio.Audio audio)
+add_subdirectory(AnimeStudio.Audio audio)
 set_target_properties(AnimeStudio.Audio PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${AS_OUTPUT_DIR} RUNTIME_OUTPUT_DIRECTORY ${AS_OUTPUT_DIR} PREFIX "${CMAKE_SHARED_LIBRARY_PREFIX}")
