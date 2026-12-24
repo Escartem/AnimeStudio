@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    # major | minor | patch, or an explicit version like 1.2.0
+    # major | minor | patch, or an explicit version like 1.2.0 or 1.2.0-beta.1
     [Parameter(Position = 0)]
     [string]$Version,
 
@@ -27,11 +27,10 @@ if (-not $Version) {
 }
 
 function Get-Parts([string]$value) {
-    $parsed = [version]::new()
-    if (-not [version]::TryParse($value, [ref]$parsed) -or $parsed.Build -lt 0) {
-        throw "'$value' is not a major.minor.patch version"
+    if ($value -cnotmatch '^(\d+)\.(\d+)\.(\d+)(-(alpha|beta|rc)\.\d+)?$') {
+        throw "'$value' is not a version like 1.2.0 or 1.2.0-beta.1"
     }
-    return @($parsed.Major, $parsed.Minor, $parsed.Build)
+    return @([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
 }
 
 $parts = Get-Parts $current

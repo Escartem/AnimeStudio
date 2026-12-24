@@ -7,8 +7,8 @@
   <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectName.StartsWith(`AnimeStudio`))' == 'true'">
     <Product>AnimeStudio</Product>
     <Version>$(AnimeStudioVersion)</Version>
-    <AssemblyVersion>$(AnimeStudioVersion)</AssemblyVersion>
-    <FileVersion>$(AnimeStudioVersion)</FileVersion>
+    <AssemblyVersion>$(AnimeStudioVersion.Split('-')[0])</AssemblyVersion>
+    <FileVersion>$(AnimeStudioVersion.Split('-')[0])</FileVersion>
     <InformationalVersion>$(AnimeStudioVersion)</InformationalVersion>
     <DebugType>embedded</DebugType>
   </PropertyGroup>

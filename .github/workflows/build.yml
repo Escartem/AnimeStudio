@@ -257,5 +257,7 @@ jobs:
         run: |
           $notes = if ($env:SIGNING -eq 'true') { 'The Windows executables are signed by SignPath Foundation.' } else { "The executables of this release aren't signed." }
           $files = Get-ChildItem dist/release -File | ForEach-Object FullName
-          gh release create $env:GITHUB_REF_NAME $files --verify-tag --title $env:GITHUB_REF_NAME --generate-notes --notes $notes
+          # v2.0.0-beta.1 is a pre-release, it doesn't become the latest one
+          $prerelease = "--prerelease=$("$env:VERSION".Contains('-').ToString().ToLowerInvariant())"
+          gh release create $env:GITHUB_REF_NAME $files --verify-tag $prerelease --title $env:GITHUB_REF_NAME --generate-notes --notes $notes
           if ($LASTEXITCODE -ne 0) { throw 'Could not publish the release' }
