@@ -7,6 +7,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\AnimeStudio.Libraries\AnimeStudio.ShaderDecompiler\AnimeStudio.ShaderDecompiler.csproj" />
 		<ProjectReference Include="..\AnimeStudio.Utility\AnimeStudio.Utility.csproj" />
 		<ProjectReference Include="..\AnimeStudio\AnimeStudio.csproj" />
 	</ItemGroup>

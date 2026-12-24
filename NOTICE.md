@@ -106,7 +106,7 @@ https://www.gnu.org/licenses/gpl-3.0.html.
 
 | Library | Copyright |
 |---|---|
-| CSspv (`AnimeStudio.Utility/CSspv`) | Copyright (c) 2017, Matthäus G. Chajdas |
+| CSspv (`AnimeStudio.Libraries/AnimeStudio.ShaderDecompiler/CSspv`) | Copyright (c) 2017, Matthäus G. Chajdas |
 
 ```
 Redistribution and use in source and binary forms, with or without
