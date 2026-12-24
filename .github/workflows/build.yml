@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'master'
+      - 'release/v2'
     tags:
       - 'v*'
     paths-ignore:
@@ -55,8 +56,10 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           if ($env:GITHUB_REF_NAME -cne "v$env:VERSION") { throw "The tag is $env:GITHUB_REF_NAME but Directory.Build.props has $env:VERSION" }
-          $status = gh api "repos/$env:GITHUB_REPOSITORY/compare/master...$env:GITHUB_SHA" --jq .status
-          if ($status -notin 'identical', 'behind') { throw "This commit isn't on master ($status)" }
+          $branch = 'master', 'release/v2' | Where-Object { (gh api "repos/$env:GITHUB_REPOSITORY/compare/$_...$env:GITHUB_SHA" --jq .status) -in 'identical', 'behind' }
+          if (-not $branch) { throw "This commit isn't on master or release/v2" }
+          Write-Host "Releasing $env:GITHUB_REF_NAME from $branch"
+          exit 0
 
       - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
       - name: Setup .NET SDK
@@ -259,5 +262,11 @@ jobs:
           $files = Get-ChildItem dist/release -File | ForEach-Object FullName
           # v2.0.0-beta.1 is a pre-release, it doesn't become the latest one
           $prerelease = "--prerelease=$("$env:VERSION".Contains('-').ToString().ToLowerInvariant())"
-          gh release create $env:GITHUB_REF_NAME $files --verify-tag $prerelease --title $env:GITHUB_REF_NAME --generate-notes --notes $notes
+          gh release view $env:GITHUB_REF_NAME --json tagName 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            # made by hand, it only gets the files. One that has the same name is never replaced.
+            gh release upload $env:GITHUB_REF_NAME $files
+          } else {
+            gh release create $env:GITHUB_REF_NAME $files --verify-tag $prerelease --title $env:GITHUB_REF_NAME --generate-notes --notes $notes
+          }
           if ($LASTEXITCODE -ne 0) { throw 'Could not publish the release' }
