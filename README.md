@@ -12,7 +12,8 @@ It comes as a GUI and a CLI, both in the same download. The GUI is what you want
 
 # How do I download this ?
 
-- **[.NET 10 Build](https://nightly.link/Escartem/AnimeStudio/workflows/build/master/AnimeStudio-net10.zip)** ✨
+- **[Latest stable build](https://github.com/Escartem/AnimeStudio/releases/latest)** ✨
+- **[Latest build](https://nightly.link/Escartem/AnimeStudio/workflows/build/master/AnimeStudio-net10.zip)** 
 
 The build is Windows x64 only and needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet) installed. Unzip anywhere and run `AnimeStudio.exe` (GUI) or `AnimeStudioConsole.exe` (CLI).
 
@@ -20,13 +21,7 @@ The build is Windows x64 only and needs the [.NET 10 Desktop Runtime](https://do
 
 # How do I use this ?
 
-Pick your game in the game selector first, then load a file or a folder. This matters because each game has its own decryption, loading with the wrong one selected will either fail or give you garbage. There are over 50 entries in that list, including separate ones for closed beta versions, so take the one that matches the build your files come from.
-
-From there, load a file or a folder, browse the list, and export what you want. Assets can be filtered by type, by name or by container path, and previewed before exporting for most types.
-
-For big dumps there's the Asset Browser, it builds a map of everything in a game install so you can search it without loading the whole thing every time. Maps can be saved as message pack or json, relocated to a different install folder, and two of them can be loaded side by side to see what changed between versions.
-
-Genshin Impact files only have hashes instead of asset paths. **Maps > Selected asset index** downloads the known paths of a version of the game and puts them in the Container column. This is a plugin that comes with the app, and you can write your own.
+Pick your game in the game selector first, then load a file or a folder.
 
 The CLI takes the same options as flags, with an input and an output path :
 
@@ -34,37 +29,11 @@ The CLI takes the same options as flags, with an input and an output path :
 AnimeStudioConsole.exe <input> <output> --game GI --types Texture2D,Sprite --export_type convert
 ```
 
-Useful flags are `--game`, `--types`, `--names` and `--containers` for filtering, `--group_assets` for the output folder layout, `--map_op` and `--map_type` for building asset maps, and `--silent` to keep it quiet. Run it without arguments for the full list. The other options (image format, FBX export, types to export...) are in [AnimeStudioConsole.config](AnimeStudio.CLI/AnimeStudioConsole.config) with their defaults : to change some, put a file with this name and only these lines in the [data folder](#where-are-my-files-).
+Useful flags are `--game`, `--types`, `--names` and `--containers` for filtering, `--group_assets` for the output folder layout, `--map_op` and `--map_type` for building asset maps, and `--silent` to keep it quiet. Run it without arguments for the full list. The other options (image format, FBX export, types to export...) are in [AnimeStudioConsole.config](AnimeStudio.CLI/AnimeStudioConsole.config) with their defaults : to change some, put a file with this name and only these lines in the data folder.
 
 The GUI has a dark and a light theme, and every `.astheme` file in the `themes` folder adds one.
 
 The [official wiki](https://github.com/Escartem/AnimeStudio/wiki) goes into detail on all of this. If something isn't covered there, look at the [original tutorial by Modder4869](https://gist.github.com/Modder4869/0f5371f8879607eb95b8e63badca227e) or the [original readme](https://github.com/RazTools/Studio/blob/main/README.md). Otherwise [join the discord](https://discord.gg/fzRdtVh) and ask there !
-
----
-
-# Where are my files ?
-
-Everything the app saves and everything you add to it is in one folder, used by the GUI, the CLI and every version you download. To update, start the new version and it's all there.
-
-- **Windows** : `%APPDATA%\AnimeStudio`
-- **Linux** : `~/.config/AnimeStudio`
-
-**Open data folder** in the Debug tab of the Settings panel opens it.
-
-| Name | What is in it |
-| --- | --- |
-| `AnimeStudio.settings.json` | The settings |
-| `AnimeStudioConsole.config` | Options of the CLI, only if you made one |
-| `Maps`, `States` | CAB maps and saved sessions |
-| `themes` | Your themes |
-| `layouts` | `.layout` files, one with the name of a built-in file replaces it |
-| `plugins`, `plugin-data` | Plugins and the files they save. `plugins.json` has the ones that are turned off |
-| `logs`, `crashes` | Logs and crash reports. `log.txt.gz` is the current log, 7-Zip opens it once the app is closed |
-| `cache` | Temporary files, they can take many GB while a game is loaded. The Loading tab of the Settings panel can put them on another disk |
-
-**Portable mode** : put an `AnimeStudio.settings.json` next to the executable, an empty one with `{}` is enough, and all of this stays next to it instead.
-
-Older versions had some of these folders next to the executable. When you unzip a new version over an old one, your themes and layouts are copied the first time it starts. Plugins aren't, move the ones you trust to the new `plugins` folder.
 
 ---
 
@@ -80,26 +49,12 @@ Clone with `--recurse-submodules` (or run `git submodule update --init` afterwar
 
 The native libraries are not in the repo and not built by that script. Build them once with `build-natives.ps1` before the first `dotnet build`, and again when you touch their sources; they go into `AnimeStudio.Libraries/<rid>`, which is ignored by git. The build warns when they're missing, and the app then runs without audio, Oodle, ACL and HLSL support. The CI builds them too and caches them, keyed on their sources, so a release only rebuilds them when they change.
 
-| Project | Output | What it does |
-| --- | --- | --- |
-| `AnimeStudio.Ooz` | `AnimeStudio.Ooz` | Kraken / Mermaid / Leviathan decompression |
-| `AnimeStudio.ACL` | `AnimeStudio.ACL` | Animation decompression, every ACL version the games use in one library (see `AnimeStudio.Libraries/AnimeStudio.ACL/README.md`) |
-| `AnimeStudio.Audio` | `AnimeStudio.Audio` | Audio decoding (vgmstream) and playback (miniaudio) |
-| `AnimeStudio.FBXNative` | `AnimeStudio.FBXNative` | Legacy FBX export through the Autodesk FBX SDK 2020.3.7, win-x64 only (the other platforms use the built-in FBX writer) |
-| `AnimeStudio.HLSLDecompiler` | `AnimeStudio.HLSLDecompiler` | Shader decompilation, Windows only |
-
-`build-natives.ps1` rebuilds them : `.\build-natives.ps1` for everything, `.\build-natives.ps1 win-x64`, `win-arm64`, `linux-x64` or `linux-arm64` for one platform, `.\build-natives.ps1 win-x64 Ooz,ACL` for some libraries, `-Clean` to rebuild from scratch.
+To builds them : `.\build-natives.ps1` for everything, `.\build-natives.ps1 win-x64`, `win-arm64`, `linux-x64` or `linux-arm64` for one platform, `.\build-natives.ps1 win-x64 Ooz,ACL` for some libraries, `-Clean` to rebuild from scratch.
 
 - **Windows** : each library is also its own project in the solution (excluded from the solution build) and outputs straight into `AnimeStudio.Libraries/win-x64`, `AnimeStudio.Audio` is built with CMake. FBXNative is skipped when the FBX SDK isn't installed.
 - **ARM64 and Linux** : the `win-arm64`, `linux-x64` and `linux-arm64` CMake presets of `AnimeStudio.Libraries` build into `AnimeStudio.Libraries/<rid>`, with Zig as the compiler on any host. HLSL is only built for `win-arm64`, and FBXNative for none of them.
 
 The version is set in one place, `<AnimeStudioVersion>` in `Directory.Build.props`, and every .NET project follows it (the native libraries keep their own). `.\version.ps1` shows it, `.\version.ps1 patch` / `minor` / `major` or `.\version.ps1 1.2.0` changes it, and `-Commit` or `-Tag` also commits and tags `v1.2.0`.
-
-Contributions are welcome, whether it's a new game, a fix for an existing one or anything else. Open a PR and it'll get looked at.
-
-## Releases
-
-Pushes to `master` are built by the CI, and a `v*` tag makes a release.
 
 ---
 
@@ -169,4 +124,4 @@ The native side is built on other people's work :
 
 # License
 
-The code written for v2 (the new GUI, `AnimeStudio.App` and `AnimeStudio.Audio`) is under the [AnimeStudio License](LICENSE): free to use, modify and share, as long as you credit this project and don't sell it or monetize it through ads or paid access. The code inherited from AssetStudio and earlier AnimeStudio versions stays under the MIT License, and the libraries above keep their own licenses (ooz is GPL 3.0, the FBX SDK is under Autodesk's terms). [NOTICE.md](NOTICE.md) lists what is under which license.
+The code written for v2 is under the [AnimeStudio License](LICENSE): free to use, modify and share, as long as you credit this project and don't sell it or monetize it through ads or paid access. The code inherited from AssetStudio and earlier AnimeStudio versions stays under the MIT License, and the libraries above keep their own licenses (ooz is GPL 3.0, the FBX SDK is under Autodesk's terms). [NOTICE.md](NOTICE.md) lists what is under which license.
