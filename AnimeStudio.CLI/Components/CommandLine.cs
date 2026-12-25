@@ -217,7 +217,7 @@ namespace AnimeStudio.CLI
             };
             AIFile = new Option<FileInfo>("--ai_file")
             {
-                Description = "Specify asset_index json file path (to recover GI containers)."
+                Description = "Asset index with the original paths of the containers, for GI and ZZZ. For ZZZ the one picked in the GUI is used without it."
             };
             DummyDllFolder = new Option<DirectoryInfo>("--dummy_dlls")
             {

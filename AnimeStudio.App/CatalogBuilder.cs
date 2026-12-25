@@ -65,7 +65,7 @@ namespace AnimeStudio.App
         private AssetCatalog NameContainers(AssetCatalog catalog)
         {
             if (!options.SkipContainer)
-                ContainerResolver.Update(catalog, context.Game, context.Z3Paths);
+                ContainerResolver.Update(catalog, context.Game);
             return catalog;
         }
 

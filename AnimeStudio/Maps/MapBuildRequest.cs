@@ -19,8 +19,6 @@ namespace AnimeStudio
         public string AssetMapName { get; init; }
         public ExportListType AssetMapTypes { get; init; }
         public bool OnlyExportable { get; init; } = true;
-        // for containers stored as hashes
-        public IReadOnlyDictionary<ulong, string> ContainerPaths { get; init; }
 
         public ClassIDType[] TypeFilters { get; init; }
         public Regex[] NameFilters { get; init; }

@@ -29,12 +29,12 @@ namespace AnimeStudio
         private readonly CancellationTokenRegistration stop;
         private MapFile current;
 
-        private MapFileReader(MapBuildRequest request, CancellationToken token)
+        private MapFileReader(MapBuildRequest request, ContainerFinder finder, CancellationToken token)
         {
             this.request = request;
             this.token = token;
             manager = new AssetsManager { SkipProcess = true, Game = request.Game, SpecifyUnityVersion = request.UnityVersion, SpecifyGameVersion = request.GameVersion };
-            scanner = new AssetMapScanner(manager, request, token);
+            scanner = new AssetMapScanner(manager, request, finder, token);
             stop = token.Register(manager.Abort);
         }
 
@@ -42,6 +42,7 @@ namespace AnimeStudio
         {
             // the crypto of some games keeps global state
             var threads = request.Game.Hooks.LoadsFilesInParallel ? Math.Clamp(AssetsManager.LoadThreads, 1, Math.Max(files.Length, 1)) : 1;
+            var finder = request.BuildAssetMap ? ContainerNames.For(request.Game)?.GetFinder() : null;
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
             var gate = new object();
             var done = new Dictionary<int, MapFile>();
@@ -81,7 +82,7 @@ namespace AnimeStudio
             {
                 try
                 {
-                    using var reader = new MapFileReader(request, stop.Token);
+                    using var reader = new MapFileReader(request, finder, stop.Token);
                     Logger.Redirect = reader;
                     Progress.RouteTo(null, null);
                     while (true)

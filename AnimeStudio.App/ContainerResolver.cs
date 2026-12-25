@@ -6,31 +6,17 @@ namespace AnimeStudio.App
     // what the row had before it got its path, Name is null when only the container changed
     public readonly record struct NamedRow(AssetRow Row, string Container, string Name);
 
-    // ZZZ uses the Z3 asset index, other games the names of a plugin
     public static class ContainerResolver
     {
-        public static int Update(AssetCatalog catalog, Game game, Dictionary<ulong, string> z3Paths)
+        public static int Update(AssetCatalog catalog, Game game)
         {
             Restore(catalog);
-            var isZZZ = game.Hooks.UsesHashedContainers;
             var finder = ContainerNames.For(game)?.GetFinder();
-            if (catalog.Rows.Count == 0 || !isZZZ && finder == null)
+            if (catalog.Rows.Count == 0 || finder == null)
                 return 0;
 
             Logger.Info("Updating Containers...");
-            var updated = 0;
-            if (isZZZ)
-            {
-                foreach (var asset in catalog.Rows)
-                {
-                    if (!ulong.TryParse(asset.Container, out var hash) || !z3Paths.TryGetValue(hash, out var z3Path))
-                        continue;
-                    asset.Container = z3Path;
-                    updated++;
-                }
-            }
-            if (finder != null)
-                updated += Name(catalog, finder);
+            var updated = Name(catalog, finder);
             Logger.Info("Updated !!");
             return updated;
         }

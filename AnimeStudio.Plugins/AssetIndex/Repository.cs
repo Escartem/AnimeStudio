@@ -10,48 +10,38 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace AssetIndex
 {
-    // Coverage: how many of the paths are known, in percent.
-    // Files: more than one when the JSON is over the 100 MB that GitHub allows, they only have to be joined.
-    // Size and Source are 0 and null until the list of files of the repository is known.
-    public sealed record RemoteVersion(string Version, double Coverage, string[] Files, long Size = 0, string Source = null);
+    // Files: more than one when the JSON is over the 100 MB that GitHub allows, they only have to be joined
+    public sealed record RemoteVersion(string Version, double? Coverage, string[] Files, long Size = 0, string Source = null);
 
-    // github.com/14eyes/gi-asset-indexes
     public sealed class Repository
     {
-        public const string Name = "github.com/14eyes/gi-asset-indexes";
-
         // it only gives up when nothing comes anymore, slow connections need minutes
         private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
         private static readonly HttpClient client = new() { Timeout = Timeout.InfiniteTimeSpan, DefaultRequestHeaders = { { "User-Agent", "AnimeStudio" } } };
 
-        public string FilesUrl { get; init; } = "https://raw.githubusercontent.com/14eyes/gi-asset-indexes/master/";
+        public string Name { get; }
+        public string FilesUrl { get; init; }
         // 60 requests per hour are allowed, this one has all the files
-        public string TreeUrl { get; init; } = "https://api.github.com/repos/14eyes/gi-asset-indexes/git/trees/master?recursive=1";
+        public string TreeUrl { get; init; }
 
-        private sealed record IndexEntry(string MappedPath, string[] MappedParts, string Version, double Coverage);
-
-        // the newest first
-        public async Task<List<RemoteVersion>> GetVersionsAsync()
+        // "owner/name"
+        public Repository(string name, string branch)
         {
-            var entries = JsonConvert.DeserializeObject<List<IndexEntry>>(await GetTextAsync(FilesUrl + "version-index.json"));
-            return entries
-                // it becomes a file name
-                .Where(x => !string.IsNullOrEmpty(x.Version) && x.Version.IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
-                .Select(x => new RemoteVersion(x.Version, x.Coverage, x.MappedParts is { Length: > 0 } ? x.MappedParts : new[] { x.MappedPath }))
-                .DistinctBy(x => x.Version)
-                .Reverse()
-                .ToList();
+            Name = "github.com/" + name;
+            FilesUrl = $"https://raw.githubusercontent.com/{name}/{branch}/";
+            TreeUrl = $"https://api.github.com/repos/{name}/git/trees/{branch}?recursive=1";
         }
+
+        public Task<string> GetTextAsync(string file) => ReadTextAsync(FilesUrl + file);
 
         public async Task<List<RemoteVersion>> AddFilesAsync(List<RemoteVersion> versions)
         {
-            var files = JObject.Parse(await GetTextAsync(TreeUrl))["tree"]
+            var files = JObject.Parse(await ReadTextAsync(TreeUrl))["tree"]
                 .Where(x => (string)x["type"] == "blob")
                 .ToDictionary(x => (string)x["path"], x => (Size: (long)x["size"], Hash: (string)x["sha"]));
             return versions.ConvertAll(x => x.Files.All(files.ContainsKey)
@@ -100,7 +90,7 @@ namespace AssetIndex
             return string.Join(" ", hashes);
         }
 
-        private static async Task<string> GetTextAsync(string url)
+        private static async Task<string> ReadTextAsync(string url)
         {
             using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             async Task<string> Read()

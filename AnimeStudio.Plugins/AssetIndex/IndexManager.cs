@@ -29,7 +29,7 @@ namespace AssetIndex
         public bool IsLoaded { get; internal set; }
         public bool HasUpdate => IsDownloaded && Remote?.Source != null && !string.IsNullOrEmpty(Source) && Source != Remote.Source;
 
-        public string Coverage => Remote != null ? $"{Remote.Coverage:0.#} %" : "-";
+        public string Coverage => Remote?.Coverage is { } coverage ? $"{coverage:0.#} %" : "-";
         public string RemoteSize => Remote is { Size: > 0 } ? SizeOf(Remote.Size) : "-";
         public string LocalSize => DiskSize is { } size ? SizeOf(size) : "-";
         public string State => this switch
@@ -50,16 +50,16 @@ namespace AssetIndex
         internal void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
     }
 
-    // Everything runs on the UI thread except for GetFinder, and Load which is for the CLI.
+    // The indexes of one game. Everything runs on the UI thread except for GetFinder, and Load which is for the CLI.
     public sealed class IndexManager : IContainerNames
     {
         private const string Extension = ".index";
         private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(1);
-        private static readonly string[] games = { "GI", "GI_CB2", "GI_CB3", "GI_CB3Pre" };
 
         private sealed class Settings
         {
             public string Selected { get; set; }
+            public bool OldFileRead { get; set; }
             public DateTime Checked { get; set; }
             public List<RemoteVersion> Versions { get; set; } = new();
         }
@@ -68,8 +68,11 @@ namespace AssetIndex
         private Settings settings = new();
         private volatile IndexFile loaded;
         private IndexItem loading;
+        private bool isImporting;
+        private readonly Lazy<IndexFile> withoutHost;
 
-        public Repository Repository { get; set; } = new();
+        public IndexSource Source { get; }
+        public Repository Repository { get; set; }
         public ObservableCollection<IndexItem> Items { get; } = new();
         public IndexItem Loaded { get; private set; }
         public string Status { get; private set; } = string.Empty;
@@ -77,23 +80,54 @@ namespace AssetIndex
 
         public event Action Changed;
 
+        public IndexManager(IndexSource source)
+        {
+            Source = source;
+            Repository = source.Repository;
+            withoutHost = new(LoadWithoutHost);
+        }
+
         #region Names
-        public bool Supports(Game game) => games.Contains(game.Name);
+        public bool Supports(Game game) => Source.Games.Contains(game.Name);
 
-        public ContainerFinder GetFinder() => loaded is { } index ? index.Find : null;
+        public ContainerFinder GetFinder() => (loaded ?? (host == null ? withoutHost.Value : null)) is { } index
+            ? (container, sourcePath) => Source.Find(index, container, sourcePath)
+            : null;
 
-        public void Load(string path)
+        public void Load(string path) => loaded = Read(path);
+
+        // The CLI without --ai_file. Games with an OldFile never needed the option: it is the index of the GUI, or that file
+        // when the GUI hasn't read it.
+        private IndexFile LoadWithoutHost()
+        {
+            if (Source.OldFile is not { } old)
+                return null;
+            ReadSettings();
+            var path = !settings.OldFileRead ? AppPaths.FindMapFile(old.File) : settings.Selected != null ? PathOf(settings.Selected) : null;
+            if (!File.Exists(path))
+                return null;
+            try
+            {
+                var index = Read(path);
+                Logger.Info($"Using the asset index {path}");
+                return index;
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
+            {
+                Logger.Warning($"The asset index {path} isn't used: {e.Message}");
+                return null;
+            }
+        }
+
+        private IndexFile Read(string path)
         {
             if (IndexFile.IsIndexFile(path))
-            {
-                loaded = IndexFile.Load(path);
-                return;
-            }
+                return IndexFile.Load(path);
             var temp = Path.GetTempFileName();
             try
             {
-                Task.Run(() => ConvertAsync(path, temp, default)).GetAwaiter().GetResult();
-                loaded = IndexFile.Load(temp);
+                Task.Run(() => ConvertAsync(path, temp, string.Empty, default)).GetAwaiter().GetResult();
+                return IndexFile.Load(temp);
             }
             finally
             {
@@ -114,18 +148,33 @@ namespace AssetIndex
 
         private async void LoadSelected()
         {
-            if (Loaded == null && loading == null && Supports(host.Game) && Find(settings.Selected) is { IsDownloaded: true } item)
+            if (Loaded != null || loading != null || isImporting || !Supports(host.Game))
+                return;
+            if (Find(settings.Selected) is { IsDownloaded: true } item)
                 await LoadAsync(item);
+            else if (!settings.OldFileRead && Source.OldFile is { } old && AppPaths.FindMapFile(old.File) is var path && File.Exists(path))
+            {
+                isImporting = true;
+                // not one of the repository, so that it shows as one that can be updated
+                var problem = await ImportAsync(path, old.Version, "old");
+                isImporting = false;
+                if (problem != null)
+                    Logger.Warning($"The asset index {path} isn't used: {problem}");
+            }
         }
 
         private IndexItem Find(string name) => Items.FirstOrDefault(x => x.Name == name);
 
-        private string PathOf(string name) => Path.Combine(host.DataDirectory, name + Extension);
+        private string Folder => host != null
+            ? Directory.CreateDirectory(Path.Combine(host.DataDirectory, Source.Folder)).FullName
+            : Path.Combine(AppPaths.PluginDataDirectory, nameof(AssetIndex), Source.Folder);
+
+        private string PathOf(string name) => Path.Combine(Folder, name + Extension);
 
         #region List
         private void Refresh()
         {
-            var files = new DirectoryInfo(host.DataDirectory).GetFiles("*" + Extension).ToDictionary(x => Path.GetFileNameWithoutExtension(x.Name));
+            var files = new DirectoryInfo(Folder).GetFiles("*" + Extension).ToDictionary(x => Path.GetFileNameWithoutExtension(x.Name));
             var names = files.Keys.Except(settings.Versions.Select(x => x.Version)).Order().Concat(settings.Versions.Select(x => x.Version)).ToList();
             // the rows stay the same objects, so the list doesn't jump
             for (var i = 0; i < names.Count; i++)
@@ -178,7 +227,7 @@ namespace AssetIndex
             string problem = null;
             try
             {
-                var versions = await Repository.GetVersionsAsync();
+                var versions = await Source.GetVersionsAsync(Repository);
                 var known = settings.Versions.ToDictionary(x => x.Version);
                 settings.Versions = versions.ConvertAll(x => known.TryGetValue(x.Version, out var old) ? x with { Size = old.Size, Source = old.Source } : x);
                 Refresh();
@@ -206,7 +255,7 @@ namespace AssetIndex
             if (IsChecking)
                 return;
             var when = settings.Checked == default ? null : $"last checked {settings.Checked.ToLocalTime():g}";
-            Status = string.Join(", ", new[] { problem ?? $"{settings.Versions.Count} versions on GitHub", when }.Where(x => x != null));
+            Status = string.Join(", ", new[] { problem ?? (settings.Versions.Count == 1 ? "1 version" : $"{settings.Versions.Count} versions"), when }.Where(x => x != null));
             Changed?.Invoke();
         }
         #endregion
@@ -278,6 +327,7 @@ namespace AssetIndex
                 item.Refresh();
             }
             settings.Selected = item?.Name;
+            settings.OldFileRead = Source.OldFile != null;
             SaveSettings();
             Changed?.Invoke();
 
@@ -295,39 +345,43 @@ namespace AssetIndex
                 host.ShowNotice($"Asset index {item.Name} loaded, {named} of {total} assets got their path");
         }
 
-        // it is kept like a downloaded one
         public async Task LoadFileAsync()
         {
             var json = await host.PickFileAsync("Load asset index", "Asset index JSON file", "*.json");
-            if (json == null)
-                return;
-            var name = Path.GetFileNameWithoutExtension(json);
+            if (json != null && await ImportAsync(json, Path.GetFileNameWithoutExtension(json), string.Empty) is { } problem)
+                await host.ShowMessageAsync("Asset Index", problem);
+        }
+
+        // returns what is wrong with the file
+        private async Task<string> ImportAsync(string json, string name, string source)
+        {
             var path = PathOf(name);
             string problem = null;
             var done = await host.RunAsync($"Reading {Path.GetFileName(json)}", async token =>
             {
                 try
                 {
-                    await WriteAsync(path, temp => ConvertAsync(json, temp, token));
+                    await WriteAsync(path, temp => ConvertAsync(json, temp, source, token));
                 }
                 catch (InvalidDataException e)
                 {
                     problem = e.Message;
                 }
             });
-            if (problem != null)
-                await host.ShowMessageAsync("Asset Index", problem);
-            else if (done)
+            if (problem == null && done)
                 await ReloadAsync(name);
+            return problem;
         }
 
-        private static async Task ConvertAsync(string json, string path, CancellationToken token)
+        private async Task ConvertAsync(string json, string path, string source, CancellationToken token)
         {
             await using var file = new FileStream(json, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.Asynchronous | FileOptions.SequentialScan);
             var reader = PipeReader.Create(file, new StreamPipeReaderOptions(bufferSize: 1 << 16));
             try
             {
-                IndexFile.Write(path, await AssetPaths.ReadJsonAsync(reader, token), string.Empty);
+                var paths = Source.CreatePaths();
+                await paths.ReadJsonAsync(reader, token);
+                IndexFile.Write(path, paths, source);
             }
             catch (InvalidDataException e)
             {
@@ -412,7 +466,7 @@ namespace AssetIndex
         }
 
         // The JSON goes from GitHub to the parser, only the small file is written.
-        private static async Task<string> DownloadAsync(Repository repository, RemoteVersion version, string path, Action<double> report, CancellationToken token)
+        private async Task<string> DownloadAsync(Repository repository, RemoteVersion version, string path, Action<double> report, CancellationToken token)
         {
             var pipe = new Pipe(new PipeOptions(pauseWriterThreshold: 1 << 22, resumeWriterThreshold: 1 << 21));
             async Task<string> Fill()
@@ -430,10 +484,10 @@ namespace AssetIndex
                 }
             }
             var download = Task.Run(Fill, CancellationToken.None);
-            AssetPaths paths;
+            var paths = Source.CreatePaths();
             try
             {
-                paths = await AssetPaths.ReadJsonAsync(pipe.Reader, token);
+                await paths.ReadJsonAsync(pipe.Reader, token);
             }
             finally
             {
@@ -463,7 +517,7 @@ namespace AssetIndex
         // of a program that was stopped, another one can be downloading now
         private void RemoveOldParts()
         {
-            foreach (var file in new DirectoryInfo(host.DataDirectory).GetFiles("*.tmp").Where(x => x.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-1)))
+            foreach (var file in new DirectoryInfo(Folder).GetFiles("*.tmp").Where(x => x.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-1)))
             {
                 try
                 {
@@ -493,7 +547,7 @@ namespace AssetIndex
             host.ShowNotice($"Asset index {item.Name} deleted");
         }
 
-        private string SettingsPath => Path.Combine(host.DataDirectory, "settings.json");
+        private string SettingsPath => Path.Combine(Folder, "settings.json");
 
         private void ReadSettings()
         {

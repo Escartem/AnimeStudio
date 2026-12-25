@@ -71,7 +71,6 @@ namespace AnimeStudio.GUI.Core
             Context.ApplyUnityCNKey(Settings.LastUnityCNKey);
             LogGame();
 
-            Context.LoadZ3Paths();
             Maps.RestoreSelectedCABMap();
         }
 
@@ -404,7 +403,7 @@ namespace AnimeStudio.GUI.Core
         }
 
         private int UpdateContainers(AssetCatalog catalog) =>
-            Settings.SkipContainer ? 0 : ContainerResolver.Update(catalog, Game, Context.Z3Paths);
+            Settings.SkipContainer ? 0 : ContainerResolver.Update(catalog, Game);
 
         public Task<int> UpdateContainersAsync() => Task.Run(() => UpdateContainers(Catalog));
 

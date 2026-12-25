@@ -72,9 +72,6 @@ namespace AnimeStudio
         // number of files written, null to extract it as usual
         public virtual int? ExtractFile(string path, string outputDirectory) => null;
 
-        // containers are hashes, resolved with the z3 path list
-        public bool UsesHashedContainers { get; init; }
-
         public AclFormat AclFormat { get; init; }
 
         public bool StoresRawShaderBlobs { get; init; }

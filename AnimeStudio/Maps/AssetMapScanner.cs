@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -14,6 +15,7 @@ namespace AnimeStudio
 
         private readonly AssetsManager manager;
         private readonly MapBuildRequest request;
+        private readonly ContainerFinder finder;
         private readonly CancellationToken token;
 
         private readonly List<(PPtr<Object> Target, string Container)> containers = new();
@@ -22,10 +24,11 @@ namespace AnimeStudio
         private Dictionary<(SerializedFile, long), AssetEntry> entries;
         private Dictionary<(SerializedFile, long), string> gameObjectNames;
 
-        public AssetMapScanner(AssetsManager manager, MapBuildRequest request, CancellationToken token)
+        public AssetMapScanner(AssetsManager manager, MapBuildRequest request, ContainerFinder finder, CancellationToken token)
         {
             this.manager = manager;
             this.request = request;
+            this.finder = finder;
             this.token = token;
         }
 
@@ -82,6 +85,8 @@ namespace AnimeStudio
                 }
             }
             ResolveReferences();
+            if (finder != null)
+                NameContainers(listed);
             return listed.Where(IsWanted);
         }
 
@@ -151,9 +156,8 @@ namespace AnimeStudio
         private void AddContainers(AssetBundle m_AssetBundle)
         {
             var preload = m_AssetBundle.m_PreloadTable;
-            foreach (var (key, info) in m_AssetBundle.m_Container)
+            foreach (var (container, info) in m_AssetBundle.m_Container)
             {
-                var container = ulong.TryParse(key, out var hash) && request.ContainerPaths != null && request.ContainerPaths.TryGetValue(hash, out var path) ? path : key;
                 var end = Math.Min(info.preloadIndex + info.preloadSize, preload.Count);
                 for (int i = Math.Max(info.preloadIndex, 0); i < end; i++)
                     containers.Add((preload[i], container));
@@ -185,6 +189,24 @@ namespace AnimeStudio
             {
                 if (TryGetEntry(target, out var entry))
                     entry.Container = container;
+            }
+        }
+
+        // before the filters, they are for the paths
+        private void NameContainers(List<AssetEntry> listed)
+        {
+            var paths = new Dictionary<string, string>();
+            foreach (var entry in listed)
+            {
+                if (string.IsNullOrEmpty(entry.Container))
+                    continue;
+                if (!paths.TryGetValue(entry.Container, out var path))
+                    paths.Add(entry.Container, path = finder(entry.Container, entry.Source));
+                if (string.IsNullOrEmpty(path))
+                    continue;
+                entry.Container = path;
+                if (entry.Type == ClassIDType.MiHoYoBinData)
+                    entry.Name = Path.GetFileNameWithoutExtension(path);
             }
         }
 

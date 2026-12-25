@@ -56,7 +56,6 @@ namespace AnimeStudio.CLI
                 Logger.Default = new ConsoleLogger();
                 var game = GameManager.GetGame(o.GameName);
                 var context = new StudioContext(new AssetsManager { ResolveDependencies = true });
-                context.LoadZ3Paths();
 
                 if (game == null)
                 {
@@ -135,7 +134,6 @@ namespace AnimeStudio.CLI
                     BaseFolder = o.Input.FullName,
                     Game = game,
                     UnityVersion = o.UnityVersion,
-                    ContainerPaths = context.Z3Paths,
                     OnlyExportable = Settings.Default.minimalAssetMap,
                     CabMapPath = cabMap ? CabMap.ResolvePath(o.MapName) : null,
                     BuildAssetMap = assetMap,

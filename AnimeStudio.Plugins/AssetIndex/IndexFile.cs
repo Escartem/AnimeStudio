@@ -1,13 +1,8 @@
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Pipelines;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using ZstdSharp;
 using ZstdSharp.Unsafe;
 
@@ -20,7 +15,6 @@ namespace AssetIndex
         private static ReadOnlySpan<byte> Magic => "ASINDEX1"u8;
         private const int Step = 16;
 
-        // bundle and hash of each path, sorted
         private readonly ulong[] keys;
         // number of the path of each key
         private readonly int[] numbers;
@@ -29,33 +23,23 @@ namespace AssetIndex
 
         public int Count => keys.Length;
 
-        private IndexFile(uint[] bundles, uint[] hashes, int[] starts, byte[] text)
+        private IndexFile(uint[] high, uint[] low, int[] starts, byte[] text)
         {
             this.starts = starts;
             this.text = text;
-            keys = new ulong[bundles.Length];
-            numbers = new int[bundles.Length];
+            keys = new ulong[high.Length];
+            numbers = new int[high.Length];
             for (var i = 0; i < keys.Length; i++)
             {
-                keys[i] = KeyOf(bundles[i], hashes[i]);
+                keys[i] = (ulong)high[i] << 32 | low[i];
                 numbers[i] = i;
             }
             Array.Sort(keys, numbers);
         }
 
-        private static ulong KeyOf(uint bundle, uint hash) => (ulong)bundle << 32 | hash;
-
-        // The containers in the game files are hashes written as signed numbers, the files are named after their bundle.
-        public string Find(string container, string sourcePath)
+        public string Find(ulong key)
         {
-            if (!int.TryParse(container, out var hash) || !uint.TryParse(Path.GetFileNameWithoutExtension(sourcePath.AsSpan()), out var bundle))
-                return null;
-            return Find(bundle, unchecked((uint)hash));
-        }
-
-        public string Find(uint bundle, uint hash)
-        {
-            var index = Array.BinarySearch(keys, KeyOf(bundle, hash));
+            var index = Array.BinarySearch(keys, key);
             if (index < 0)
                 return null;
             var number = numbers[index];
@@ -184,117 +168,13 @@ namespace AssetIndex
             using var writer = new BinaryWriter(stream);
             writer.Write(source);
             writer.Write(sorted.Length);
-            writer.Write(MemoryMarshal.AsBytes<uint>(Array.ConvertAll(keys, x => x.Bundle)));
-            writer.Write(MemoryMarshal.AsBytes<uint>(Array.ConvertAll(keys, x => x.Hash)));
+            // the first halves are the bundles for Genshin Impact, together they are a lot smaller
+            writer.Write(MemoryMarshal.AsBytes<uint>(Array.ConvertAll(keys, x => (uint)(x >> 32))));
+            writer.Write(MemoryMarshal.AsBytes<uint>(Array.ConvertAll(keys, x => (uint)x)));
             writer.Write(MemoryMarshal.AsBytes<int>(starts.ToArray()));
             writer.Write((int)text.Length);
             writer.Write(text.GetBuffer(), 0, (int)text.Length);
         }
         #endregion
-    }
-
-    // What an index needs of the JSON:
-    // {"SubAssets": {"<asset>": [{"Name": "<path>", "PathHashLast": <hash>}]}, "Assets": {"<asset>": {"Id": <bundle>}}}
-    public sealed class AssetPaths
-    {
-        private readonly List<(byte[] Path, int Asset, uint Hash)> paths = new();
-        private readonly Dictionary<int, uint> bundles = new();
-
-        // Reads it while it comes, it is never in memory or on the disk as a whole.
-        public static async Task<AssetPaths> ReadJsonAsync(PipeReader json, CancellationToken token)
-        {
-            var paths = new AssetPaths();
-            var parser = new Parser(paths);
-            try
-            {
-                while (true)
-                {
-                    var read = await json.ReadAsync(token);
-                    json.AdvanceTo(parser.Read(read.Buffer, read.IsCompleted), read.Buffer.End);
-                    if (read.IsCompleted)
-                        break;
-                }
-            }
-            catch (Exception e) when (e is JsonException or FormatException or InvalidOperationException or OverflowException)
-            {
-                throw new InvalidDataException($"it isn't an asset index: {e.Message}", e);
-            }
-            if (paths.paths.Count == 0 || paths.bundles.Count == 0)
-                throw new InvalidDataException("it isn't an asset index, there are no paths in it");
-            return paths;
-        }
-
-        public (byte[][] Paths, (uint Bundle, uint Hash)[] Keys) Sort()
-        {
-            // some have no bundle in the last versions, nothing can ask for them
-            paths.RemoveAll(x => !bundles.ContainsKey(x.Asset));
-            var sorted = new byte[paths.Count][];
-            var keys = new (uint, uint)[paths.Count];
-            for (var i = 0; i < sorted.Length; i++)
-            {
-                sorted[i] = paths[i].Path;
-                keys[i] = (bundles[paths[i].Asset], paths[i].Hash);
-            }
-            Array.Sort(sorted, keys, Comparer<byte[]>.Create((a, b) => a.AsSpan().SequenceCompareTo(b)));
-            return (sorted, keys);
-        }
-
-        private sealed class Parser
-        {
-            private readonly AssetPaths paths;
-            private JsonReaderState state;
-            private string section;
-            private string field;
-            private int asset;
-            private byte[] path;
-            private uint hash;
-
-            public Parser(AssetPaths paths) => this.paths = paths;
-
-            // returns where to go on when there is more
-            public SequencePosition Read(ReadOnlySequence<byte> json, bool isEnd)
-            {
-                var reader = new Utf8JsonReader(json, isEnd, state);
-                while (reader.Read())
-                {
-                    if (reader.TokenType == JsonTokenType.PropertyName)
-                        ReadName(ref reader);
-                    else if (section == "SubAssets")
-                        ReadSubAsset(ref reader);
-                    else if (section == "Assets" && field == "Id" && reader.TokenType == JsonTokenType.Number)
-                        paths.bundles[asset] = reader.GetUInt32();
-                }
-                state = reader.CurrentState;
-                return reader.Position;
-            }
-
-            private void ReadName(ref Utf8JsonReader reader)
-            {
-                if (reader.CurrentDepth == 1)
-                    section = reader.GetString();
-                else if (section is not ("SubAssets" or "Assets"))
-                    return;
-                else if (reader.CurrentDepth == 2)
-                    asset = int.Parse(reader.GetString());
-                else
-                    field = reader.ValueTextEquals("Name"u8) ? "Name" : reader.ValueTextEquals("PathHashLast"u8) ? "PathHashLast" : reader.ValueTextEquals("Id"u8) ? "Id" : null;
-            }
-
-            private void ReadSubAsset(ref Utf8JsonReader reader)
-            {
-                if (reader.TokenType == JsonTokenType.String && field == "Name")
-                    path = Encoding.UTF8.GetBytes(reader.GetString());
-                else if (reader.TokenType == JsonTokenType.Number && field == "PathHashLast")
-                    hash = reader.GetUInt32();
-                else if (reader.TokenType == JsonTokenType.EndObject && reader.CurrentDepth == 3)
-                {
-                    // the unknown ones are empty
-                    if (path is { Length: > 0 })
-                        paths.paths.Add((path, asset, hash));
-                    path = null;
-                    hash = 0;
-                }
-            }
-        }
     }
 }

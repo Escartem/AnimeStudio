@@ -13,7 +13,6 @@ namespace AnimeStudio
     {
         private readonly MapBuildRequest request;
         private readonly string path;
-        private readonly IContainerNames names;
         private readonly List<AssetEntry> entries;
         private FileStream tempEntries;
         private XmlWriter xml;
@@ -23,12 +22,11 @@ namespace AnimeStudio
         {
             this.request = request;
             path = Path.Combine(request.AssetMapDirectory, request.AssetMapName);
-            names = ContainerNames.For(request.Game);
             Directory.CreateDirectory(request.AssetMapDirectory);
             var types = request.AssetMapTypes;
             if (types == ExportListType.None)
                 Logger.Info("No export list type has been selected, counting assets only...");
-            if (names != null || types.HasFlag(ExportListType.JSON))
+            if (types.HasFlag(ExportListType.JSON))
             {
                 entries = new List<AssetEntry>();
                 return;
@@ -71,8 +69,6 @@ namespace AnimeStudio
 
         private void WriteEntries()
         {
-            if (names?.GetFinder() is { } finder)
-                UpdateContainers(finder);
             var types = request.AssetMapTypes;
             if (types.HasFlag(ExportListType.XML))
             {
@@ -92,20 +88,6 @@ namespace AnimeStudio
                 using var file = File.Create($"{path}.map");
                 var map = new AssetMap { Game = request.Game.Name, AssetEntries = entries };
                 MessagePackSerializer.Serialize(file, map, MessagePackSerializerOptions.Standard.WithCompression(MessagePackCompression.Lz4BlockArray));
-            }
-        }
-
-        private void UpdateContainers(ContainerFinder finder)
-        {
-            Logger.Info("Updating Containers...");
-            foreach (var entry in entries)
-            {
-                var container = finder(entry.Container, entry.Source);
-                if (string.IsNullOrEmpty(container))
-                    continue;
-                entry.Container = container;
-                if (entry.Type == ClassIDType.MiHoYoBinData)
-                    entry.Name = Path.GetFileNameWithoutExtension(container);
             }
         }
 
