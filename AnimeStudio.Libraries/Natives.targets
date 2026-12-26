@@ -13,6 +13,7 @@
 			<!-- an older file can replace a newer one, and its hash is always updated -->
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 			<TargetPath>%(Filename)%(Extension)</TargetPath>
+			<ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 		</ContentWithTargetPath>
 	</ItemGroup>
 
