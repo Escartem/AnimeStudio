@@ -1,7 +1,7 @@
 <Project>
 
   <PropertyGroup>
-    <AnimeStudioVersion>2.0.0</AnimeStudioVersion>
+    <AnimeStudioVersion>2.0.0-beta.1</AnimeStudioVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(MSBuildProjectName.StartsWith(`AnimeStudio`))' == 'true'">
