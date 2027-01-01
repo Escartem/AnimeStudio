@@ -268,6 +268,8 @@ namespace AnimeStudio
         // mecanim's OffsetPtr, a struct with a single "data" field
         public T OffsetPtr<T>(string name, ReadField<T> read) => Struct(name, (ref FieldReader o) => o.Struct("data", read));
 
+        public List<T> OffsetPtrList<T>(string name, ReadField<T> read) => List(name, (ref FieldReader o) => o.Struct("data", read));
+
         public void Skip(string name)
         {
             var index = Seek(name);
