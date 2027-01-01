@@ -92,6 +92,19 @@ namespace AnimeStudio
 
         private byte[] Decode(int index)
         {
+            try
+            {
+                return DecodeNow(index);
+            }
+            catch (Exception e) when (e is not ObjectDisposedException)
+            {
+                owner.BlockDamaged?.Invoke($"Block {index} can't be decoded", e);
+                throw;
+            }
+        }
+
+        private byte[] DecodeNow(int index)
+        {
             ObjectDisposedException.ThrowIf(disposed, this);
             var rawSize = rawSizes[index];
             if (rawOffsets[index] + rawSize > source.Length)

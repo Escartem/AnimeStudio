@@ -8,6 +8,15 @@ namespace AnimeStudio
 {
     public partial class AssetsManager
     {
+        private void LoadError(string message, Exception e = null)
+        {
+            if (e == null)
+                Logger.Error(message);
+            else
+                Logger.Error(message, e);
+            Report?.LoadError(message, e);
+        }
+
         private void LoadFile(string fullName)
         {
             var previousSource = loadingSource;
@@ -26,7 +35,7 @@ namespace AnimeStudio
                 }
                 catch (Exception e) when (locating == null)
                 {
-                    Logger.Error($"Error while opening {fullName}", e);
+                    LoadError($"Error while opening {fullName}", e);
                     return;
                 }
                 LoadFile(reader);
@@ -103,7 +112,7 @@ namespace AnimeStudio
             }
             catch (Exception e) when (locating == null)
             {
-                Logger.Error($"Error while unpacking {reader.FullPath}", e);
+                LoadError($"Error while unpacking {reader.FullPath}", e);
                 return;
             }
             LoadFile(unpacked);
@@ -135,7 +144,7 @@ namespace AnimeStudio
                 }
                 catch (Exception e)
                 {
-                    Logger.Error($"Error while reading assets file {reader.FullPath}", e);
+                    LoadError($"Error while reading assets file {reader.FullPath}", e);
                     reader.Dispose();
                 }
             }
@@ -205,7 +214,7 @@ namespace AnimeStudio
                 }
                 catch (Exception e)
                 {
-                    Logger.Error($"Error while reading assets file {reader.FullPath} from {Path.GetFileName(originalPath)}", e);
+                    LoadError($"Error while reading assets file {reader.FullPath} from {Path.GetFileName(originalPath)}", e);
                     if (!AddResourceReader(reader.FileName, reader))
                     {
                         reader.Dispose();
@@ -274,7 +283,7 @@ namespace AnimeStudio
             }
             catch (Exception e)
             {
-                Logger.Error($"Error while reading web file {reader.FullPath}", e);
+                LoadError($"Error while reading web file {reader.FullPath}", e);
             }
             finally
             {
@@ -319,7 +328,7 @@ namespace AnimeStudio
                     }
                     catch (Exception e)
                     {
-                        Logger.Error($"Error while reading zip split file {basePath}", e);
+                        LoadError($"Error while reading zip split file {basePath}", e);
                     }
                 }
 
@@ -336,13 +345,13 @@ namespace AnimeStudio
                     }
                     catch (Exception e)
                     {
-                        Logger.Error($"Error while reading zip entry {entry.FullName}", e);
+                        LoadError($"Error while reading zip entry {entry.FullName}", e);
                     }
                 }
             }
             catch (Exception e)
             {
-                Logger.Error($"Error while reading zip file {reader.FileName}", e);
+                LoadError($"Error while reading zip file {reader.FileName}", e);
             }
             finally
             {
@@ -406,7 +415,7 @@ namespace AnimeStudio
             }
             catch (Exception e)
             {
-                Logger.Error($"Error while reading block file {reader.FileName}", e);
+                LoadError($"Error while reading block file {reader.FileName}", e);
             }
             finally
             {
@@ -423,6 +432,8 @@ namespace AnimeStudio
             try
             {
                 var file = ArchiveFile.Open(reader, Game);
+                if (Report is { } report)
+                    file.BlockDamaged = (message, e) => report.LoadError($"{message} in {reader.FullPath}", e);
                 lock (archives)
                     archives.Add(file);
 
@@ -464,7 +475,7 @@ namespace AnimeStudio
             }
             catch (InvalidCastException)
             {
-                Logger.Error($"Game type mismatch, Expected {ArchiveFile.ExpectedGameClass(reader.FileType)} but got {Game.Name} ({Game.GetType().Name}) !!");
+                LoadError($"Game type mismatch, Expected {ArchiveFile.ExpectedGameClass(reader.FileType)} but got {Game.Name} ({Game.GetType().Name}) !!");
             }
             catch (Exception e)
             {
@@ -473,7 +484,7 @@ namespace AnimeStudio
                 {
                     str += $" from {Path.GetFileName(originalPath)}";
                 }
-                Logger.Error(str, e);
+                LoadError(str, e);
             }
             finally
             {

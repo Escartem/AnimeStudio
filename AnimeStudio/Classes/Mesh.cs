@@ -261,6 +261,7 @@ namespace AnimeStudio
                 catch (Exception e)
                 {
                     Logger.Error($"Unable to decode mesh {m_Name} ({m_PathID}) in {assetsFile.fileName}", e);
+                    assetsFile.assetsManager.Report?.ObjectError(assetsFile.fileName, m_PathID);
                 }
                 finally
                 {

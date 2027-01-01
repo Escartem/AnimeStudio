@@ -19,6 +19,9 @@ namespace AnimeStudio
 
         private ArchiveBlocks blocks;
 
+        // blocks are only decoded when their data is needed, long after the file was opened
+        internal Action<string, Exception> BlockDamaged;
+
         public static ArchiveFile Open(FileReader reader, Game game) => reader.FileType switch
         {
             FileType.BundleFile => new BundleFile(reader, game),

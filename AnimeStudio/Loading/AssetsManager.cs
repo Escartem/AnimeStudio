@@ -20,6 +20,8 @@ namespace AnimeStudio
         public string SpecifyGameVersion;
         // map builds release each bundle before the next one
         public Action AfterBundleLoaded;
+        // set by the processed-file list while it follows an input file
+        public FileReport Report { get; set; }
 
         // Clear can dispose it at the same time
         public void Abort()
@@ -197,7 +199,7 @@ namespace AnimeStudio
                     }
                     catch (Exception e)
                     {
-                        Logger.Error($"Error while reading {files[i]}", e);
+                        LoadError($"Error while reading {files[i]}", e);
                     }
                     finally
                     {
