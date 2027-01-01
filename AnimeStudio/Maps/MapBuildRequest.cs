@@ -23,5 +23,7 @@ namespace AnimeStudio
         public ClassIDType[] TypeFilters { get; init; }
         public Regex[] NameFilters { get; init; }
         public Regex[] ContainerFilters { get; init; }
+        // for the types listed, these replace NameFilters
+        public IReadOnlyDictionary<ClassIDType, Regex[]> TypeNameFilters { get; init; }
     }
 }

@@ -141,6 +141,7 @@ namespace AnimeStudio
                 case ClassIDType.VideoClip when type.CanExport():
                 case ClassIDType.AudioClip when type.CanExport():
                 case ClassIDType.AnimationClip when type.CanExport():
+                case ClassIDType.AnimatorController when type.CanExport():
                     entry.Name = reader.ReadAlignedString();
                     return true;
                 case ClassIDType.MonoBehaviour when type.CanParse():
@@ -217,7 +218,7 @@ namespace AnimeStudio
         }
 
         private bool IsWanted(AssetEntry entry) =>
-            (request.NameFilters.IsNullOrEmpty() || request.NameFilters.Any(x => x.IsMatch(entry.Name)))
+            NameFilter.Matches(entry.Type, entry.Name, request.NameFilters, request.TypeNameFilters)
             && (request.TypeFilters.IsNullOrEmpty() || request.TypeFilters.Contains(entry.Type))
             && (request.ContainerFilters.IsNullOrEmpty() || request.ContainerFilters.Any(x => x.IsMatch(entry.Container)));
     }

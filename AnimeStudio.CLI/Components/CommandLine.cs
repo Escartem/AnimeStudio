@@ -27,6 +27,7 @@ namespace AnimeStudio.CLI
             rootCommand.Options.Add(optionsBinder.LoggerFlags);
             rootCommand.Options.Add(optionsBinder.TypeFilter);
             rootCommand.Options.Add(optionsBinder.NameFilter);
+            rootCommand.Options.Add(optionsBinder.TypeNameFilter);
             rootCommand.Options.Add(optionsBinder.ContainerFilter);
             rootCommand.Options.Add(optionsBinder.GameName);
             rootCommand.Options.Add(optionsBinder.MapOp);
@@ -120,6 +121,7 @@ namespace AnimeStudio.CLI
         public LoggerEvent[] LoggerFlags { get; set; }
         public string[] TypeFilter { get; set; }
         public Regex[] NameFilter { get; set; }
+        public Dictionary<ClassIDType, Regex[]> TypeNameFilter { get; set; }
         public Regex[] ContainerFilter { get; set; }
         public string GameName { get; set; }
         public MapOpType MapOp { get; set; }
@@ -141,6 +143,7 @@ namespace AnimeStudio.CLI
         public readonly Option<LoggerEvent[]> LoggerFlags;
         public readonly Option<string[]> TypeFilter;
         public readonly Option<Regex[]> NameFilter;
+        public readonly Option<Dictionary<ClassIDType, Regex[]>> TypeNameFilter;
         public readonly Option<Regex[]> ContainerFilter;
         public readonly Option<string> GameName;
         public readonly Option<MapOpType> MapOp;
@@ -178,6 +181,13 @@ namespace AnimeStudio.CLI
                 Description = "Specify name regex filter(s).",
                 AllowMultipleArgumentsPerToken = true,
                 CustomParser = ParseRegexFilter
+            };
+            TypeNameFilter = new Option<Dictionary<ClassIDType, Regex[]>>("--type_names")
+            {
+                Description = "Name regex filter(s) of one type, Type=regex (repeatable). For that type they replace --names.",
+                AllowMultipleArgumentsPerToken = true,
+                HelpName = "Type=regex",
+                CustomParser = ParseTypeNameFilter
             };
             ContainerFilter = new Option<Regex[]>("--containers")
             {
@@ -336,6 +346,36 @@ namespace AnimeStudio.CLI
             }
         }
 
+        private Dictionary<ClassIDType, Regex[]> ParseTypeNameFilter(ArgumentResult result)
+        {
+            var items = new List<(ClassIDType Type, Regex Regex)>();
+            foreach (var value in result.Tokens.Select(x => x.Value))
+            {
+                var at = value.IndexOf('=');
+                if (at < 0 || string.IsNullOrWhiteSpace(value[(at + 1)..]))
+                {
+                    result.AddError($"Invalid --type_names value \"{value}\", expected Type=regex.");
+                    continue;
+                }
+                // by name only, Enum.TryParse also takes numbers and lists
+                var typeName = Enum.GetNames<ClassIDType>().FirstOrDefault(x => x.Equals(value[..at], StringComparison.OrdinalIgnoreCase));
+                if (typeName == null)
+                {
+                    result.AddError($"Invalid --type_names value \"{value}\", \"{value[..at]}\" is not a Unity class type.");
+                    continue;
+                }
+                try
+                {
+                    items.Add((Enum.Parse<ClassIDType>(typeName), new Regex(value[(at + 1)..], RegexOptions.IgnoreCase)));
+                }
+                catch (ArgumentException e)
+                {
+                    result.AddError($"Invalid --type_names value \"{value}\", invalid regex.\n{e.Message}");
+                }
+            }
+            return items.GroupBy(x => x.Type).ToDictionary(x => x.Key, x => x.Select(y => y.Regex).ToArray());
+        }
+
         private Regex[] ParseRegexFilter(ArgumentResult result)
         {
             var items = new List<Regex>();
@@ -386,6 +426,7 @@ namespace AnimeStudio.CLI
             LoggerFlags = parseResult.GetValue(LoggerFlags),
             TypeFilter = parseResult.GetValue(TypeFilter),
             NameFilter = parseResult.GetValue(NameFilter),
+            TypeNameFilter = parseResult.GetValue(TypeNameFilter),
             ContainerFilter = parseResult.GetValue(ContainerFilter),
             GameName = parseResult.GetRequiredValue(GameName),
             MapOp = parseResult.GetValue(MapOp),

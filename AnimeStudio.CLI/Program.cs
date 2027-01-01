@@ -143,6 +143,7 @@ namespace AnimeStudio.CLI
                     TypeFilters = classTypeFilter,
                     NameFilters = o.NameFilter,
                     ContainerFilters = o.ContainerFilter,
+                    TypeNameFilters = o.TypeNameFilter,
                 };
 
                 // Load + CABMap builds the CABMap, CABMap alone uses the one that exists, existing scripts rely on it
@@ -162,7 +163,7 @@ namespace AnimeStudio.CLI
                 {
                     if (o.MapOp.HasFlag(MapOpType.Load))
                     {
-                        files = AssetMapReader.FindSources(o.MapName, o.MapType, classTypeFilter, o.NameFilter, o.ContainerFilter);
+                        files = AssetMapReader.FindSources(o.MapName, o.MapType, classTypeFilter, o.NameFilter, o.ContainerFilter, o.TypeNameFilter);
                     }
                     else
                     {
@@ -209,7 +210,7 @@ namespace AnimeStudio.CLI
                     // nameless assets are named after it, the numbers can't start over in each file
                     index = catalog.Rows.Select(x => x.Index + 1).Append(index).Max();
                     var rows = catalog.Rows.Where(x => (CabMap.IsLoaded || IsFrom(x, file))
-                        && (o.NameFilter.IsNullOrEmpty() || o.NameFilter.Any(y => y.IsMatch(x.Name)))
+                        && NameFilter.Matches(x.Type, x.Name, o.NameFilter, o.TypeNameFilter)
                         && (classTypeFilter.IsNullOrEmpty() || classTypeFilter.Contains(x.Type))
                         && (o.ContainerFilter.IsNullOrEmpty() || o.ContainerFilter.Any(y => y.IsMatch(x.Container)))).ToList();
                     exported += exportService.ExportAssets(o.Output.FullName, rows, o.AssetExportType, openAfterExport: false);
