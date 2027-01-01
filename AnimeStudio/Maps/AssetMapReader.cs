@@ -37,13 +37,14 @@ namespace AnimeStudio
             }
         }
 
-        public static string[] FindSources(string path, ExportListType type, ClassIDType[] types, Regex[] names, Regex[] containers)
+        public static string[] FindSources(string path, ExportListType type, ClassIDType[] types, Regex[] names, Regex[] containers,
+            IReadOnlyDictionary<ClassIDType, Regex[]> typeNames = null)
         {
             var sources = new HashSet<string>();
             void Add(AssetEntry entry)
             {
                 if ((types.Length == 0 || types.Contains(entry.Type))
-                    && (names.Length == 0 || names.Any(x => x.IsMatch(entry.Name)))
+                    && NameFilter.Matches(entry.Type, entry.Name, names, typeNames)
                     && (containers.Length == 0 || containers.Any(x => x.IsMatch(entry.Container))))
                     sources.Add(entry.Source);
             }
