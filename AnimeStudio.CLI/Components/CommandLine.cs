@@ -38,6 +38,7 @@ namespace AnimeStudio.CLI
             rootCommand.Options.Add(optionsBinder.Key);
             rootCommand.Options.Add(optionsBinder.AIFile);
             rootCommand.Options.Add(optionsBinder.DummyDllFolder);
+            rootCommand.Options.Add(optionsBinder.ProcessedList);
             rootCommand.Arguments.Add(optionsBinder.Input);
             rootCommand.Arguments.Add(optionsBinder.Output);
 
@@ -131,6 +132,7 @@ namespace AnimeStudio.CLI
         public byte Key { get; set; }
         public FileInfo AIFile { get; set; }
         public DirectoryInfo DummyDllFolder { get; set; }
+        public FileInfo ProcessedList { get; set; }
         public FileInfo Input { get; set; }
         public DirectoryInfo Output { get; set; }
     }
@@ -152,6 +154,7 @@ namespace AnimeStudio.CLI
         public readonly Option<byte> Key;
         public readonly Option<FileInfo> AIFile;
         public readonly Option<DirectoryInfo> DummyDllFolder;
+        public readonly Option<FileInfo> ProcessedList;
         public readonly Argument<FileInfo> Input;
         public readonly Argument<DirectoryInfo> Output;
 
@@ -223,6 +226,10 @@ namespace AnimeStudio.CLI
             {
                 Description = "Folder with the DLLs of the game, to read the fields of its scripts. Its Managed folder is used when there is one."
             };
+            ProcessedList = new Option<FileInfo>("--processed_list")
+            {
+                Description = "Write one JSON line per input file to this file: processed, no_assets or failed, with the number of objects that couldn't be read."
+            };
             Input = new Argument<FileInfo>("input_path")
             {
                 Description = "Input file/folder."
@@ -244,6 +251,7 @@ namespace AnimeStudio.CLI
             ContainerFilter.Validators.Add(FilterValidator);
             AIFile.Validators.Add(LegalPathValidator);
             DummyDllFolder.Validators.Add(LegalPathValidator);
+            ProcessedList.Validators.Add(LegalPathValidator);
             Key.Validators.Add(result =>
             {
                 if (result.Tokens.Count == 0)
@@ -397,6 +405,7 @@ namespace AnimeStudio.CLI
             Key = parseResult.GetValue(Key),
             AIFile = parseResult.GetValue(AIFile),
             DummyDllFolder = parseResult.GetValue(DummyDllFolder),
+            ProcessedList = parseResult.GetValue(ProcessedList),
             Input = parseResult.GetRequiredValue(Input),
             Output = parseResult.GetRequiredValue(Output)
         };

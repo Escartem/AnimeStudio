@@ -51,6 +51,7 @@ namespace AnimeStudio.CLI
 
         public static void Run(Options o)
         {
+            ProcessedList processedList = null;
             try
             {
                 Logger.Default = new ConsoleLogger();
@@ -77,6 +78,9 @@ namespace AnimeStudio.CLI
                     Environment.ExitCode = 1;
                     return;
                 }
+
+                if (o.ProcessedList != null)
+                    processedList = new ProcessedList(o.ProcessedList.FullName);
 
                 context.Game = game;
                 Logger.Flags = o.LoggerFlags.Aggregate((e, x) => e |= x);
@@ -143,7 +147,12 @@ namespace AnimeStudio.CLI
                     TypeFilters = classTypeFilter,
                     NameFilters = o.NameFilter,
                     ContainerFilters = o.ContainerFilter,
+                    ProcessedList = processedList,
                 };
+
+                var exports = o.MapOp is MapOpType.None or MapOpType.CABMap || o.MapOp.HasFlag(MapOpType.Load);
+                if (processedList != null)
+                    processedList.Deferred = exports;
 
                 // Load + CABMap builds the CABMap, CABMap alone uses the one that exists, existing scripts rely on it
                 if (o.MapOp.HasFlag(MapOpType.CABMap))
@@ -173,15 +182,22 @@ namespace AnimeStudio.CLI
                 {
                     BuildMaps(MapRequest(cabMap: true, assetMap: true));
                 }
-                if (o.MapOp is MapOpType.None or MapOpType.CABMap || o.MapOp.HasFlag(MapOpType.Load))
+                if (exports)
                 {
-                    ExportFiles(context, o, files, classTypeFilter);
+                    if (processedList != null)
+                        processedList.Deferred = false;
+                    ExportFiles(context, o, files, classTypeFilter, processedList);
                 }
+                processedList?.Complete();
             }
             catch (Exception e)
             {
                 Logger.Error("Stopped by an error", e);
                 Environment.ExitCode = 1;
+            }
+            finally
+            {
+                processedList?.Dispose();
             }
         }
 
@@ -191,7 +207,7 @@ namespace AnimeStudio.CLI
                 Environment.ExitCode = 1;
         }
 
-        private static void ExportFiles(StudioContext context, Options o, string[] files, ClassIDType[] classTypeFilter)
+        private static void ExportFiles(StudioContext context, Options o, string[] files, ClassIDType[] classTypeFilter, ProcessedList processedList)
         {
             var config = Settings.Default.ToExportConfig(o.GroupAssetsType);
             var scraper = config.ScrapeMonos ? new MonoStringScraper() : null;
@@ -202,18 +218,30 @@ namespace AnimeStudio.CLI
 
             foreach (var file in SplitFile.Join(files))
             {
-                context.AssetsManager.LoadFiles(file);
-                if (context.AssetsManager.assetsFileList.Count > 0)
+                context.AssetsManager.Report = processedList?.ReportFor(file);
+                bool hasAssets;
+                try
                 {
-                    var catalog = new CatalogBuilder(context, catalogOptions).Build(default, index);
-                    // nameless assets are named after it, the numbers can't start over in each file
-                    index = catalog.Rows.Select(x => x.Index + 1).Append(index).Max();
-                    var rows = catalog.Rows.Where(x => (CabMap.IsLoaded || IsFrom(x, file))
-                        && (o.NameFilter.IsNullOrEmpty() || o.NameFilter.Any(y => y.IsMatch(x.Name)))
-                        && (classTypeFilter.IsNullOrEmpty() || classTypeFilter.Contains(x.Type))
-                        && (o.ContainerFilter.IsNullOrEmpty() || o.ContainerFilter.Any(y => y.IsMatch(x.Container)))).ToList();
-                    exported += exportService.ExportAssets(o.Output.FullName, rows, o.AssetExportType, openAfterExport: false);
+                    context.AssetsManager.LoadFiles(file);
+                    hasAssets = context.AssetsManager.assetsFileList.Count > 0;
+                    if (hasAssets)
+                    {
+                        var catalog = new CatalogBuilder(context, catalogOptions).Build(default, index);
+                        // nameless assets are named after it, the numbers can't start over in each file
+                        index = catalog.Rows.Select(x => x.Index + 1).Append(index).Max();
+                        var rows = catalog.Rows.Where(x => (CabMap.IsLoaded || IsFrom(x, file))
+                            && (o.NameFilter.IsNullOrEmpty() || o.NameFilter.Any(y => y.IsMatch(x.Name)))
+                            && (classTypeFilter.IsNullOrEmpty() || classTypeFilter.Contains(x.Type))
+                            && (o.ContainerFilter.IsNullOrEmpty() || o.ContainerFilter.Any(y => y.IsMatch(x.Container)))).ToList();
+                        exported += exportService.ExportAssets(o.Output.FullName, rows, o.AssetExportType, openAfterExport: false);
+                    }
                 }
+                catch (Exception e)
+                {
+                    processedList?.Fail(file, e);
+                    throw;
+                }
+                processedList?.Done(file, hasAssets);
                 context.AssetsManager.Clear();
             }
 

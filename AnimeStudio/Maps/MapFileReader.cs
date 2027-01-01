@@ -135,11 +135,17 @@ namespace AnimeStudio
                 manager.ClearLoadedAssets();
                 StringCache.Clear();
             };
+            manager.Report = request.ProcessedList?.ReportFor(path);
             try
             {
                 manager.LoadFiles(path);
                 // not called for files outside bundles
                 manager.AfterBundleLoaded();
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                request.ProcessedList?.Fail(path, e);
+                throw;
             }
             finally
             {
@@ -147,6 +153,7 @@ namespace AnimeStudio
                 manager.Release();
             }
             token.ThrowIfCancellationRequested();
+            request.ProcessedList?.Done(path, current.HasAssets);
             return current;
         }
 

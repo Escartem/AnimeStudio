@@ -399,7 +399,7 @@ namespace AnimeStudio
             }
         }
 
-        private static void Decompress(BlockCodec codec, Span<byte> compressed, Span<byte> uncompressed)
+        private void Decompress(BlockCodec codec, Span<byte> compressed, Span<byte> uncompressed)
         {
             int numWrite;
             switch (codec)
@@ -408,7 +408,9 @@ namespace AnimeStudio
                     numWrite = OodleHelper.Decompress(compressed, uncompressed);
                     if (numWrite != uncompressed.Length)
                     {
-                        Logger.Warning($"Oodle decompression error, write {numWrite} bytes but expected {uncompressed.Length} bytes");
+                        var message = $"Oodle decompression error, write {numWrite} bytes but expected {uncompressed.Length} bytes";
+                        Logger.Warning(message);
+                        BlockDamaged?.Invoke(message, null);
                     }
                     return;
                 case BlockCodec.Zstd:
@@ -425,6 +427,7 @@ namespace AnimeStudio
                     catch (Exception e)
                     {
                         Logger.Error("Zstd decompression error", e);
+                        BlockDamaged?.Invoke("Zstd decompression error", e);
                         uncompressed.Clear();
                     }
                     return;

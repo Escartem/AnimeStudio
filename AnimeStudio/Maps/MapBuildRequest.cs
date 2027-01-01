@@ -23,5 +23,7 @@ namespace AnimeStudio
         public ClassIDType[] TypeFilters { get; init; }
         public Regex[] NameFilters { get; init; }
         public Regex[] ContainerFilters { get; init; }
+
+        public ProcessedList ProcessedList { get; init; }
     }
 }

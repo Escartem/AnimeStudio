@@ -149,6 +149,7 @@ namespace AnimeStudio
                 catch (Exception e)
                 {
                     (failedObjects ??= new HashSet<long>()).Add(info.m_PathID);
+                    assetsManager.Report?.ObjectError(fileName, info.m_PathID);
                     Logger.Error($"Unable to read the name of {type} {info.m_PathID} in {fileName}", e);
                 }
             }
@@ -338,6 +339,7 @@ namespace AnimeStudio
                         .AppendLine($"PathID {info.m_PathID}")
                         .Append(e);
                     Logger.Error(sb.ToString());
+                    assetsManager.Report?.ObjectError(fileName, info.m_PathID);
                     return null;
                 }
             }

@@ -98,7 +98,7 @@ namespace AnimeStudio
         public static Object Create(ObjectReader objectReader)
         {
             if (Layouts.IsUsedBy(objectReader.type) && !Layouts.HasLayout(objectReader))
-                return new Object(objectReader);
+                return Unreadable(objectReader);
             try
             {
                 return CreateObject(objectReader);
@@ -106,8 +106,15 @@ namespace AnimeStudio
             catch (LayoutException e)
             {
                 Layouts.Warn(objectReader, $"doesn't read with its layout, it can only be dumped or exported raw ({e.Message})");
-                return new Object(objectReader);
+                return Unreadable(objectReader);
             }
+        }
+
+        private static Object Unreadable(ObjectReader objectReader)
+        {
+            if (objectReader.type.CanParse())
+                objectReader.assetsFile.assetsManager.Report?.ObjectError(objectReader.assetsFile.fileName, objectReader.m_PathID);
+            return new Object(objectReader);
         }
 
         private static Object CreateObject(ObjectReader objectReader) => objectReader.type switch

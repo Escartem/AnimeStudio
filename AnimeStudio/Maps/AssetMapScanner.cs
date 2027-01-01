@@ -74,6 +74,7 @@ namespace AnimeStudio
                             .AppendLine($"Type {reader.type}")
                             .AppendLine($"PathID {info.m_PathID}")
                             .Append(e).ToString());
+                        manager.Report?.ObjectError(assetsFile.fileName, info.m_PathID);
                     }
                     if (canBeTarget)
                         entries.TryAdd((assetsFile, info.m_PathID), entry);
