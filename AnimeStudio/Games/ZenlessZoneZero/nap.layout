@@ -3,6 +3,10 @@
 game ZZZ ZZZ_CB1 ZZZ_CB2
 unity 2019.4.40f1
 versions ZZZ 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7
+# Two kinds of AnimatorController in the same versions. The default one is for characters, "prop" for scene props, whose
+# type hash names their tree. A controller whose hash no tree has is tried as a character first.
+# noblob comes from common.layout, it is repeated here to be usable in a condition of this file.
+versions * stock noblob prop
 
 # Ray traced procedural geometry from Unity 2020, HiZ culling and shading flags after the sorting order, the culling
 # distance from 1.4. Not in the betas.
@@ -271,6 +275,15 @@ after m_CycleOffset
 	float m_MDBBlendRate
 class AnimatorController
 hash EC609A57E104C0459D2694035D42E771 when ZZZ ..1.1
+hash 1D32692ACDFBEFAD9FE0C256BA26E95C when ZZZ 1.3..
+
+# Character controllers have one more field than scene props after the ID of their values. Their type hash,
+# 9860551FBCD452140FD34D9A51C380DE, is not reproduced: the tree below reads them to the byte and is picked by size.
+# The added field is 0 in all 21,078 values of a 3.4 export, so its real name is unknown. m_TypeID is the name Unity
+# used at that place before 5.5.
+struct ValueConstant when ZZZ stock or ZZZ noblob
+after m_ID
+	unsigned int m_TypeID
 
 # ACL clip after the constant clip (CB1 without the database), 16 bit index arrays and a reduced delta flag in the
 # muscle clip, streamed data after the events.

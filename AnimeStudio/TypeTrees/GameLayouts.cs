@@ -156,9 +156,13 @@ namespace AnimeStudio
         {
             var axes = new List<Axis>();
             foreach (var owner in new[] { game, "*" })
-                foreach (var layout in layouts)
-                    if (layout.VersionsOf(owner) is { } labels && !axes.Any(a => a.Owner == owner))
-                        axes.Add(new Axis(owner, labels));
+            {
+                var lists = layouts.Select(l => l.VersionsOf(owner)).Where(v => v != null);
+                // a game's versions come from one file, the variants of "*" add up, the first one stays the default
+                var labels = (owner == "*" ? lists : lists.Take(1)).SelectMany(v => v).Distinct().ToList();
+                if (labels.Count > 0)
+                    axes.Add(new Axis(owner, labels));
+            }
             var contexts = new List<Context>();
             var index = new int[axes.Count];
             var axisArray = axes.ToArray();

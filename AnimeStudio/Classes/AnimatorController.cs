@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+﻿using System.Collections.Generic;
 
 namespace AnimeStudio
 {
@@ -9,10 +6,13 @@ namespace AnimeStudio
     {
         public Dictionary<uint, string> m_TOS;
         public List<PPtr<AnimationClip>> m_AnimationClips;
+        public ControllerConstant m_Controller;
 
         public AnimatorController(ObjectReader reader) : base(reader)
         {
             ref var f = ref reader.Fields;
+            if (f.Has("m_Controller"))
+                m_Controller = f.Struct("m_Controller", static (ref FieldReader s) => new ControllerConstant(ref s));
             m_TOS = new Dictionary<uint, string>();
             if (f.Has("m_TOS"))
             {
